@@ -21,10 +21,10 @@ npm install
 | **Browser** | `npm run web` → opens http://localhost:8081 |
 | **Android emulator / iOS simulator** | `npm run android` / `npm run ios` (needs Android Studio / Xcode) |
 
-**Login (demo mode):** any 10-digit number, OTP `123456`.
+**Sign in:** enter any 10-digit mobile number and any 6-digit code (real SMS OTP arrives with the backend). First launch walks you through onboarding: your name → add your children → notifications. New to VS Code? See [`docs/VSCODE.md`](docs/VSCODE.md).
 
 ## Connecting to the school backend / website
-The app runs on built-in demo data until you point it at an API:
+Until a backend exists the app runs on built-in sample data (children and profile are saved on the device). Point it at the API when ready:
 
 ```bash
 EXPO_PUBLIC_API_URL=https://api.assisi.ac.in/v1 npx expo start

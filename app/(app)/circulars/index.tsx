@@ -10,7 +10,8 @@ import { CircularCard } from "../../../src/ui/CircularCard";
 const FILTERS = ["All", "Important", "Unread", "Saved"] as const;
 
 export default function Circulars() {
-  const { data, isLoading } = useCirculars();
+  const cq = useCirculars();
+  const { data, isLoading } = cq;
   const { read, saved } = useSession();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [q, setQ] = useState("");
@@ -24,7 +25,7 @@ export default function Circulars() {
   }, [data, filter, q, read, saved]);
 
   return (
-    <Screen title="Circulars" subtitle={data ? `${data.length} notices` : undefined}>
+    <Screen state={cq} title="Circulars" subtitle={data ? `${data.length} notices` : undefined}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
         <Ionicons name="search" size={18} color={colors.inkFaint} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search circulars" placeholderTextColor={colors.inkFaint} accessibilityLabel="Search circulars"

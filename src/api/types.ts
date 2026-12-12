@@ -5,19 +5,21 @@
  */
 export type ID = string;
 
-export type Parent = { id: ID; name: string; phone: string; email?: string };
+export type Relation = "Mother" | "Father" | "Guardian";
+export type Parent = { id: ID; name: string; phone: string; email?: string; relation?: Relation };
 
 export type Student = {
   id: ID;
   name: string;
   grade: string; // "8"
   section: string; // "B"
-  rollNo: number;
-  admissionNo: string;
-  house: string;
-  classTeacher: string;
-  dob: string;
+  rollNo?: number;
+  admissionNo?: string;
+  house?: string;
+  classTeacher?: string;
+  dob?: string;
 };
+export type NewStudent = { name: string; grade: string; section: string; admissionNo?: string };
 
 export type CircularCategory = "General" | "Academics" | "Event" | "Transport" | "Fees" | "Holiday";
 export type Circular = {
@@ -88,6 +90,9 @@ export interface Api {
   requestOtp(phone: string): Promise<void>;
   verifyOtp(phone: string, code: string): Promise<{ token: string; parent: Parent }>;
   students(): Promise<Student[]>;
+  addStudent(input: NewStudent): Promise<Student>;
+  removeStudent(id: ID): Promise<void>;
+  updateProfile(input: { name: string; relation?: Relation }): Promise<void>;
   circulars(): Promise<Circular[]>;
   circular(id: ID): Promise<Circular | undefined>;
   events(): Promise<CalendarEvent[]>;

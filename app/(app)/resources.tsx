@@ -13,13 +13,14 @@ const KIND: Record<string, { icon: IconName; tone: Tone }> = {
 };
 
 export default function Resources() {
-  const { data, isLoading } = useResources();
+  const q = useResources();
+  const { data, isLoading } = q;
   const [subject, setSubject] = useState("All");
   const subjects = useMemo(() => ["All", ...Array.from(new Set((data ?? []).map((r) => r.subject)))], [data]);
   const items = (data ?? []).filter((r) => subject === "All" || r.subject === subject);
 
   return (
-    <Screen title="Resources" subtitle="Study material & documents">
+    <Screen state={q} title="Resources" subtitle="Study material & documents">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {subjects.map((s) => <Chip key={s} label={s} active={s === subject} onPress={() => setSubject(s)} />)}
       </ScrollView>

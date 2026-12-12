@@ -8,7 +8,8 @@ import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 const toneFor = (pct: number): Tone => (pct >= 85 ? "sage" : pct >= 70 ? "gold" : "terracotta");
 
 export default function Performance() {
-  const { data, isLoading } = usePerformance();
+  const q = usePerformance();
+  const { data, isLoading } = q;
   const [term, setTerm] = useState(0);
   const t = data?.terms[Math.min(term, (data?.terms.length ?? 1) - 1)];
   const total = t?.subjects.reduce((a, s) => a + s.marks, 0) ?? 0;
@@ -16,7 +17,7 @@ export default function Performance() {
   const pct = Math.round((total / max) * 100);
 
   return (
-    <Screen title="Performance">
+    <Screen state={q} title="Performance">
       <StudentSwitcher />
       {isLoading || !data || !t ? <Skeleton h={220} /> : (
         <>
@@ -44,21 +45,21 @@ export default function Performance() {
               <T v="label">SUBJECT MARKS</T>
               <View style={{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold }} /><T v="caption">You</T>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.line, marginLeft: 8 }} /><T v="caption">Class avg</T>
+                <View style={{ width: 3, height: 12, borderRadius: 2, backgroundColor: colors.ink, marginLeft: 8 }} /><T v="caption">Class avg</T>
               </View>
             </View>
             {t.subjects.map((s) => {
               const p = Math.round((s.marks / s.max) * 100);
               return (
-                <View key={s.subject} style={{ gap: 6 }}>
+                <View key={s.subject} style={{ gap: 6, paddingBottom: 2 }}>
                   <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                     <T v="heading" style={{ fontSize: 14 }}>{s.subject}</T>
                     <T v="heading" style={{ fontSize: 14 }}>{s.marks}<T v="small">/{s.max}</T></T>
                   </View>
                   <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.surfaceAlt, overflow: "hidden" }}>
-                    <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(s.classAvg / s.max) * 100}%`, backgroundColor: colors.line }} />
-                    <View style={{ width: `${p}%`, height: "100%", borderRadius: 5, backgroundColor: colors.gold, opacity: 0.95 }} />
+                    <View style={{ width: `${p}%`, height: "100%", borderRadius: 5, backgroundColor: p >= s.classAvg / s.max * 100 ? colors.gold : colors.terracotta }} />
                   </View>
+                  <View pointerEvents="none" style={{ position: "absolute", left: `${(s.classAvg / s.max) * 100}%`, bottom: -1, width: 3, height: 14, marginLeft: -1.5, borderRadius: 2, backgroundColor: colors.ink }} />
                 </View>
               );
             })}

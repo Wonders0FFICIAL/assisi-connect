@@ -1,12 +1,17 @@
 import { addDays, iso } from "../lib/dates";
-import type { Api, AppNotification, Circular, Student } from "./types";
+import { useSession } from "../store/session";
+import type { Api, AppNotification, Circular, Exams, Fees, NewStudent, Performance, Student } from "./types";
 
 const wait = <T,>(v: T, ms = 220) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
-const STUDENTS: Student[] = [
-  { id: "s1", name: "Aarav Menon", grade: "8", section: "B", rollNo: 14, admissionNo: "AVPS/2019/0412", house: "Francis", classTeacher: "Mrs. Anitha Nair", dob: "2012-03-18" },
-  { id: "s2", name: "Anaya Menon", grade: "4", section: "A", rollNo: 7, admissionNo: "AVPS/2022/0873", house: "Clare", classTeacher: "Mrs. Rekha Thomas", dob: "2016-11-02" },
-];
+/** Deterministic pseudo-random 0..1 per (student, slot) so each child gets stable, different numbers. */
+function rnd(seed: string, slot: number) {
+  let h = 2166136261;
+  for (const ch of seed + ":" + slot) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return ((h >>> 0) % 10000) / 10000;
+}
+const studentOf = (id: string): Student =>
+  useSession.getState().children.find((c) => c.id === id) ?? { id, name: "Student", grade: "8", section: "A" };
 
 const CIRCULARS: Circular[] = [
   {
@@ -44,10 +49,28 @@ export const mockApi: Api = {
   requestOtp: () => wait(undefined, 500),
   async verifyOtp(phone, code) {
     await wait(undefined, 500);
-    if (code !== "123456") throw new Error("Invalid code. In demo mode use 123456.");
-    return { token: "demo-token", parent: { id: "p1", name: "Rajesh Menon", phone, email: "rajesh.menon@example.com" } };
+    if (!/^\d{6}$/.test(code)) throw new Error("Enter the 6-digit code we sent you.");
+    return { token: "session-" + phone, parent: { id: "p-" + phone, name: "", phone } };
   },
-  students: () => wait(STUDENTS),
+  students: () => wait(useSession.getState().children, 120),
+  async addStudent(input: NewStudent) {
+    await wait(undefined, 450);
+    const child: Student = {
+      id: "st-" + Date.now().toString(36),
+      name: input.name.trim(), grade: input.grade, section: input.section,
+      admissionNo: input.admissionNo?.trim() || undefined,
+    };
+    useSession.getState().setChildren([...useSession.getState().children, child]);
+    return child;
+  },
+  async removeStudent(id) {
+    await wait(undefined, 300);
+    useSession.getState().setChildren(useSession.getState().children.filter((c) => c.id !== id));
+  },
+  async updateProfile(i) {
+    await wait(undefined, 300);
+    useSession.getState().setProfile(i);
+  },
   circulars: () => wait(CIRCULARS),
   circular: (id) => wait(CIRCULARS.find((c) => c.id === id)),
   events: () =>
@@ -61,49 +84,43 @@ export const mockApi: Api = {
       { id: "e7", title: "Term 2 begins", date: addDays(-12), type: "event" },
       { id: "e8", title: "Founder's Day", date: addDays(27), type: "holiday" },
     ]),
-  performance: (id) =>
-    wait({
-      attendance: id === "s1" ? 0.94 : 0.97,
-      daysPresent: id === "s1" ? 141 : 146,
-      daysTotal: 150,
+  performance(id) {
+    const subj = (name: string, max: number, slot: number) => ({
+      subject: name,
+      marks: Math.round(max * (0.6 + 0.38 * rnd(id, slot))),
+      max,
+      classAvg: Math.round(max * (0.58 + 0.14 * rnd(id, slot + 50))),
+    });
+    const total = 150;
+    const present = Math.round(total * (0.88 + 0.11 * rnd(id, 99)));
+    const result: Performance = {
+      attendance: present / total, daysPresent: present, daysTotal: total,
       terms: [
-        {
-          term: "Term 1", rank: id === "s1" ? 6 : 3, classSize: 38,
-          subjects: [
-            { subject: "English", marks: 82, max: 100, classAvg: 71 },
-            { subject: "Mathematics", marks: 91, max: 100, classAvg: 68 },
-            { subject: "Science", marks: 78, max: 100, classAvg: 66 },
-            { subject: "Social Science", marks: 85, max: 100, classAvg: 72 },
-            { subject: "Malayalam", marks: 88, max: 100, classAvg: 77 },
-            { subject: "Computer", marks: 47, max: 50, classAvg: 38 },
-          ],
-        },
-        {
-          term: "PA-1", rank: id === "s1" ? 5 : 2, classSize: 38,
-          subjects: [
-            { subject: "English", marks: 36, max: 40, classAvg: 29 },
-            { subject: "Mathematics", marks: 38, max: 40, classAvg: 27 },
-            { subject: "Science", marks: 33, max: 40, classAvg: 27 },
-            { subject: "Social Science", marks: 35, max: 40, classAvg: 29 },
-            { subject: "Malayalam", marks: 34, max: 40, classAvg: 30 },
-          ],
-        },
+        { term: "Term 1", rank: 1 + Math.floor(rnd(id, 1) * 14), classSize: 38, subjects: [subj("English", 100, 1), subj("Mathematics", 100, 2), subj("Science", 100, 3), subj("Social Science", 100, 4), subj("Malayalam", 100, 5), subj("Computer", 50, 6)] },
+        { term: "PA-1", rank: 1 + Math.floor(rnd(id, 7) * 14), classSize: 38, subjects: [subj("English", 40, 11), subj("Mathematics", 40, 12), subj("Science", 40, 13), subj("Social Science", 40, 14), subj("Malayalam", 40, 15)] },
       ],
-    }),
-  exams: () =>
-    wait({
+    };
+    return wait(result);
+  },
+  exams(id) {
+    const st = studentOf(id);
+    const room = `Room ${st.grade}${st.section}`;
+    const mk = (n: number, subject: string, days: number, syllabus: string) => ({ id: `x${n}`, title: "PA-1", subject, date: addDays(days), time: "9:00 – 10:30", room, syllabus });
+    const res = (n: number, title: string, days: number) => {
+      const percent = Math.round(66 + 26 * rnd(id, 200 + n));
+      return { id: `r${n}`, title, date: addDays(days), percent, grade: percent >= 90 ? "A+" : percent >= 80 ? "A" : percent >= 70 ? "B+" : "B" };
+    };
+    const out: Exams = {
       upcoming: [
-        { id: "x1", title: "PA-1", subject: "English", date: addDays(5), time: "9:00 – 10:30", room: "Room 8B", syllabus: "Ch 1–3, Grammar: tenses, letter writing" },
-        { id: "x2", title: "PA-1", subject: "Mathematics", date: addDays(7), time: "9:00 – 10:30", room: "Room 8B", syllabus: "Rational numbers, Linear equations" },
-        { id: "x3", title: "PA-1", subject: "Science", date: addDays(9), time: "9:00 – 10:30", room: "Room 8B", syllabus: "Crop production, Microorganisms" },
-        { id: "x4", title: "PA-1", subject: "Social Science", date: addDays(11), time: "9:00 – 10:30", room: "Room 8B", syllabus: "How, when and where; Resources" },
+        mk(1, "English", 5, "Ch 1–3, Grammar: tenses, letter writing"),
+        mk(2, "Mathematics", 7, "Rational numbers, Linear equations"),
+        mk(3, "Science", 9, "Crop production, Microorganisms"),
+        mk(4, "Social Science", 11, "How, when and where; Resources"),
       ],
-      results: [
-        { id: "r1", title: "Term 1 Final", date: addDays(-90), percent: 84, grade: "A" },
-        { id: "r2", title: "Unit Test 2", date: addDays(-130), percent: 79, grade: "B+" },
-        { id: "r3", title: "Unit Test 1", date: addDays(-170), percent: 88, grade: "A" },
-      ],
-    }),
+      results: [res(1, "Term 1 Final", -90), res(2, "Unit Test 2", -130), res(3, "Unit Test 1", -170)],
+    };
+    return wait(out);
+  },
   transport: () =>
     wait({
       route: "Route 12 · Kakkanad – Infopark – School",
@@ -119,20 +136,24 @@ export const mockApi: Api = {
         { name: "Assisi Vidyaniketan", time: "7:40 AM", state: "upcoming" },
       ],
     }),
-  fees: () =>
-    wait({
-      currency: "INR", totalAnnual: 96000, paid: 48000,
+  fees(id) {
+    const st = studentOf(id);
+    const term = 16000 + (Number(st.grade) || 1) * 1500;
+    const out: Fees = {
+      currency: "INR", totalAnnual: term * 4, paid: term * 2,
       installments: [
-        { id: "i1", title: "Term 1", amount: 24000, dueDate: addDays(-80), status: "paid" },
-        { id: "i2", title: "Term 2", amount: 24000, dueDate: addDays(-40), status: "paid" },
-        { id: "i3", title: "Term 3", amount: 24000, dueDate: addDays(9), status: "due" },
-        { id: "i4", title: "Term 4", amount: 24000, dueDate: addDays(100), status: "upcoming" },
+        { id: "i1", title: "Term 1", amount: term, dueDate: addDays(-80), status: "paid" },
+        { id: "i2", title: "Term 2", amount: term, dueDate: addDays(-40), status: "paid" },
+        { id: "i3", title: "Term 3", amount: term, dueDate: addDays(9), status: "due" },
+        { id: "i4", title: "Term 4", amount: term, dueDate: addDays(100), status: "upcoming" },
       ],
       receipts: [
-        { id: "rc2", date: addDays(-42), amount: 24000, mode: "UPI", ref: "AVPS-RC-2208" },
-        { id: "rc1", date: addDays(-82), amount: 24000, mode: "Net Banking", ref: "AVPS-RC-1971" },
+        { id: "rc2", date: addDays(-42), amount: term, mode: "UPI", ref: "AVPS-RC-2208" },
+        { id: "rc1", date: addDays(-82), amount: term, mode: "Net Banking", ref: "AVPS-RC-1971" },
       ],
-    }),
+    };
+    return wait(out);
+  },
   albums: () =>
     wait([
       { id: "a1", title: "Science Exhibition", date: addDays(-4), count: 48, hue: ["#F6D488", "#E8A23A"] },

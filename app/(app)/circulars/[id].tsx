@@ -12,7 +12,8 @@ import { Button, Card, Empty, IconTile, Pill, Screen, Skeleton, T, Tap } from ".
 
 export default function CircularDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: c, isLoading } = useCircular(id);
+  const q = useCircular(id);
+  const { data: c, isLoading } = q;
   const { saved, toggleSaved, markRead } = useSession();
   useEffect(() => { if (c) markRead(c.id); }, [c, markRead]);
 
@@ -29,7 +30,7 @@ export default function CircularDetail() {
   );
 
   return (
-    <Screen title="Circular" right={right}>
+    <Screen state={q} title="Circular" right={right}>
       {isLoading ? <Skeleton h={300} /> : !c ? <Empty title="Circular not found" hint="It may have been removed." /> : (
         <>
           <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", alignItems: "center" }}>

@@ -6,9 +6,10 @@ import { Card, Empty, Pill, ProgressBar, Screen, SectionTitle, Skeleton, T } fro
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 export default function Exams() {
-  const { data, isLoading } = useExams();
+  const q = useExams();
+  const { data, isLoading } = q;
   return (
-    <Screen title="Exams">
+    <Screen state={q} title="Exams">
       <StudentSwitcher />
       {isLoading || !data ? <Skeleton h={200} /> : (
         <>

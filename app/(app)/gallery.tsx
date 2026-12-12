@@ -18,12 +18,13 @@ function Cover({ a, h }: { a: Album; h: number }) {
 
 /** Photos come from the backend later (album.photos[]); until then each album shows tinted placeholders. */
 export default function Gallery() {
-  const { data, isLoading } = useAlbums();
+  const q = useAlbums();
+  const { data, isLoading } = q;
   const [open, setOpen] = useState<Album | null>(null);
 
   if (open) {
     return (
-      <Screen title={open.title} subtitle={`${open.count} photos · ${fmtShort(open.date)}`}>
+      <Screen state={q} title={open.title} subtitle={`${open.count} photos · ${fmtShort(open.date)}`}>
         <Tap onPress={() => setOpen(null)} style={{ alignSelf: "flex-start" }}><T v="caption" style={{ color: colors.goldDeep, fontSize: 13 }}>← All albums</T></Tap>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {Array.from({ length: Math.min(open.count, 18) }, (_, i) => (

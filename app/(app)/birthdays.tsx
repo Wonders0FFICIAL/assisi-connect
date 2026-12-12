@@ -5,13 +5,14 @@ import { colors, tones } from "../../src/theme";
 import { Card, Empty, Screen, SectionTitle, Skeleton, T } from "../../src/ui/primitives";
 
 export default function Birthdays() {
-  const { data, isLoading } = useBirthdays();
+  const q = useBirthdays();
+  const { data, isLoading } = q;
   const todays = (data ?? []).filter((b) => b.date === today());
   const later = (data ?? []).filter((b) => b.date !== today()).sort((a, b) => a.date.localeCompare(b.date));
   const initials = (n: string) => n.split(" ").map((x) => x[0]).join("");
 
   return (
-    <Screen title="Birthdays">
+    <Screen state={q} title="Birthdays">
       {isLoading ? <Skeleton h={120} /> : !data?.length ? <Empty icon="gift-outline" title="No birthdays soon" /> : (
         <>
           {todays.length > 0 && (

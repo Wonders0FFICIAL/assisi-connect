@@ -15,7 +15,8 @@ function covers(e: CalendarEvent, day: string) {
 }
 
 export default function CalendarScreen() {
-  const { data: events = [] } = useEvents();
+  const q = useEvents();
+  const events = q.data ?? [];
   const now = new Date();
   const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [sel, setSel] = useState(today());
@@ -32,7 +33,7 @@ export default function CalendarScreen() {
   const monthEvents = events.filter((e) => e.date.startsWith(monthPrefix)).sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <Screen title="Calendar">
+    <Screen state={q} title="Calendar">
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
           <Tap onPress={() => shift(-1)} accessibilityLabel="Previous month" hitSlop={10}><Ionicons name="chevron-back" size={22} color={colors.ink} /></Tap>

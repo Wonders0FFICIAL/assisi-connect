@@ -14,9 +14,10 @@ const KIND: Record<string, { icon: IconName; tone: Tone }> = {
 };
 
 export default function Notifications() {
-  const { data, isLoading } = useNotifications();
+  const q = useNotifications();
+  const { data, isLoading } = q;
   return (
-    <Screen title="Notifications">
+    <Screen state={q} title="Notifications">
       {isLoading ? <Skeleton h={80} /> : !data?.length ? <Empty icon="notifications-off-outline" title="You’re all caught up" /> : data.map((n) => (
         <Card key={n.id} onPress={() => n.href && router.push(n.href as never)} style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
           <IconTile name={KIND[n.kind].icon} tone={KIND[n.kind].tone} size={46} />

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useActiveStudent, useBirthdays, useCirculars, useEvents, useExams, useFees, useNotifications, usePerformance } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
@@ -20,6 +20,7 @@ const greeting = () => {
 
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const narrow = useWindowDimensions().width < 360;
   const parent = useSession((s) => s.parent);
   const read = useSession((s) => s.read);
   const { student } = useActiveStudent();
@@ -46,7 +47,7 @@ export default function Home() {
   if (upcoming[0]) banners.push({ id: "event", tag: upcoming[0].type === "holiday" ? "HOLIDAY AHEAD" : "COMING UP", title: upcoming[0].title, sub: `${relative(upcoming[0].date)} · ${fmtShort(upcoming[0].date)}`, cta: "Open calendar", href: "/calendar", gradient: ["#EBD0F0", "#C494CE", "#94559F"], ink: "#2E0F2B", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.plum, ctaBg: "#2E0F2B", ctaFg: colors.white, art: "party" });
   if (due) banners.push({ id: "fees", tag: daysFromToday(due.dueDate) < 0 ? "OVERDUE" : "FEES DUE SOON", title: `${inr(due.amount)} · ${due.title}`, sub: `Due ${fmtShort(due.dueDate)} (${inDays(due.dueDate)})`, cta: "View fees", href: "/fees", gradient: ["#3B2A1D", "#5E3B22", "#8D4A26"], ink: colors.white, tagBg: colors.goldSoft, tagFg: colors.goldDeep, ctaBg: colors.goldBright, ctaFg: "#2B1B06", art: "coin" });
 
-  const firstName = parent?.name.split(" ")[0] ?? "there";
+  const firstName = (parent?.name ?? "").split(" ")[0] || "there";
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} colors={[colors.gold]} />} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 130 + insets.bottom, gap: space.xl }}>
@@ -63,7 +64,17 @@ export default function Home() {
         </Tap>
       </View>
 
-      <View style={styles.pad}><StudentSwitcher /></View>
+      {student ? (
+        <View style={styles.pad}><StudentSwitcher /></View>
+      ) : (
+        <View style={styles.pad}>
+          <Card tone="alt" onPress={() => router.push("/add-child")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <IconTile name="person-add-outline" tone="gold" size={46} />
+            <View style={{ flex: 1 }}><T v="heading">Add your child</T><T v="small">Link a student to see their circulars, fees and results.</T></View>
+            <Ionicons name="chevron-forward" size={18} color={colors.inkFaint} />
+          </Card>
+        </View>
+      )}
 
       {/* Banners */}
       {banners.length > 0 && <BannerCarousel banners={banners} />}
@@ -89,7 +100,7 @@ export default function Home() {
                   <IconTile name={m.icon} tone={m.tone} size={56} />
                   {badge > 0 && <View style={[styles.badge, { top: -5, right: -5 }]}><T v="caption" style={{ color: colors.white, fontSize: 10 }}>{badge}</T></View>}
                 </View>
-                <T v="caption" numberOfLines={1} style={{ color: colors.ink, fontFamily: fonts.bold, fontSize: 11.5 }}>{m.label}</T>
+                <T v="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: colors.ink, fontFamily: fonts.bold, fontSize: narrow ? 10 : 11.5 }}>{m.label}</T>
               </Tap>
             );
           })}

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { api, usingMock } from "../src/api";
+import { api } from "../src/api";
 import { HeroArt } from "../src/art/HeroArt";
 import { Logo } from "../src/art/Logo";
 import { useSession } from "../src/store/session";
@@ -57,7 +57,7 @@ export default function Login() {
                 />
               </View>
               <Button label={busy ? "Sending…" : "Send OTP"} icon="arrow-forward" onPress={send} disabled={!phoneOk || busy} />
-              <T v="small" style={{ textAlign: "center" }}>Use the number registered with the school office.</T>
+              <T v="small" style={{ textAlign: "center" }}>Use the mobile number registered with the school office.</T>
             </>
           ) : (
             <>
@@ -73,7 +73,6 @@ export default function Login() {
           {error && (
             <View style={styles.err}><Ionicons name="alert-circle" size={16} color={colors.terracotta} /><T v="small" style={{ color: colors.terracotta, flex: 1 }}>{error}</T></View>
           )}
-          {usingMock && <T v="caption" style={{ textAlign: "center", color: colors.inkFaint }}>Demo mode · any 10-digit number · OTP 123456</T>}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

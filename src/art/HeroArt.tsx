@@ -9,15 +9,20 @@ export function HeroArt({ width = 340, height = 170 }: { width?: number; height?
           <Stop offset="0" stopColor="#FFF3D0" />
           <Stop offset="1" stopColor="#F6D488" />
         </LinearGradient>
-        <LinearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#E8B04A" />
-          <Stop offset="1" stopColor="#D79A2E" />
+        {/* hills fade in from the left so the art blends into any banner colour (no hard box edge) */}
+        <LinearGradient id="hill1" gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="70" y2="0">
+          <Stop offset="0" stopColor="#E3A233" stopOpacity="0" />
+          <Stop offset="1" stopColor="#DFA13A" stopOpacity="1" />
+        </LinearGradient>
+        <LinearGradient id="hill0" gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="80" y2="0">
+          <Stop offset="0" stopColor="#F1C56E" stopOpacity="0" />
+          <Stop offset="1" stopColor="#F1C56E" stopOpacity="0.75" />
         </LinearGradient>
       </Defs>
       <Circle cx="248" cy="62" r="52" fill="url(#sun)" opacity={0.9} />
       <Circle cx="248" cy="62" r="74" fill="#FFF3D0" opacity={0.25} />
       {/* back hills */}
-      <Path d="M-40 130 C60 96 120 110 180 124 C240 138 300 100 380 112 L380 200 L-40 200 Z" fill="#F1C56E" opacity={0.7} />
+      <Path d="M-40 130 C60 96 120 110 180 124 C240 138 300 100 380 112 L380 200 L-40 200 Z" fill="url(#hill0)" />
       <Path d="M-40 148 C70 124 140 140 210 146 C270 152 310 132 380 138 L380 200 L-40 200 Z" fill="url(#hill1)" />
       {/* school */}
       <G transform="translate(196 76)">

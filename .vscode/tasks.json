@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Install packages", "type": "shell", "command": "npm install", "problemMatcher": [] },
+    { "label": "Start (phone via Expo Go)", "type": "shell", "command": "npx expo start -c", "isBackground": true, "problemMatcher": [] },
+    { "label": "Start (phone, tunnel – use if QR won't connect)", "type": "shell", "command": "npx expo start --tunnel -c", "isBackground": true, "problemMatcher": [] },
+    { "label": "Start (browser)", "type": "shell", "command": "npx expo start --web -c", "isBackground": true, "problemMatcher": [] },
+    { "label": "Check types", "type": "shell", "command": "npx tsc --noEmit", "problemMatcher": ["$tsc"], "group": "build" }
+  ]
+}

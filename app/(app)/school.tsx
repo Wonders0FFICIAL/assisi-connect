@@ -6,7 +6,8 @@ import { colors } from "../../src/theme";
 import { Card, IconName, IconTile, Screen, SectionTitle, Skeleton, T, Tap } from "../../src/ui/primitives";
 
 export default function School() {
-  const { data: s, isLoading } = useSchoolInfo();
+  const q = useSchoolInfo();
+  const { data: s, isLoading } = q;
   const rows = s ? ([
     ["call-outline", "Phone", s.phone, `tel:${s.phone.replace(/\s/g, "")}`],
     ["mail-outline", "Email", s.email, `mailto:${s.email}`],
@@ -16,7 +17,7 @@ export default function School() {
   ] as [IconName, string, string, string][]) : [];
 
   return (
-    <Screen title="School Info">
+    <Screen state={q} title="School Info">
       {isLoading || !s ? <Skeleton h={200} /> : (
         <>
           <Card style={{ alignItems: "center", gap: 8, paddingVertical: 26 }}>

@@ -1,8 +1,9 @@
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import {
+  Animated,
   Platform,
   Pressable,
   RefreshControl,
@@ -12,6 +13,8 @@ import {
   StyleSheet,
   Text,
   TextProps,
+  TextInput,
+  TextInputProps,
   TextStyle,
   View,
   ViewStyle,
@@ -34,7 +37,7 @@ const variants: Record<Variant, TextStyle> = {
   label: { fontFamily: fonts.extrabold, fontSize: 10.5, lineHeight: 13, letterSpacing: 0.8, color: colors.inkSoft },
 };
 export function T({ v = "body", style, ...p }: TextProps & { v?: Variant }) {
-  return <Text {...p} style={[variants[v], style]} />;
+  return <Text maxFontSizeMultiplier={1.25} {...p} style={[variants[v], style]} />;
 }
 
 /* ---------- Pressable with feedback ---------- */
@@ -80,9 +83,9 @@ export function Pill({ label, tone = "gold", dot, solid }: { label: string; tone
   );
 }
 
-export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
+export function Chip({ label, active, onPress, compact }: { label: string; active?: boolean; onPress: () => void; compact?: boolean }) {
   return (
-    <Tap onPress={onPress} accessibilityState={{ selected: !!active }} style={[styles.chip, active && styles.chipActive]}>
+    <Tap onPress={onPress} accessibilityState={{ selected: !!active }} style={[styles.chip, compact && { minWidth: 46, paddingHorizontal: 10 }, active && styles.chipActive]}>
       <T v="caption" style={{ color: active ? colors.white : colors.inkSoft, fontFamily: fonts.bold, fontSize: 12.5 }}>{label}</T>
     </Tap>
   );
@@ -111,14 +114,65 @@ export function Empty({ icon = "leaf-outline", title, hint }: { icon?: IconName;
   );
 }
 
-export function Skeleton({ h = 80, style }: { h?: number; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ height: h, borderRadius: radius.lg, backgroundColor: colors.surfaceAlt }, style]} />;
+export function Skeleton({ h = 80, w, style }: { h?: number; w?: number | `${number}%`; style?: StyleProp<ViewStyle> }) {
+  const o = useRef(new Animated.Value(0.55)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(o, { toValue: 1, duration: 750, useNativeDriver: true }),
+      Animated.timing(o, { toValue: 0.55, duration: 750, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [o]);
+  return <Animated.View style={[{ height: h, width: w, borderRadius: radius.lg, backgroundColor: colors.line, opacity: o }, style]} />;
 }
 
-export function ProgressBar({ value, tone = "gold", height = 8 }: { value: number; tone?: Tone; height?: number }) {
+export function SkeletonList({ n = 3, h = 96 }: { n?: number; h?: number }) {
+  return <View style={{ gap: space.md }}>{Array.from({ length: n }, (_, i) => <Skeleton key={i} h={h} />)}</View>;
+}
+
+/** Gentle entrance for freshly shown content. */
+export function FadeIn({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 320, delay, useNativeDriver: true }).start(); }, [v, delay]);
+  return <Animated.View style={[{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }, style]}>{children}</Animated.View>;
+}
+
+export function ErrorState({ onRetry, message }: { onRetry?: () => void; message?: string }) {
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: colors.surfaceAlt, overflow: "hidden" }}>
-      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: "100%", borderRadius: height, backgroundColor: tones[tone].fg }} />
+    <View style={{ alignItems: "center", paddingVertical: 48, gap: 10 }}>
+      <IconTile name="cloud-offline-outline" tone="terracotta" size={60} />
+      <T v="heading">Couldn’t load this</T>
+      <T v="small" style={{ textAlign: "center", maxWidth: 260 }}>{message ?? "Check your internet connection and try again."}</T>
+      {onRetry && <View style={{ width: 160, marginTop: 6 }}><Button label="Try again" icon="refresh" variant="soft" onPress={onRetry} /></View>}
+    </View>
+  );
+}
+
+/** Labelled text input with focus ring and inline error. */
+export function Field({ label, error, hint, style, ...rest }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+  const [focus, setFocus] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="label">{label.toUpperCase()}</T>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={colors.inkFaint}
+        maxFontSizeMultiplier={1.25}
+        {...rest}
+        onFocus={(e) => { setFocus(true); rest.onFocus?.(e); }}
+        onBlur={(e) => { setFocus(false); rest.onBlur?.(e); }}
+        style={[{ height: 54, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: error ? colors.terracotta : focus ? colors.gold : colors.line, fontFamily: fonts.semibold, fontSize: 16, color: colors.ink }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null, style]}
+      />
+      {error ? <T v="small" style={{ color: colors.terracotta }}>{error}</T> : hint ? <T v="small">{hint}</T> : null}
+    </View>
+  );
+}
+
+export function ProgressBar({ value, tone = "gold", height = 8, color, track }: { value: number; tone?: Tone; height?: number; color?: string; track?: string }) {
+  return (
+    <View style={{ height, borderRadius: height, backgroundColor: track ?? colors.surfaceAlt, overflow: "hidden" }}>
+      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: "100%", borderRadius: height, backgroundColor: color ?? tones[tone].fg }} />
     </View>
   );
 }
@@ -146,9 +200,18 @@ export function Button({ label, icon, onPress, variant = "solid", disabled }: { 
 }
 
 /* ---------- Screen scaffolding ---------- */
-export function Screen({ title, children, right, back = true, scroll = true, padBottom = 24, subtitle }: { title: string; subtitle?: string; children: ReactNode; right?: ReactNode; back?: boolean; scroll?: boolean; padBottom?: number }) {
+type QueryLike = { isLoading: boolean; isError: boolean; isPending: boolean; fetchStatus: string; refetch: () => unknown };
+
+/** Page shell. Pass the page's query as `state` to get skeleton / error / "add a child" handling for free. */
+export function Screen({ title, children, right, back = true, scroll = true, padBottom = 24, subtitle, state, skeleton }: { title: string; subtitle?: string; children: ReactNode; right?: ReactNode; back?: boolean; scroll?: boolean; padBottom?: number; state?: QueryLike; skeleton?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { refreshing, onRefresh } = useRefresh();
+  const needsChild = !!state && state.isPending && state.fetchStatus === "idle";
+  const body = !state ? children
+    : needsChild ? <Empty icon="people-outline" title="Add your child" hint="Link a child to see their information here." />
+    : state.isError ? <ErrorState onRetry={() => state.refetch()} />
+    : state.isLoading ? (skeleton ?? <SkeletonList />)
+    : children;
   const header = (
     <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
       {back && (
@@ -168,10 +231,10 @@ export function Screen({ title, children, right, back = true, scroll = true, pad
       {header}
       {scroll ? (
         <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} colors={[colors.gold]} />} contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: padBottom + insets.bottom, gap: space.lg }} showsVerticalScrollIndicator={false}>
-          {children}
+          {body}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1, paddingHorizontal: space.xl }}>{children}</View>
+        <View style={{ flex: 1, paddingHorizontal: space.xl }}>{body}</View>
       )}
     </View>
   );

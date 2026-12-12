@@ -21,19 +21,17 @@ export function CircularCard({ c }: { c: Circular }) {
   return (
     <Card onPress={() => router.push({ pathname: "/circulars/[id]", params: { id: c.id } })} style={{ flexDirection: "row", gap: 14 }}>
       <IconTile name={cat.icon} tone={cat.tone} size={52} />
-      <View style={{ flex: 1, gap: 5 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View style={{ flexDirection: "row", gap: 6 }}>
-            {c.important && <Pill label="IMPORTANT" tone="terracotta" dot />}
-            <Pill label={c.category.toUpperCase()} tone={cat.tone} />
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            {!read && <View accessibilityLabel="Unread" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.terracotta }} />}
-            <T v="caption">{relative(c.date)}</T>
-          </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+          {c.important && <Pill label="IMPORTANT" tone="terracotta" dot />}
+          <Pill label={c.category.toUpperCase()} tone={cat.tone} />
         </View>
         <T v="heading" numberOfLines={2}>{c.title}</T>
         <T v="small" numberOfLines={2}>{c.summary}</T>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {!read && <View accessibilityLabel="Unread" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.terracotta }} />}
+          <T v="caption" numberOfLines={1} style={{ flexShrink: 1 }}>{relative(c.date)} · {c.postedBy}</T>
+        </View>
       </View>
     </Card>
   );

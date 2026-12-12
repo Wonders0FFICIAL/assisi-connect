@@ -7,9 +7,10 @@ import { Button, Card, IconTile, Pill, Screen, SectionTitle, Skeleton, T } from 
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 export default function Transport() {
-  const { data, isLoading } = useTransport();
+  const q = useTransport();
+  const { data, isLoading } = q;
   return (
-    <Screen title="Transport">
+    <Screen state={q} title="Transport">
       <StudentSwitcher />
       {isLoading || !data ? <Skeleton h={240} /> : (
         <>

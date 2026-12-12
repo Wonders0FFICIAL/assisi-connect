@@ -10,7 +10,8 @@ const STATUS: Record<string, { tone: Tone; label: string }> = {
 };
 
 export default function Fees() {
-  const { data, isLoading } = useFees();
+  const q = useFees();
+  const { data, isLoading } = q;
   const due = data?.installments.find((i) => i.status === "due" || i.status === "overdue");
 
   function pay() {
@@ -20,7 +21,7 @@ export default function Fees() {
   }
 
   return (
-    <Screen title="Fees">
+    <Screen state={q} title="Fees">
       <StudentSwitcher />
       {isLoading || !data ? <Skeleton h={220} /> : (
         <>
@@ -28,7 +29,7 @@ export default function Fees() {
             <T v="label" style={{ color: "rgba(255,255,255,0.6)" }}>{due ? "NEXT PAYMENT" : "ALL CLEAR"}</T>
             <T v="display" style={{ color: colors.white, fontSize: 38, lineHeight: 44 }}>{due ? inr(due.amount) : inr(0)}</T>
             {due && <T v="small" style={{ color: "rgba(255,255,255,0.75)" }}>{due.title} · due {fmt(due.dueDate)} · {daysFromToday(due.dueDate) >= 0 ? `in ${daysFromToday(due.dueDate)} days` : `${-daysFromToday(due.dueDate)} days late`}</T>}
-            <ProgressBar value={data.paid / data.totalAnnual} tone="gold" height={10} />
+            <ProgressBar value={data.paid / data.totalAnnual} color={colors.goldBright} track="rgba(255,255,255,0.16)" height={10} />
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <T v="caption" style={{ color: "rgba(255,255,255,0.7)" }}>Paid {inr(data.paid)}</T>
               <T v="caption" style={{ color: "rgba(255,255,255,0.7)" }}>Yearly {inr(data.totalAnnual)}</T>
