@@ -41,6 +41,9 @@ npm i -g eas-cli && eas build -p android   # .aab/.apk;  eas build -p ios  for t
 ## Modules
 Circulars · Calendar · Performance · Exams · Transport · Fees · Gallery · Birthdays · Resources · School Info · About · Feedback · Notifications · Search · Profile — plus OTP login and multi-child switching.
 
+## Home banners
+The Home carousel builds itself from live data — latest circular, birthdays today, exam countdown, next event and fees due — each with its own illustration (`src/art/BannerArt.tsx`) and palette (`app/(app)/(tabs)/index.tsx`). Add a design by adding an art component and one entry.
+
 ## Structure
 ```
 app/            screens (file-based routing)   (app)/ = signed-in area, login.tsx = public

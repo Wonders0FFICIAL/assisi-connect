@@ -5,6 +5,7 @@ import { ReactNode } from "react";
 import {
   Platform,
   Pressable,
+  RefreshControl,
   PressableProps,
   ScrollView,
   StyleProp,
@@ -16,6 +17,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRefresh } from "../lib/refresh";
 import { colors, fonts, radius, shadow, space, Tone, tones } from "../theme";
 
 export type IconName = keyof typeof Ionicons.glyphMap;
@@ -146,6 +148,7 @@ export function Button({ label, icon, onPress, variant = "solid", disabled }: { 
 /* ---------- Screen scaffolding ---------- */
 export function Screen({ title, children, right, back = true, scroll = true, padBottom = 24, subtitle }: { title: string; subtitle?: string; children: ReactNode; right?: ReactNode; back?: boolean; scroll?: boolean; padBottom?: number }) {
   const insets = useSafeAreaInsets();
+  const { refreshing, onRefresh } = useRefresh();
   const header = (
     <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
       {back && (
@@ -164,7 +167,7 @@ export function Screen({ title, children, right, back = true, scroll = true, pad
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {header}
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: padBottom + insets.bottom, gap: space.lg }} showsVerticalScrollIndicator={false}>
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} colors={[colors.gold]} />} contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: padBottom + insets.bottom, gap: space.lg }} showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
       ) : (

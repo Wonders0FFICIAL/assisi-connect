@@ -39,3 +39,8 @@ export const timeAgo = (isoTs: string) => {
   if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
   return `${Math.round(mins / 1440)}d ago`;
 };
+/** "today", "in 9 days", "3 days late" */
+export const inDays = (s: string) => {
+  const n = daysFromToday(s);
+  return n === 0 ? "today" : n === 1 ? "tomorrow" : n > 1 ? `in ${n} days` : `${-n} day${n === -1 ? "" : "s"} late`;
+};
