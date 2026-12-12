@@ -1,0 +1,44 @@
+import type { Api } from "./types";
+
+/**
+ * REST client. Same endpoints the website uses (see docs/API.md).
+ * Set EXPO_PUBLIC_API_URL to switch the app from mock data to your backend.
+ */
+export function createHttpApi(baseUrl: string, getToken: () => string | null): Api {
+  async function req<T>(path: string, init?: RequestInit): Promise<T> {
+    const token = getToken();
+    const res = await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.headers ?? {}) },
+    });
+    if (!res.ok) {
+      let msg = `Request failed (${res.status})`;
+      try {
+        const j = await res.json();
+        if (j?.message) msg = j.message;
+      } catch {}
+      throw new Error(msg);
+    }
+    return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+  }
+  const post = <T>(p: string, body: unknown) => req<T>(p, { method: "POST", body: JSON.stringify(body) });
+
+  return {
+    requestOtp: (phone) => post("/auth/otp", { phone }),
+    verifyOtp: (phone, code) => post("/auth/verify", { phone, code }),
+    students: () => req("/students"),
+    circulars: () => req("/circulars"),
+    circular: (id) => req(`/circulars/${encodeURIComponent(id)}`),
+    events: () => req("/events"),
+    performance: (s) => req(`/students/${s}/performance`),
+    exams: (s) => req(`/students/${s}/exams`),
+    transport: (s) => req(`/students/${s}/transport`),
+    fees: (s) => req(`/students/${s}/fees`),
+    albums: () => req("/gallery/albums"),
+    birthdays: () => req("/birthdays"),
+    resources: () => req("/resources"),
+    schoolInfo: () => req("/school"),
+    notifications: () => req("/notifications"),
+    submitFeedback: (i) => post("/feedback", i),
+  };
+}

@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Assisi Connect",
+    "slug": "assisi-connect",
+    "scheme": "assisiconnect",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FBF6EE",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FBF6EE"
+    },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "in.ac.assisi.connect" },
+    "android": {
+      "package": "in.ac.assisi.connect",
+      "adaptiveIcon": {
+        "backgroundColor": "#FBF6EE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": true
+    },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/favicon.png", "name": "Assisi Connect" },
+    "plugins": ["expo-router", "expo-font"],
+    "experiments": { "typedRoutes": true }
+  }
+}

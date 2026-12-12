@@ -1,0 +1,35 @@
+import { router } from "expo-router";
+import { View } from "react-native";
+import { useNotifications } from "../../src/api/hooks";
+import { timeAgo } from "../../src/lib/dates";
+import { colors, Tone } from "../../src/theme";
+import { Card, Empty, IconName, IconTile, Screen, Skeleton, T } from "../../src/ui/primitives";
+
+const KIND: Record<string, { icon: IconName; tone: Tone }> = {
+  circular: { icon: "megaphone-outline", tone: "gold" },
+  fees: { icon: "receipt-outline", tone: "gold" },
+  exam: { icon: "document-text-outline", tone: "terracotta" },
+  transport: { icon: "bus-outline", tone: "terracotta" },
+  general: { icon: "notifications-outline", tone: "sky" },
+};
+
+export default function Notifications() {
+  const { data, isLoading } = useNotifications();
+  return (
+    <Screen title="Notifications">
+      {isLoading ? <Skeleton h={80} /> : !data?.length ? <Empty icon="notifications-off-outline" title="You’re all caught up" /> : data.map((n) => (
+        <Card key={n.id} onPress={() => n.href && router.push(n.href as never)} style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
+          <IconTile name={KIND[n.kind].icon} tone={KIND[n.kind].tone} size={46} />
+          <View style={{ flex: 1 }}>
+            <T v="heading" style={{ fontSize: 14.5 }}>{n.title}</T>
+            <T v="small" numberOfLines={2}>{n.body}</T>
+          </View>
+          <View style={{ alignItems: "flex-end", gap: 6 }}>
+            <T v="caption">{timeAgo(n.at)}</T>
+            {!n.read && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.terracotta }} />}
+          </View>
+        </Card>
+      ))}
+    </Screen>
+  );
+}

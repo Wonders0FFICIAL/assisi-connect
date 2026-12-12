@@ -1,0 +1,104 @@
+/**
+ * Shared contract between the mobile app and the website/backend.
+ * Dates are ISO strings: `YYYY-MM-DD` for days, full ISO for timestamps.
+ * See docs/API.md for the matching REST endpoints.
+ */
+export type ID = string;
+
+export type Parent = { id: ID; name: string; phone: string; email?: string };
+
+export type Student = {
+  id: ID;
+  name: string;
+  grade: string; // "8"
+  section: string; // "B"
+  rollNo: number;
+  admissionNo: string;
+  house: string;
+  classTeacher: string;
+  dob: string;
+};
+
+export type CircularCategory = "General" | "Academics" | "Event" | "Transport" | "Fees" | "Holiday";
+export type Circular = {
+  id: ID;
+  title: string;
+  summary: string;
+  body: string[];
+  category: CircularCategory;
+  important: boolean;
+  pinned?: boolean;
+  date: string;
+  postedBy: string;
+  attachment?: { name: string; url: string; size: string };
+};
+
+export type EventType = "holiday" | "exam" | "event" | "ptm";
+export type CalendarEvent = { id: ID; title: string; date: string; endDate?: string; type: EventType; note?: string };
+
+export type SubjectMark = { subject: string; marks: number; max: number; classAvg: number };
+export type TermResult = { term: string; subjects: SubjectMark[]; rank: number; classSize: number };
+export type Performance = { attendance: number; daysPresent: number; daysTotal: number; terms: TermResult[] };
+
+export type Exam = { id: ID; title: string; subject: string; date: string; time: string; room: string; syllabus: string };
+export type Exams = { upcoming: Exam[]; results: { id: ID; title: string; date: string; percent: number; grade: string }[] };
+
+export type Stop = { name: string; time: string; state: "done" | "next" | "upcoming"; mine?: boolean };
+export type Transport = {
+  route: string;
+  busNo: string;
+  status: "On time" | "Delayed" | "Not running";
+  driver: { name: string; phone: string };
+  attendant: { name: string; phone: string };
+  stops: Stop[];
+};
+
+export type Installment = { id: ID; title: string; amount: number; dueDate: string; status: "paid" | "due" | "overdue" | "upcoming" };
+export type Fees = {
+  currency: "INR";
+  totalAnnual: number;
+  paid: number;
+  installments: Installment[];
+  receipts: { id: ID; date: string; amount: number; mode: string; ref: string }[];
+};
+
+export type Album = { id: ID; title: string; date: string; count: number; hue: [string, string] };
+export type Birthday = { id: ID; name: string; grade: string; date: string };
+export type Resource = { id: ID; title: string; kind: "pdf" | "link" | "doc" | "video"; subject: string; size?: string; url: string };
+
+export type SchoolInfo = {
+  name: string;
+  tagline: string;
+  address: string;
+  phone: string;
+  email: string;
+  website: string;
+  timings: string;
+  mapsUrl: string;
+  leaders: { name: string; role: string }[];
+  facts: { label: string; value: string }[];
+};
+
+export type AppNotification = { id: ID; title: string; body: string; at: string; kind: "circular" | "fees" | "exam" | "transport" | "general"; href?: string; read: boolean };
+
+export type FeedbackInput = { category: "Bug" | "Idea" | "Praise" | "Other"; rating: number; message: string };
+
+/** Everything the UI needs from a backend. Implemented by mock.ts and http.ts. */
+export interface Api {
+  requestOtp(phone: string): Promise<void>;
+  verifyOtp(phone: string, code: string): Promise<{ token: string; parent: Parent }>;
+  students(): Promise<Student[]>;
+  circulars(): Promise<Circular[]>;
+  circular(id: ID): Promise<Circular | undefined>;
+  events(): Promise<CalendarEvent[]>;
+  performance(studentId: ID): Promise<Performance>;
+  exams(studentId: ID): Promise<Exams>;
+  transport(studentId: ID): Promise<Transport>;
+  fees(studentId: ID): Promise<Fees>;
+  albums(): Promise<Album[]>;
+  birthdays(): Promise<Birthday[]>;
+  resources(): Promise<Resource[]>;
+  schoolInfo(): Promise<SchoolInfo>;
+  notifications(): Promise<AppNotification[]>;
+  submitFeedback(input: FeedbackInput): Promise<void>;
+}

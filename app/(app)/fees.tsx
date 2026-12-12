@@ -1,0 +1,60 @@
+import { Alert, Platform, View } from "react-native";
+import { useFees } from "../../src/api/hooks";
+import { daysFromToday, fmt, fmtShort, inr } from "../../src/lib/dates";
+import { colors, Tone } from "../../src/theme";
+import { Button, Card, IconTile, Pill, ProgressBar, Screen, SectionTitle, Skeleton, T } from "../../src/ui/primitives";
+import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
+
+const STATUS: Record<string, { tone: Tone; label: string }> = {
+  paid: { tone: "sage", label: "PAID" }, due: { tone: "gold", label: "DUE" }, overdue: { tone: "terracotta", label: "OVERDUE" }, upcoming: { tone: "sky", label: "UPCOMING" },
+};
+
+export default function Fees() {
+  const { data, isLoading } = useFees();
+  const due = data?.installments.find((i) => i.status === "due" || i.status === "overdue");
+
+  function pay() {
+    const msg = "Online payment will be enabled once the school’s payment gateway is connected.";
+    if (Platform.OS === "web") (globalThis as { alert?: (m: string) => void }).alert?.(msg);
+    else Alert.alert("Coming soon", msg);
+  }
+
+  return (
+    <Screen title="Fees">
+      <StudentSwitcher />
+      {isLoading || !data ? <Skeleton h={220} /> : (
+        <>
+          <Card style={{ gap: 14, backgroundColor: colors.ink }}>
+            <T v="label" style={{ color: "rgba(255,255,255,0.6)" }}>{due ? "NEXT PAYMENT" : "ALL CLEAR"}</T>
+            <T v="display" style={{ color: colors.white, fontSize: 38, lineHeight: 44 }}>{due ? inr(due.amount) : inr(0)}</T>
+            {due && <T v="small" style={{ color: "rgba(255,255,255,0.75)" }}>{due.title} · due {fmt(due.dueDate)} · {daysFromToday(due.dueDate) >= 0 ? `in ${daysFromToday(due.dueDate)} days` : `${-daysFromToday(due.dueDate)} days late`}</T>}
+            <ProgressBar value={data.paid / data.totalAnnual} tone="gold" height={10} />
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <T v="caption" style={{ color: "rgba(255,255,255,0.7)" }}>Paid {inr(data.paid)}</T>
+              <T v="caption" style={{ color: "rgba(255,255,255,0.7)" }}>Yearly {inr(data.totalAnnual)}</T>
+            </View>
+            {due && <Button label={`Pay ${inr(due.amount)}`} icon="card-outline" onPress={pay} />}
+          </Card>
+
+          <SectionTitle title="Instalments" />
+          {data.installments.map((i) => (
+            <Card key={i.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+              <IconTile name={i.status === "paid" ? "checkmark-done" : "time-outline"} tone={STATUS[i.status].tone} size={44} />
+              <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>{i.title}</T><T v="small">Due {fmtShort(i.dueDate)}</T></View>
+              <View style={{ alignItems: "flex-end", gap: 4 }}><T v="heading" style={{ fontSize: 15 }}>{inr(i.amount)}</T><Pill label={STATUS[i.status].label} tone={STATUS[i.status].tone} /></View>
+            </Card>
+          ))}
+
+          <SectionTitle title="Receipts" />
+          {data.receipts.map((r) => (
+            <Card key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+              <IconTile name="receipt-outline" tone="gold" size={44} />
+              <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>{r.ref}</T><T v="small">{fmt(r.date)} · {r.mode}</T></View>
+              <T v="heading" style={{ fontSize: 15 }}>{inr(r.amount)}</T>
+            </Card>
+          ))}
+        </>
+      )}
+    </Screen>
+  );
+}

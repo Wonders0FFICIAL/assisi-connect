@@ -1,73 +1,51 @@
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/2bc71de2-0050-4449-9c99-db0ba687df34" alt="Assisi Vidyaniketan Public School Logo" width="160">
-</p>
-
+<p align="center"><img src="assets/logo-mark.png" width="96" alt="Assisi"></p>
 <h1 align="center">Assisi Connect</h1>
+<p align="center">The parent portal for Assisi Vidyaniketan Public School, Kakkanad — a cleaner, faster replacement for Entab CampusCare.</p>
 
-<p align="center">
-  A modern parent portal for Assisi Vidyaniketan Public School.<br>
-  <a href="https://assisi.ac.in/">🌐 assisi.ac.in</a>
-</p>
+One codebase → **Android, iOS and Web**. Built with Expo (React Native) + TypeScript + expo-router.
 
----
+## Run it (≈3 minutes)
 
-Assisi Connect is a mobile application designed to replace Entab's CampusCare with a cleaner, faster, and more intuitive experience for parents of Assisians.
+Requires [Node 20+](https://nodejs.org).
 
-## Goals
+```bash
+git clone https://github.com/Wonders0FFICIAL/assisi-connect.git
+cd assisi-connect
+git checkout rewrite/expo-app
+npm install
+```
 
-- Modern UI/UX
-- Faster navigation
-- Better organization
-- Useful features
-- Consistent design language inspired by Assisi's colours and identity
+| I want to view it on… | Do this |
+|---|---|
+| **My Android/iPhone** | `npx expo start`, install **Expo Go** from the store, scan the QR code (phone and PC on the same Wi-Fi) |
+| **Browser** | `npm run web` → opens http://localhost:8081 |
+| **Android emulator / iOS simulator** | `npm run android` / `npm run ios` (needs Android Studio / Xcode) |
 
-## Current Status
+**Login (demo mode):** any 10-digit number, OTP `123456`.
 
-🚧 In Development
+## Connecting to the school backend / website
+The app runs on built-in demo data until you point it at an API:
 
-## Planned Features
+```bash
+EXPO_PUBLIC_API_URL=https://api.assisi.ac.in/v1 npx expo start
+```
 
-- Dashboard
-- Circulars
-- Calendar
-- Notifications
-- Search
-- Performance
-- Exams
-- Fees
-- Resources
-- Gallery
-- Transport
-- Birthdays
-- School Information
-- App Feedback
+The app and the website use the **same REST contract** — see [`docs/API.md`](docs/API.md) and `src/api/types.ts`. Nothing in the UI changes; only `src/api/index.ts` picks `mock.ts` or `http.ts`.
 
-## Tech Stack
+## Ship it
+```bash
+npx expo export --platform web      # static site in dist/ (any static host, Vercel, Netlify, Firebase Hosting)
+npm i -g eas-cli && eas build -p android   # .aab/.apk;  eas build -p ios  for the App Store
+```
 
-### Frontend
-- Flutter
+## Modules
+Circulars · Calendar · Performance · Exams · Transport · Fees · Gallery · Birthdays · Resources · School Info · About · Feedback · Notifications · Search · Profile — plus OTP login and multi-child switching.
 
-### Backend
-- Firebase
-
-### Database
-- Cloud Firestore
-
-### Storage
-- Firebase Storage
-
-### Authentication
-- Firebase Authentication
-
-### Notifications
-- Firebase Cloud Messaging
-
-### Version Control
-- Git + GitHub
-
-### UI Design
-- Figma
-
-## Repository Structure
-
-See `/docs` for full documentation.
+## Structure
+```
+app/            screens (file-based routing)   (app)/ = signed-in area, login.tsx = public
+src/api/        types, mock backend, REST client, react-query hooks
+src/ui/         design primitives (Card, Pill, Screen, …)
+src/theme.ts    colours, fonts, spacing — change the look here
+src/art/        logo + illustrations (react-native-svg)
+```
