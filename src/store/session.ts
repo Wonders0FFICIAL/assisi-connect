@@ -15,6 +15,8 @@ type Session = {
   /** circular ids */
   read: string[];
   saved: string[];
+  /** notification ids the user has opened */
+  notifRead: string[];
   hydrated: boolean;
   signIn: (token: string, parent: Parent) => void;
   signOut: () => void;
@@ -24,6 +26,7 @@ type Session = {
   selectStudent: (id: string) => void;
   toggleSaved: (id: string) => void;
   markRead: (id: string) => void;
+  markNotifRead: (ids: string[]) => void;
   setNotificationsOn: (v: boolean) => void;
 };
 
@@ -39,6 +42,7 @@ export const useSession = create<Session>()(
       notificationsOn: true,
       read: [],
       saved: [],
+      notifRead: [],
       hydrated: false,
       signIn: (token, parent) => set((s) => ({ token, parent: { ...parent, name: s.profile.name || parent.name, relation: s.profile.relation ?? parent.relation } })),
       signOut: () => set({ token: null, parent: null }),
@@ -48,12 +52,13 @@ export const useSession = create<Session>()(
       selectStudent: (studentId) => set({ studentId }),
       toggleSaved: (id) => set((s) => ({ saved: s.saved.includes(id) ? s.saved.filter((x) => x !== id) : [...s.saved, id] })),
       markRead: (id) => set((s) => (s.read.includes(id) ? s : { read: [...s.read, id] })),
+      markNotifRead: (ids) => set((s) => ({ notifRead: Array.from(new Set([...s.notifRead, ...ids])) })),
       setNotificationsOn: (notificationsOn) => set({ notificationsOn }),
     }),
     {
       name: "assisi-connect/session",
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ token: s.token, parent: s.parent, profile: s.profile, children: s.children, onboarded: s.onboarded, studentId: s.studentId, notificationsOn: s.notificationsOn, read: s.read, saved: s.saved }),
+      partialize: (s) => ({ token: s.token, parent: s.parent, profile: s.profile, children: s.children, onboarded: s.onboarded, studentId: s.studentId, notificationsOn: s.notificationsOn, read: s.read, saved: s.saved, notifRead: s.notifRead }),
       onRehydrateStorage: () => () => useSession.setState({ hydrated: true }),
     },
   ),

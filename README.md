@@ -1,54 +1,61 @@
-<p align="center"><img src="assets/logo-mark.png" width="96" alt="Assisi"></p>
+<p align="center"><img src="assets/logo-mark.png" width="88" alt="Assisi emblem"></p>
 <h1 align="center">Assisi Connect</h1>
-<p align="center">The parent portal for Assisi Vidyaniketan Public School, Kakkanad — a cleaner, faster replacement for Entab CampusCare.</p>
+<p align="center"><b>The parent app for Assisi Vidyaniketan Public School, Kakkanad.</b><br>
+Circulars, attendance, exams, fees, transport and school life — in one calm, fast app.<br>
+A cleaner replacement for Entab CampusCare.</p>
 
-One codebase → **Android, iOS and Web**. Built with Expo (React Native) + TypeScript + expo-router.
+<p align="center">
+<img src="docs/screenshots/07-home.jpg" width="190">
+<img src="docs/screenshots/12-circulars.jpg" width="190">
+<img src="docs/screenshots/15-performance.jpg" width="190">
+<img src="docs/screenshots/18-fees.jpg" width="190">
+</p>
 
-## Run it (≈3 minutes)
+## What it is
+Assisi Connect gives every parent a single place to follow their child’s school life. Sign in with your mobile number, add your children, and everything — notices, timetable, marks, fees, bus route — is a tap away. It runs on **Android, iOS and the web from one codebase**.
 
-Requires [Node 20+](https://nodejs.org).
+## Features at a glance
+| | |
+|---|---|
+| 📢 **Circulars** | Notices with filters (All / Important / Unread / Saved), search, bookmarks, PDF attachments, share |
+| 🗓 **Calendar** | Month view with dots for exams, holidays, events and PTMs |
+| 📊 **Performance** | Attendance, class rank, subject-wise marks vs class average, term switcher |
+| 📝 **Exams** | Upcoming schedule with syllabus and room, plus past results |
+| 🚌 **Transport** | Live-style route timeline, “your stop”, one-tap call to driver/attendant |
+| 💳 **Fees** | Next payment, instalments, receipts, progress for the year |
+| 🖼 **Gallery** | School event albums |
+| 🎂 **Birthdays** | Today’s and upcoming birthdays in class |
+| 📚 **Resources** | Syllabus, worksheets and links, filtered by subject |
+| 🏫 **School Info** | Phone, email, website, map link, timings |
+| 👨‍👩‍👧 **Multi-child** | Switch between children everywhere; add/remove anytime |
+| 🔔 **Notifications** | In-app inbox with unread badges |
+| 🔎 **Search** | One box across circulars, events, resources and sections |
+| ✨ **Smart banners** | Home carousel that adapts: latest circular, birthdays, exam countdown, next event, fees due |
 
+➡ **Full walkthrough with screenshots: [docs/GUIDE.md](docs/GUIDE.md)**
+➡ **How it’s built (for developers & AI tools): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
+➡ **Using VS Code: [docs/VSCODE.md](docs/VSCODE.md)** · **Backend contract: [docs/API.md](docs/API.md)**
+
+## Try it in 3 minutes
+Requires [Node.js 20+](https://nodejs.org).
 ```bash
 git clone https://github.com/Wonders0FFICIAL/assisi-connect.git
 cd assisi-connect
-git checkout rewrite/expo-app
 npm install
+npx expo start -c
 ```
-
-| I want to view it on… | Do this |
+| View it on | How |
 |---|---|
-| **My Android/iPhone** | `npx expo start`, install **Expo Go** from the store, scan the QR code (phone and PC on the same Wi-Fi) |
-| **Browser** | `npm run web` → opens http://localhost:8081 |
-| **Android emulator / iOS simulator** | `npm run android` / `npm run ios` (needs Android Studio / Xcode) |
+| **Your phone** | Install **Expo Go**, scan the QR code (same Wi-Fi). If it won’t connect: `npx expo start --tunnel -c` |
+| **Browser** | `npm run web` → http://localhost:8081 (press F12 → phone icon for a phone-sized view) |
+| **Emulator** | `npm run android` / `npm run ios` |
 
-**Sign in:** enter any 10-digit mobile number and any 6-digit code (real SMS OTP arrives with the backend). First launch walks you through onboarding: your name → add your children → notifications. New to VS Code? See [`docs/VSCODE.md`](docs/VSCODE.md).
+**Signing in:** any 10-digit number, then any 6-digit code. The first time, a short onboarding asks your name and your children’s class.
 
-## Connecting to the school backend / website
-Until a backend exists the app runs on built-in sample data (children and profile are saved on the device). Point it at the API when ready:
+## Tech
+Expo (React Native) · TypeScript · expo-router · TanStack Query · Zustand · react-native-svg. One typed API layer, swappable between built-in sample data and the real school backend (`EXPO_PUBLIC_API_URL`).
 
-```bash
-EXPO_PUBLIC_API_URL=https://api.assisi.ac.in/v1 npx expo start
-```
+## Status
+Mobile app is feature-complete on sample data. Next: school backend (OTP, circulars, fees), payments, push notifications, and the web/admin site for staff.
 
-The app and the website use the **same REST contract** — see [`docs/API.md`](docs/API.md) and `src/api/types.ts`. Nothing in the UI changes; only `src/api/index.ts` picks `mock.ts` or `http.ts`.
-
-## Ship it
-```bash
-npx expo export --platform web      # static site in dist/ (any static host, Vercel, Netlify, Firebase Hosting)
-npm i -g eas-cli && eas build -p android   # .aab/.apk;  eas build -p ios  for the App Store
-```
-
-## Modules
-Circulars · Calendar · Performance · Exams · Transport · Fees · Gallery · Birthdays · Resources · School Info · About · Feedback · Notifications · Search · Profile — plus OTP login and multi-child switching.
-
-## Home banners
-The Home carousel builds itself from live data — latest circular, birthdays today, exam countdown, next event and fees due — each with its own illustration (`src/art/BannerArt.tsx`) and palette (`app/(app)/(tabs)/index.tsx`). Add a design by adding an art component and one entry.
-
-## Structure
-```
-app/            screens (file-based routing)   (app)/ = signed-in area, login.tsx = public
-src/api/        types, mock backend, REST client, react-query hooks
-src/ui/         design primitives (Card, Pill, Screen, …)
-src/theme.ts    colours, fonts, spacing — change the look here
-src/art/        logo + illustrations (react-native-svg)
-```
+*Built for the families of Assisi Vidyaniketan, Kakkanad.*

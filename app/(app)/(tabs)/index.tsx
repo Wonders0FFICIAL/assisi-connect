@@ -32,7 +32,8 @@ export default function Home() {
   const birthdays = (useBirthdays().data ?? []).filter((b) => b.date === today());
   const notifs = useNotifications().data ?? [];
 
-  const unreadNotifs = notifs.filter((n) => !n.read).length;
+  const notifRead = useSession((s) => s.notifRead);
+  const unreadNotifs = notifs.filter((n) => !n.read && !notifRead.includes(n.id)).length;
   const unreadCirculars = circulars.filter((c) => !read.includes(c.id)).length;
   const hero = circulars.find((c) => c.pinned) ?? circulars[0];
   const nextExam = exams?.upcoming[0];
