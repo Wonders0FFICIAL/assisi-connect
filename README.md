@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/logo-mark.png" width="88" alt="Assisi emblem"></p>
 <h1 align="center">Assisi Connect</h1>
 <p align="center"><b>The parent app for Assisi Vidyaniketan Public School, Kakkanad.</b><br>
-Circulars, attendance, exams, fees, transport and school life — in one calm, fast app.<br>
+Circulars, attendance, exams, fees, transport and school life, in one fast app.<br>
 A cleaner replacement for Entab CampusCare.</p>
 
 <p align="center">
@@ -12,7 +12,7 @@ A cleaner replacement for Entab CampusCare.</p>
 </p>
 
 ## What it is
-Assisi Connect gives every parent a single place to follow their child’s school life. Sign in with your mobile number, add your children, and everything — notices, timetable, marks, fees, bus route — is a tap away. It runs on **Android, iOS and the web from one codebase**.
+Assisi Connect gives every parent a single place to follow their child’s school life. Sign in with your child’s admission number and your mobile number, and everything (notices, timetable, marks, fees, bus route) is a tap away. It runs on **Android, iOS and the web from one codebase**.
 
 ## Features at a glance
 | | |
@@ -33,7 +33,7 @@ Assisi Connect gives every parent a single place to follow their child’s schoo
 | 👨‍👩‍👧 **Multi-child** | Switch between children everywhere; add/remove anytime |
 | 🔔 **Notifications** | In-app inbox with unread badges |
 | 🔎 **Search** | One box across circulars, events, resources and sections |
-| ✨ **Smart banners** | Home carousel that adapts: latest circular, birthdays, exam countdown, next event, fees due, bus arrival, new photos, great attendance — with parallax and floating illustrations |
+| ✨ **Smart banners** | Home carousel that adapts: important circulars, birthdays, exam countdown, next event and fees due, with a smooth parallax swipe |
 
 ➡ **Full walkthrough with screenshots: [docs/GUIDE.md](docs/GUIDE.md)**
 ➡ **How it’s built (for developers & AI tools): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
@@ -57,9 +57,9 @@ npx expo start -c
 
 | Admission no. | Mobile number | Family |
 |---|---|---|
-| `7089` or `6140P` | `9876543210` | Rajesh Menon — Aarav (8-B) and Anaya (4-A), siblings linked automatically |
-| `5231` | `9847012345` | Priya Nair — Diya (9-A) |
-| `7156` | `9446098765` | Joseph Mathew — Joel (8-C) |
+| `7089` or `6140P` | `9876543210` | Rajesh Menon: Aarav (8-B) and Anaya (4-A), siblings linked automatically |
+| `5231` | `9847012345` | Priya Nair: Diya (9-A) |
+| `7156` | `9446098765` | Joseph Mathew: Joel (8-C) |
 
 A wrong pair (for example `7089` with another family’s number) is rejected.
 

@@ -14,7 +14,7 @@ export default function About() {
       </Card>
       <Card style={{ gap: 10 }}>
         <T v="heading">Made for Assisi families</T>
-        <T v="small" style={{ lineHeight: 20 }}>Assisi Connect keeps parents close to school life — circulars, attendance, exams, fees, homework and more — all in one simple app.</T>
+        <T v="small" style={{ lineHeight: 20 }}>Assisi Connect keeps parents close to school life. Circulars, attendance, exams, fees, homework and more, all in one simple app.</T>
       </Card>
       <Card style={{ gap: 12 }}>
         <T v="heading">Built by two Assisians</T>
@@ -28,7 +28,6 @@ export default function About() {
           ))}
         </View>
       </Card>
-      <T v="caption" style={{ textAlign: "center" }}>Made with care at Assisi Vidyaniketan</T>
     </Screen>
   );
 }

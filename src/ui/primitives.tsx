@@ -131,11 +131,9 @@ export function SkeletonList({ n = 3, h = 96 }: { n?: number; h?: number }) {
   return <View style={{ gap: space.md }}>{Array.from({ length: n }, (_, i) => <Skeleton key={i} h={h} />)}</View>;
 }
 
-/** Gentle entrance for freshly shown content. */
-export function FadeIn({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 320, delay, useNativeDriver: true }).start(); }, [v, delay]);
-  return <Animated.View style={[{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }, style]}>{children}</Animated.View>;
+/** Kept as a plain wrapper: content appears in place (loading is covered by skeletons), nothing pops or slides. */
+export function FadeIn({ children, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
+  return <View style={style}>{children}</View>;
 }
 
 export function ErrorState({ onRetry, message }: { onRetry?: () => void; message?: string }) {
@@ -228,9 +226,9 @@ export function Float({ children, amplitude = 4, duration = 2600, style }: { chi
   return <Animated.View style={[{ transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, -amplitude] }) }] }, style]}>{children}</Animated.View>;
 }
 
-/** Fades list items in one after another. */
-export function Stagger({ children, index, step = 55 }: { children: ReactNode; index: number; step?: number }) {
-  return <FadeIn delay={Math.min(index, 9) * step}>{children}</FadeIn>;
+/** Previously staggered list entrances; now renders children as they are. */
+export function Stagger({ children }: { children: ReactNode; index?: number; step?: number }) {
+  return <>{children}</>;
 }
 
 export function Button({ label, icon, onPress, variant = "solid", disabled }: { label: string; icon?: IconName; onPress: () => void; variant?: "solid" | "outline" | "soft"; disabled?: boolean }) {

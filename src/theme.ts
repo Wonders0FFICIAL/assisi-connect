@@ -1,6 +1,6 @@
 /**
- * Assisi Connect design tokens — "warm parchment".
- * Light, warm, calm. Serif (Fraunces) for voice, Manrope for UI.
+ * Assisi Connect design tokens, "warm parchment".
+ * Light and warm. Serif (Fraunces) for voice, Manrope for UI.
  */
 export const colors = {
   bg: "#FBF6EE",

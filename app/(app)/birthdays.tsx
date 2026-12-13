@@ -45,9 +45,9 @@ export default function Birthdays() {
                 <View style={[styles.avatar, { width: 56, height: 56, borderRadius: 28, backgroundColor: color(b) }]}><T v="title" style={{ color: colors.white, fontSize: 20, lineHeight: 26 }}>{initials(b.name)}</T></View>
                 <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                   <T v="heading" numberOfLines={1}>{b.name}</T>
-                  <T v="small">Turns {b.turns} today · Class {b.grade}-{b.section}</T>
+                  <T v="small">Class {b.grade}-{b.section}</T>
                 </View>
-                <Pill label="TODAY" tone="plum" solid />
+                <View style={{ alignSelf: "center" }}><Pill label="TODAY" tone="plum" solid /></View>
               </Card>
             </Stagger>
           ))}
@@ -69,11 +69,11 @@ function Row({ b, i }: { b: Birthday; i: number }) {
         <View style={[styles.avatar, { width: 46, height: 46, borderRadius: 23, backgroundColor: color(b) }]}><T v="heading" style={{ color: colors.white, fontSize: 15, lineHeight: 20 }}>{initials(b.name)}</T></View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T v="heading" numberOfLines={1} style={{ fontSize: 14.5 }}>{b.name}</T>
-          <T v="small">Class {b.grade}-{b.section} · turns {b.turns}</T>
+          <T v="small">Class {b.grade}-{b.section}</T>
         </View>
         <View style={{ alignItems: "flex-end" }}>
           <T v="heading" style={{ fontSize: 14.5 }}>{fmtShort(b.date)}</T>
-          <T v="caption">{dayName(b.date)} · {relative(b.date)}</T>
+          <T v="caption">{daysFromToday(b.date) <= 7 ? `${dayName(b.date)} · ${relative(b.date)}` : dayName(b.date)}</T>
         </View>
       </Card>
     </Stagger>

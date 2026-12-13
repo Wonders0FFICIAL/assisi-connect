@@ -8,7 +8,7 @@ import { useStudents } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
 import { useSession } from "../../../src/store/session";
 import { colors, space } from "../../../src/theme";
-import { Card, IconTile, Row, SectionTitle, Skeleton, T, Tap } from "../../../src/ui/primitives";
+import { Card, IconTile, Row, SectionTitle, SkeletonList, T, Tap } from "../../../src/ui/primitives";
 
 const AVATAR = ["#E8A23A", "#6E9A5F", "#5C8DC4", "#A8689C"];
 
@@ -41,7 +41,7 @@ export default function Profile() {
       </Card>
 
       <SectionTitle title="My children" action="+ Add" onAction={() => router.push("/add-child")} />
-      {isLoading ? <Skeleton h={120} /> : students.length === 0 ? (
+      {isLoading ? <SkeletonList n={2} h={72} /> : students.length === 0 ? (
         <Card tone="alt" onPress={() => router.push("/add-child")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <IconTile name="person-add-outline" tone="gold" size={46} />
           <View style={{ flex: 1 }}><T v="heading">Add your child</T><T v="small">Link a student to see their circulars, fees and results.</T></View>

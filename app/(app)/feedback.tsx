@@ -46,7 +46,7 @@ export default function Feedback() {
       <T v="label">YOUR MESSAGE</T>
       <TextInput value={message} onChangeText={setMessage} multiline placeholder="Tell us what’s working and what isn’t…" placeholderTextColor={colors.inkFaint} accessibilityLabel="Feedback message"
         style={{ minHeight: 140, textAlignVertical: "top", padding: 16, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.line, fontFamily: fonts.medium, fontSize: 14.5, color: colors.ink, outlineStyle: "none" } as object} />
-      {state === "error" && <T v="small" style={{ color: colors.terracotta }}>Couldn’t send — please try again.</T>}
+      {state === "error" && <T v="small" style={{ color: colors.terracotta }}>Couldn’t send. Please try again.</T>}
       <Button label={state === "sending" ? "Sending…" : "Send feedback"} icon="paper-plane-outline" onPress={send} disabled={message.trim().length < 5 || state === "sending"} />
     </Screen>
     </KeyboardAvoidingView>

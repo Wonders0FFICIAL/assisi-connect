@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { usePerformance } from "../../src/api/hooks";
 import { colors, fonts, Tone } from "../../src/theme";
-import { Card, Chip, Empty, ProgressBar, Screen, Skeleton, T } from "../../src/ui/primitives";
+import { Card, Chip, Empty, ProgressBar, Screen, SkeletonList, T } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 const toneFor = (pct: number): Tone => (pct >= 85 ? "sage" : pct >= 70 ? "gold" : "terracotta");
@@ -19,7 +19,7 @@ export default function Performance() {
   return (
     <Screen state={q} title="Performance">
       <StudentSwitcher />
-      {isLoading || !data || !t ? <Skeleton h={220} /> : (
+      {isLoading || !data || !t ? <SkeletonList n={3} h={100} /> : (
         <>
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Card style={{ flex: 1, gap: 6 }}>

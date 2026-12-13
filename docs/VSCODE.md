@@ -26,9 +26,9 @@ Stop the server with `Ctrl+C`.
 
 ## Edit → see it instantly
 Save any file (`Ctrl+S`) and the app on your phone refreshes by itself (Fast Refresh). Good first edits:
-- `src/theme.ts` — colours (try changing `gold`)
-- `app/(app)/(tabs)/index.tsx` — Home screen and banners
-- `src/api/mock.ts` — the sample data (circulars, events, fees…)
+- `src/theme.ts`, colours (try changing `gold`)
+- `app/(app)/(tabs)/index.tsx`, Home screen and banners
+- `src/api/mock.ts`, the sample data (circulars, events, fees…)
 
 ## Preview phone-size in VS Code itself
 Run the browser version (`npx expo start --web`), then **Ctrl+Shift+P → "Simple Browser: Show"** → `http://localhost:8081`. Or open it in Chrome and press `F12` → device toolbar icon → pick *iPhone 14 / Pixel 7*.

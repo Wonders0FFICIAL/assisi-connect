@@ -75,7 +75,7 @@ export type Fees = {
 };
 
 export type Album = { id: ID; title: string; date: string; count: number; hue: [string, string] };
-export type Birthday = { id: ID; name: string; grade: string; section: string; /** next birthday */ date: string; turns: number };
+export type Birthday = { id: ID; name: string; grade: string; section: string; /** next birthday */ date: string };
 export type Resource = { id: ID; title: string; kind: "pdf" | "link" | "doc" | "video"; subject: string; size?: string; url: string };
 
 export type SchoolInfo = {

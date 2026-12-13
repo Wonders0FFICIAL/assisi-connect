@@ -37,7 +37,7 @@ const NOTIFS: AppNotification[] = [
   { id: "n1", kind: "circular", title: "New circular", body: "PA-1 Timetable Released", at: new Date(Date.now() - 3600e3 * 3).toISOString(), href: "/circulars/pa1-timetable", read: false },
   { id: "n2", kind: "fees", title: "Fee reminder", body: "Term 2 instalment is due soon", at: new Date(Date.now() - 3600e3 * 26).toISOString(), href: "/fees", read: false },
   { id: "n3", kind: "transport", title: "Route update", body: "Bus 12 timings changed from Monday", at: new Date(Date.now() - 3600e3 * 50).toISOString(), href: "/transport", read: true },
-  { id: "n4", kind: "exam", title: "Exam schedule", body: "PA-1 begins soon — view the schedule", at: new Date(Date.now() - 3600e3 * 72).toISOString(), href: "/exams", read: true },
+  { id: "n4", kind: "exam", title: "Exam schedule", body: "PA-1 begins soon. View the schedule", at: new Date(Date.now() - 3600e3 * 72).toISOString(), href: "/exams", read: true },
 ];
 
 export const mockApi: Api = {
@@ -187,8 +187,7 @@ export const mockApi: Api = {
     ]),
   birthdays(id) {
     const grade = studentOf(id).grade;
-    const base = grade === "LKG" ? 3 : grade === "UKG" ? 4 : Number(grade) + 5;
-    const list: Birthday[] = DIRECTORY.filter((d) => d.grade === grade && d.id !== id).map((d) => ({ id: d.id, name: d.name, grade: d.grade, section: d.section, date: addDays(d.bdayOffset), turns: base + (rnd(d.id, 5) > 0.5 ? 1 : 0) }));
+    const list: Birthday[] = DIRECTORY.filter((d) => d.grade === grade && d.id !== id).map((d) => ({ id: d.id, name: d.name, grade: d.grade, section: d.section, date: addDays(d.bdayOffset) }));
     return wait(list.sort((a, b) => a.date.localeCompare(b.date)));
   },
   teachers: () => wait(TEACHERS),

@@ -5,7 +5,7 @@ import { useActiveStudent, useFees } from "../../src/api/hooks";
 import { daysFromToday, fmt, fmtShort, inr } from "../../src/lib/dates";
 import { shareReceipt } from "../../src/lib/receipt";
 import { colors, Tone } from "../../src/theme";
-import { Button, Card, IconTile, Pill, ProgressBar, Screen, SectionTitle, Skeleton, T } from "../../src/ui/primitives";
+import { Button, Card, IconTile, Pill, ProgressBar, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 const STATUS: Record<string, { tone: Tone; label: string }> = {
@@ -35,7 +35,7 @@ export default function Fees() {
   return (
     <Screen state={q} title="Fees">
       <StudentSwitcher />
-      {isLoading || !data ? <Skeleton h={220} /> : (
+      {isLoading || !data ? <SkeletonList n={3} h={96} /> : (
         <>
           <Card style={{ gap: 14, backgroundColor: colors.ink }}>
             <T v="label" style={{ color: "rgba(255,255,255,0.6)" }}>{due ? "NEXT PAYMENT" : "ALL CLEAR"}</T>

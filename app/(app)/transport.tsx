@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useTransport } from "../../src/api/hooks";
 import { openUrl } from "../../src/lib/open";
 import { colors, tones } from "../../src/theme";
-import { Button, Card, IconTile, Pill, Screen, SectionTitle, Skeleton, T } from "../../src/ui/primitives";
+import { Button, Card, IconTile, Pill, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 export default function Transport() {
@@ -12,7 +12,7 @@ export default function Transport() {
   return (
     <Screen state={q} title="Transport">
       <StudentSwitcher />
-      {isLoading || !data ? <Skeleton h={240} /> : (
+      {isLoading || !data ? <SkeletonList n={3} h={88} /> : (
         <>
           <Card style={{ gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>

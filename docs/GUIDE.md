@@ -1,14 +1,14 @@
-# Assisi Connect — Feature Guide
+# Assisi Connect: Feature Guide
 
 A tour of the app, screen by screen. Everything below is shown with sample school data. The app runs on Android, iOS and the web.
 
-> **Design idea:** warm parchment colours, a serif voice for headings, big friendly cards, and one rule — *the most important thing for a parent should always be one tap away.*
+> **Design idea:** warm parchment colours, a serif voice for headings, big friendly cards, and one rule, *the most important thing for a parent should always be one tap away.*
 
 ## 1. Signing in
 <table><tr><td align="center" valign="top"><img src="screenshots/01-login.jpg" width="200"><br><sub>Admission number + mobile number</sub></td><td align="center" valign="top"><img src="screenshots/02-otp.jpg" width="200"><br><sub>Enter the 6-digit OTP</sub></td></tr></table>
 
 **How it works:** the school’s records already know every family, so there is **no sign-up and no onboarding**.
-1. Type the child’s **admission number** (four digits, optionally followed by a letter — `7089` or `7089P`) and the **mobile number registered with the school**.
+1. Type the child’s **admission number** (four digits, optionally followed by a letter, `7089` or `7089P`) and the **mobile number registered with the school**.
 2. The app checks that the two belong together. If they do, an **OTP** is sent to that mobile number; if not, you are told the details don’t match.
 3. Enter the OTP and you land straight on **Home**. All children linked to that mobile number (siblings) appear automatically, with your name from the school’s records.
 
@@ -19,8 +19,8 @@ Removing a child from *Profile* unlinks them; you can link them back with their 
 <table><tr><td align="center" valign="top"><img src="screenshots/10-banner-event.jpg" width="170"><br><sub>Upcoming event</sub></td><td align="center" valign="top"><img src="screenshots/11-banner-fees.jpg" width="170"><br><sub>Fees due</sub></td></tr></table>
 
 - **Child switcher** (top): tap a child and *every* screen switches to them.
-- **Banner carousel:** swipe through up to five banners that appear only when relevant — the latest important circular, birthdays today, the next exam, the next event, or fees due. It auto-advances every 6 seconds; tap a banner to open it.
-- **Today strip:** attendance %, next exam, fees due — tap any card for details.
+- **Banner carousel:** swipe through up to five banners that appear only when relevant, the latest important circular, birthdays today, the next exam, the next event, or fees due. It auto-advances every 6 seconds; tap a banner to open it.
+- **Today strip:** attendance %, next exam, fees due, tap any card for details.
 - **Explore grid:** all 12 sections; the Circulars icon shows how many you haven’t read.
 - **Coming up:** the next three calendar events.
 - **Bell:** opens notifications, with an unread badge. **Pull down** on any screen to refresh.
@@ -35,12 +35,12 @@ Filter by **All / Important / Unread / Saved**, or search by keyword. Unread not
 
 - **Calendar:** tap a day to see its events; coloured dots show type (exam, holiday, event, PTM). Browse months with the arrows.
 - **Exams:** upcoming papers with date, time, room and syllabus; past results with percentage and grade.
-- **Performance:** attendance, class rank and subject-wise marks. The black tick on each bar is the **class average** — a bar turns red when your child is below it.
+- **Performance:** attendance, class rank and subject-wise marks. The black tick on each bar is the **class average**, a bar turns red when your child is below it.
 
 ## 4b. Homework & Leave
 <table><tr><td align="center" valign="top"><img src="screenshots/29-homework.jpg" width="200"><br><sub>Homework diary</sub></td><td align="center" valign="top"><img src="screenshots/30-leave.jpg" width="200"><br><sub>Leave requests</sub></td></tr></table>
 
-- **Homework:** tasks grouped by due date (Overdue, Due today, Due tomorrow, This week, Later). Tap the circle to tick a task off — the progress card updates and the task moves to *Done*. Notes from the class teacher appear at the bottom.
+- **Homework:** tasks grouped by due date (Overdue, Due today, Due tomorrow, This week, Later). Tap the circle to tick a task off, the progress card updates and the task moves to *Done*. Notes from the class teacher appear at the bottom.
 - **Leave:** tap *New leave request*, choose the first and last day from the date strip, pick a reason (a note is required for *Other*, max 200 characters) and send. Overlapping requests are blocked. Requests show as Pending / Approved / Declined.
 
 ## 5. Transport & Fees
@@ -58,7 +58,7 @@ Filter by **All / Important / Unread / Saved**, or search by keyword. Unread not
 <table><tr><td align="center" valign="top"><img src="screenshots/19-gallery.jpg" width="170"><br><sub>Gallery</sub></td><td align="center" valign="top"><img src="screenshots/20-birthdays.jpg" width="170"><br><sub>Birthdays</sub></td><td align="center" valign="top"><img src="screenshots/21-resources.jpg" width="170"><br><sub>Resources</sub></td></tr></table>
 <table><tr><td align="center" valign="top"><img src="screenshots/22-school-info.jpg" width="170"><br><sub>School info</sub></td><td align="center" valign="top"><img src="screenshots/23-feedback.jpg" width="170"><br><sub>Feedback</sub></td><td align="center" valign="top"><img src="screenshots/28-about.jpg" width="170"><br><sub>About</sub></td></tr></table>
 
-- **Gallery** — school event albums. **Birthdays** — everyone in your child’s grade (all sections), grouped as Today / This week / Later. **Resources** — worksheets, syllabus and links, filter by subject. **School Info** — tap to call, email, visit the website or open the map; **Our teachers** opens the full staff list. **Feedback** — rate the app and send a note to the team.
+- **Gallery**, school event albums. **Birthdays**, everyone in your child’s grade (all sections), grouped as Today / This week / Later. **Resources**, worksheets, syllabus and links, filter by subject. **School Info**, tap to call, email, visit the website or open the map; **Our teachers** opens the full staff list. **Feedback**, rate the app and send a note to the team.
 
 ## 7. Search, Notifications & Profile
 <table><tr><td align="center" valign="top"><img src="screenshots/25-search.jpg" width="170"><br><sub>Search</sub></td><td align="center" valign="top"><img src="screenshots/24-notifications.jpg" width="170"><br><sub>Notifications</sub></td><td align="center" valign="top"><img src="screenshots/26-profile.jpg" width="170"><br><sub>Profile</sub></td></tr></table>
@@ -66,7 +66,7 @@ Filter by **All / Important / Unread / Saved**, or search by keyword. Unread not
 
 - **Search** finds circulars, events, resources and any section by name or keyword.
 - **Notifications** is the in-app inbox; tap one to jump straight to the right screen, or **Mark all read**.
-- **Profile** — edit your name, **add / remove children**, toggle notifications, see saved circulars, send feedback, or sign out.
+- **Profile**, **add / remove children**, toggle notifications, see saved circulars, send feedback, or sign out.
 
 ## What’s real and what’s next
 | Works now | Connects with the backend |

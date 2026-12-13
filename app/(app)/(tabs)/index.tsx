@@ -11,7 +11,7 @@ import { daysFromToday, inDays, fmtShort, inr, relative, today, dayName, parse }
 import { MODULES } from "../../../src/modules";
 import { useSession } from "../../../src/store/session";
 import { colors, fonts, radius, shadow, space, tones } from "../../../src/theme";
-import { Card, IconTile, Pill, SectionTitle, T, Tap } from "../../../src/ui/primitives";
+import { Card, IconTile, Pill, SectionTitle, Skeleton, SkeletonList, T, Tap } from "../../../src/ui/primitives";
 import { StudentSwitcher } from "../../../src/ui/StudentSwitcher";
 
 export default function Home() {
@@ -20,12 +20,15 @@ export default function Home() {
   const parent = useSession((s) => s.parent);
   const read = useSession((s) => s.read);
   const { student } = useActiveStudent();
-  const circulars = useCirculars().data ?? [];
-  const events = useEvents().data ?? [];
-  const perf = usePerformance().data;
-  const exams = useExams().data;
-  const fees = useFees().data;
-  const birthdays = (useBirthdays().data ?? []).filter((b) => b.date === today());
+  const cq = useCirculars(), eq = useEvents(), pq = usePerformance(), xq = useExams(), fq = useFees(), bq = useBirthdays();
+  const circulars = cq.data ?? [];
+  const events = eq.data ?? [];
+  const perf = pq.data;
+  const exams = xq.data;
+  const fees = fq.data;
+  const birthdays = (bq.data ?? []).filter((b) => b.date === today());
+  const loadingTop = !!student && (cq.isLoading || xq.isLoading || fq.isLoading || bq.isLoading);
+  const loadingStats = !!student && (pq.isLoading || xq.isLoading || fq.isLoading);
   const notifs = useNotifications().data ?? [];
 
   const notifRead = useSession((s) => s.notifRead);
@@ -57,7 +60,7 @@ export default function Home() {
         </View>
         <Tap onPress={() => router.push("/notifications")} accessibilityLabel={`Notifications, ${unreadNotifs} unread`} style={styles.bell}>
           <Ionicons name="notifications-outline" size={22} color={colors.ink} />
-          {unreadNotifs > 0 && <View style={styles.badge}><T v="caption" style={{ color: colors.white, fontSize: 10 }}>{unreadNotifs}</T></View>}
+          {unreadNotifs > 0 && <View style={styles.badge}><T v="caption" style={styles.badgeText}>{unreadNotifs}</T></View>}
         </Tap>
       </View>
 
@@ -74,14 +77,16 @@ export default function Home() {
       )}
 
       {/* Banners */}
-      {banners.length > 0 && <BannerCarousel banners={banners} />}
+      {loadingTop ? <View style={styles.pad}><Skeleton h={178} style={{ borderRadius: radius.xl }} /></View> : banners.length > 0 && <BannerCarousel banners={banners} />}
 
       {/* Today strip */}
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: -8 }} contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: 8, paddingBottom: 24, gap: 10 }}>
-          <Stat icon="checkmark-circle" tone="sage" label="Attendance" value={perf ? `${Math.round(perf.attendance * 100)}%` : "—"} sub={perf ? `${perf.daysPresent}/${perf.daysTotal} days` : ""} onPress={() => router.push("/performance")} />
+          {loadingStats ? [0, 1, 2].map((i) => <Skeleton key={i} h={96} w={140} style={{ borderRadius: radius.lg }} />) : <>
+          <Stat icon="checkmark-circle" tone="sage" label="Attendance" value={perf ? `${Math.round(perf.attendance * 100)}%` : "-"} sub={perf ? `${perf.daysPresent}/${perf.daysTotal} days` : ""} onPress={() => router.push("/performance")} />
           <Stat icon="document-text" tone="terracotta" label="Next exam" value={nextExam ? nextExam.subject : "None"} sub={nextExam ? relative(nextExam.date) : "All clear"} onPress={() => router.push("/exams")} />
           <Stat icon="wallet" tone="gold" label="Fees due" value={due ? inr(due.amount) : "Nil"} sub={due ? relative(due.dueDate) : "All paid"} onPress={() => router.push("/fees")} />
+          </>}
         </ScrollView>
       </View>
 
@@ -95,7 +100,7 @@ export default function Home() {
               <Tap key={m.id} onPress={() => router.push(m.href as never)} accessibilityLabel={m.label} style={styles.gridItem}>
                 <View>
                   <IconTile name={m.icon} tone={m.tone} size={56} />
-                  {badge > 0 && <View style={[styles.badge, { top: -5, right: -5 }]}><T v="caption" style={{ color: colors.white, fontSize: 10 }}>{badge}</T></View>}
+                  {badge > 0 && <View style={[styles.badge, { top: -5, right: -5 }]}><T v="caption" style={styles.badgeText}>{badge}</T></View>}
                 </View>
                 <T v="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: colors.ink, fontFamily: fonts.bold, fontSize: narrow ? 10 : 11.5 }}>{m.label}</T>
               </Tap>
@@ -107,7 +112,7 @@ export default function Home() {
       {/* Coming up */}
       <View style={[styles.pad, { gap: 12 }]}>
         <SectionTitle title="Coming up" action="Calendar" onAction={() => router.push("/calendar")} />
-        {upcoming.map((e) => {
+        {eq.isLoading && student ? <SkeletonList n={3} h={72} /> : upcoming.map((e) => {
           const d = parse(e.date);
           const tone = e.type === "holiday" ? "sage" : e.type === "exam" ? "terracotta" : e.type === "ptm" ? "plum" : "gold";
           return (
@@ -170,6 +175,7 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: space.xl },
   logo: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadow.card },
   bell: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadow.card },
+  badgeText: { color: colors.white, fontSize: 10, lineHeight: 12, textAlign: "center", includeFontPadding: false },
   badge: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.terracotta, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.bg },
   stat: { width: 150, gap: 6, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, ...shadow.card },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 18 },

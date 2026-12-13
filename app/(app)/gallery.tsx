@@ -6,7 +6,7 @@ import { useAlbums } from "../../src/api/hooks";
 import type { Album } from "../../src/api/types";
 import { fmtShort } from "../../src/lib/dates";
 import { colors, radius } from "../../src/theme";
-import { Empty, Screen, Skeleton, T, Tap } from "../../src/ui/primitives";
+import { Empty, Screen, SkeletonList, T, Tap } from "../../src/ui/primitives";
 
 function Cover({ a, h }: { a: Album; h: number }) {
   return (
@@ -39,7 +39,7 @@ export default function Gallery() {
 
   return (
     <Screen title="Gallery" subtitle="School moments">
-      {isLoading ? <Skeleton h={180} /> : !data?.length ? <Empty icon="images-outline" title="No albums yet" /> : (
+      {isLoading ? <SkeletonList n={2} h={180} /> : !data?.length ? <Empty icon="images-outline" title="No albums yet" /> : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           {data.map((a, i) => (
             <Tap key={a.id} onPress={() => setOpen(a)} accessibilityLabel={`${a.title}, ${a.count} photos`} style={{ width: "48%" }}>

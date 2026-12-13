@@ -5,7 +5,7 @@ import { openUrl } from "../../src/lib/open";
 import { colors } from "../../src/theme";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Card, IconName, IconTile, Screen, SectionTitle, Skeleton, T, Tap } from "../../src/ui/primitives";
+import { Card, IconName, IconTile, Screen, SectionTitle, SkeletonList, T, Tap } from "../../src/ui/primitives";
 
 export default function School() {
   const q = useSchoolInfo();
@@ -20,7 +20,7 @@ export default function School() {
 
   return (
     <Screen state={q} title="School Info">
-      {isLoading || !s ? <Skeleton h={200} /> : (
+      {isLoading || !s ? <SkeletonList n={3} h={84} /> : (
         <>
           <Card style={{ alignItems: "center", gap: 8, paddingVertical: 26 }}>
             <View style={{ width: 84, height: 84, borderRadius: 28, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" }}><Logo size={54} /></View>

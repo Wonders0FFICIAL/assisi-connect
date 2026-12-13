@@ -39,7 +39,7 @@ Mutations (`linkStudent`, `removeStudent`, `applyLeave`) call the API then `quer
 `app/_layout.tsx` uses `Stack.Protected`: not signed in -> `login`; signed in -> `(app)`. **Every signed-in screen must live under `app/(app)/`** or it becomes public.
 
 ## Conventions
-- Screens use `<Screen title state={query}>` — pass the main query as `state` to get skeleton / error+retry / “add a child” handling automatically.
+- Screens use `<Screen title state={query}>`, pass the main query as `state` to get skeleton / error+retry / “add a child” handling automatically.
 - Colours and fonts only from `src/theme.ts`. Text via `<T v="…">` (caps font scaling at 1.25×).
 - **Shadows:** never put `overflow: "hidden"` on a view that also has a shadow (iOS drops it). Use an outer view for the shadow and an inner view for clipping. Horizontal scrollers need vertical padding for shadow room.
 - Don’t hard-code widths that break at 320px; use `flex`, `minWidth: 0`, `numberOfLines`.

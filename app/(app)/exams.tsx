@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { useExams } from "../../src/api/hooks";
 import { dayName, fmtShort, parse, relative } from "../../src/lib/dates";
 import { colors, tones } from "../../src/theme";
-import { Card, Empty, Pill, ProgressBar, Screen, SectionTitle, Skeleton, T } from "../../src/ui/primitives";
+import { Card, Empty, Pill, ProgressBar, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 export default function Exams() {
@@ -11,7 +11,7 @@ export default function Exams() {
   return (
     <Screen state={q} title="Exams">
       <StudentSwitcher />
-      {isLoading || !data ? <Skeleton h={200} /> : (
+      {isLoading || !data ? <SkeletonList n={3} h={96} /> : (
         <>
           <SectionTitle title="Upcoming" />
           {data.upcoming.length === 0 ? <Empty icon="document-text-outline" title="No exams scheduled" /> : data.upcoming.map((x) => (
