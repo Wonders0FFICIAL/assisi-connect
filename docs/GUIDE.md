@@ -37,11 +37,17 @@ Filter by **All / Important / Unread / Saved**, or search by keyword. Unread not
 - **Exams:** upcoming papers with date, time, room and syllabus; past results with percentage and grade.
 - **Performance:** attendance, class rank and subject-wise marks. The black tick on each bar is the **class average** — a bar turns red when your child is below it.
 
+## 4b. Homework & Leave
+<table><tr><td align="center" valign="top"><img src="screenshots/29-homework.jpg" width="200"><br><sub>Homework diary</sub></td><td align="center" valign="top"><img src="screenshots/30-leave.jpg" width="200"><br><sub>Leave requests</sub></td></tr></table>
+
+- **Homework:** tasks grouped by due date (Overdue, Due today, Due tomorrow, This week, Later). Tap the circle to tick a task off — the progress card updates and the task moves to *Done*. Notes from the class teacher appear at the bottom.
+- **Leave:** tap *New leave request*, choose the first and last day from the date strip, pick a reason (a note is required for *Other*, max 200 characters) and send. Overlapping requests are blocked. Requests show as Pending / Approved / Declined.
+
 ## 5. Transport & Fees
 <table><tr><td align="center" valign="top"><img src="docs/screenshots/17-transport.jpg" width="200"><br><sub>Transport</sub></td><td align="center" valign="top"><img src="docs/screenshots/18-fees.jpg" width="200"><br><sub>Fees</sub></td></tr></table>
 
 - **Transport:** bus number, route, on-time status, a stop-by-stop timeline with **your stop** highlighted, and **Call** buttons for the driver and bus attendant.
-- **Fees:** the next payment up top, a yearly progress bar, every instalment with status (Paid / Due / Overdue / Upcoming) and past receipts. *Online payment connects once the school’s payment gateway is set up.*
+- **Fees:** the next payment up top, a yearly progress bar, every instalment with status (Paid / Due / Overdue / Upcoming) and past receipts. **Tap a receipt** to get a PDF: on a phone it opens the share sheet (save to Files, WhatsApp, email); on the web it opens the print dialog (choose *Save as PDF*). *Online payment connects once the school’s payment gateway is set up.*
 
 ## 6. More sections
 <table><tr><td align="center" valign="top"><img src="docs/screenshots/19-gallery.jpg" width="170"><br><sub>Gallery</sub></td><td align="center" valign="top"><img src="docs/screenshots/20-birthdays.jpg" width="170"><br><sub>Birthdays</sub></td><td align="center" valign="top"><img src="docs/screenshots/21-resources.jpg" width="170"><br><sub>Resources</sub></td></tr></table>

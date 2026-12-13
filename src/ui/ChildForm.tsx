@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import type { NewStudent } from "../api/types";
 import { admissionError, cleanAdmission, cleanName, nameError, ADMISSION_MAX, ADMISSION_MIN, ADMISSION_REQUIRED } from "../lib/validate";
+import { play } from "../lib/sound";
 import { useStudents } from "../api/hooks";
 import { Button, Chip, Field, T } from "./primitives";
 
@@ -33,8 +34,9 @@ export function ChildForm({ onSubmit, submitLabel = "Add child", initial }: { on
     setBusy(true); setError(null);
     try {
       await onSubmit({ name: name.trim(), grade, section, admissionNo: adm.trim() || undefined });
+      play("pop");
       setName(""); setGrade(""); setSection(""); setAdm(""); setTouched(false);
-    } catch (e) { setError((e as Error).message || "Something went wrong. Try again."); }
+    } catch (e) { setError((e as Error).message || "Something went wrong. Try again."); play("error"); }
     finally { setBusy(false); }
   }
 

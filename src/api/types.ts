@@ -83,6 +83,12 @@ export type SchoolInfo = {
 
 export type AppNotification = { id: ID; title: string; body: string; at: string; kind: "circular" | "fees" | "exam" | "transport" | "general"; href?: string; read: boolean };
 
+export type LeaveReason = "Fever / illness" | "Medical appointment" | "Family function" | "Travel" | "Other";
+export type LeaveRequest = { id: ID; from: string; to: string; reason: LeaveReason; note?: string; status: "pending" | "approved" | "declined"; createdAt: string; reviewedBy?: string };
+export type NewLeave = { from: string; to: string; reason: LeaveReason; note?: string };
+
+export type HomeworkItem = { id: ID; subject: string; title: string; details?: string; assigned: string; due: string; kind: "homework" | "project" | "note" };
+
 export type FeedbackInput = { category: "Bug" | "Idea" | "Praise" | "Other"; rating: number; message: string };
 
 /** Everything the UI needs from a backend. Implemented by mock.ts and http.ts. */
@@ -100,6 +106,9 @@ export interface Api {
   exams(studentId: ID): Promise<Exams>;
   transport(studentId: ID): Promise<Transport>;
   fees(studentId: ID): Promise<Fees>;
+  homework(studentId: ID): Promise<HomeworkItem[]>;
+  leaves(studentId: ID): Promise<LeaveRequest[]>;
+  applyLeave(studentId: ID, input: NewLeave): Promise<LeaveRequest>;
   albums(): Promise<Album[]>;
   birthdays(): Promise<Birthday[]>;
   resources(): Promise<Resource[]>;

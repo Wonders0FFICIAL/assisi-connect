@@ -1,6 +1,6 @@
-import { addDays, iso } from "../lib/dates";
+import { addDays, iso, today } from "../lib/dates";
 import { useSession } from "../store/session";
-import type { Api, AppNotification, Circular, Exams, Fees, NewStudent, Performance, Student } from "./types";
+import type { Api, AppNotification, Circular, Exams, Fees, HomeworkItem, LeaveRequest, NewLeave, NewStudent, Performance, Student } from "./types";
 
 const wait = <T,>(v: T, ms = 220) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
@@ -153,6 +153,33 @@ export const mockApi: Api = {
       ],
     };
     return wait(out);
+  },
+  homework(id) {
+    const st = studentOf(id);
+    const g = st.grade;
+    const hw = (n: number, subject: string, title: string, details: string, due: number, kind: HomeworkItem["kind"] = "homework"): HomeworkItem =>
+      ({ id: `hw-${id}-${n}`, subject, title, details, assigned: addDays(due - 2 - Math.floor(rnd(id, 300 + n) * 3)), due: addDays(due), kind });
+    const all: HomeworkItem[] = [
+      hw(1, "Mathematics", `Exercise 4.2, Q1–10`, `Class ${g} textbook. Show all steps neatly in the notebook.`, 1),
+      hw(2, "English", "Letter to the Principal", "Write a formal letter (150 words) requesting a library period each week.", 2),
+      hw(3, "Science", "Draw & label the cell diagram", "Use a pencil first; colour only after the teacher checks it.", 3),
+      hw(4, "Social Science", "Map work: rivers of India", "Mark and label any 8 major rivers on the outline map.", 4),
+      hw(5, "Malayalam", "Vayana kurippu", "Read the lesson aloud and write 5 new words with meanings.", 0),
+      hw(6, "Computer", "Mini project: My school website", "Design one page in a text editor. Bring it on a pen drive.", 8, "project"),
+      hw(7, "Mathematics", "Worksheet 3 – Rational numbers", "Printed copy given in class. Return with a parent signature.", -1),
+      hw(8, "English", "Reading log", "Note down the title and a one-line summary of the book you finish this week.", 5),
+      { id: `hw-${id}-note`, subject: "Class teacher", title: "PA-1 prep reminder", details: `Please revise Chapters 1–3 daily and keep the ${st.name.split(" ")[0]}'s diary signed.`, assigned: addDays(0), due: addDays(5), kind: "note" },
+    ];
+    return wait(all);
+  },
+  leaves: (id) => wait(useSession.getState().leaves[id] ?? [{ id: `lv-${id}-seed`, from: addDays(-20), to: addDays(-19), reason: "Fever / illness" as const, note: "Viral fever, doctor’s rest advised.", status: "approved" as const, createdAt: addDays(-21), reviewedBy: "Class teacher" }], 160),
+  async applyLeave(id, input: NewLeave) {
+    await wait(undefined, 600);
+    const lv: LeaveRequest = { id: "lv-" + Date.now().toString(36), from: input.from, to: input.to, reason: input.reason, note: input.note?.trim() || undefined, status: "pending", createdAt: today() };
+    // first time: persist the seeded history too so it doesn't vanish once a real request is added
+    if (!useSession.getState().leaves[id]) useSession.setState((s) => ({ leaves: { ...s.leaves, [id]: [{ id: `lv-${id}-seed`, from: addDays(-20), to: addDays(-19), reason: "Fever / illness", note: "Viral fever, doctor’s rest advised.", status: "approved", createdAt: addDays(-21), reviewedBy: "Class teacher" }] } }));
+    useSession.getState().addLeave(id, lv);
+    return lv;
   },
   albums: () =>
     wait([

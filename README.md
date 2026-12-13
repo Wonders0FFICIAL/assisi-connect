@@ -22,7 +22,10 @@ Assisi Connect gives every parent a single place to follow their child’s schoo
 | 📊 **Performance** | Attendance, class rank, subject-wise marks vs class average, term switcher |
 | 📝 **Exams** | Upcoming schedule with syllabus and room, plus past results |
 | 🚌 **Transport** | Live-style route timeline, “your stop”, one-tap call to driver/attendant |
-| 💳 **Fees** | Next payment, instalments, receipts, progress for the year |
+| 💳 **Fees** | Next payment, instalments, progress for the year, and **PDF receipts** you can save or share |
+| 📚 **Homework** | Diary by due date (overdue / today / tomorrow…), tick tasks off, teacher notes, progress meter |
+| 🗓️ **Leave** | Apply for absence with a day picker and reason; track pending / approved requests |
+| 🔊 **Sound effects** | Gentle sounds for key moments (bookmark, success, errors); switch off in Profile |
 | 🖼 **Gallery** | School event albums |
 | 🎂 **Birthdays** | Today’s and upcoming birthdays in class |
 | 📚 **Resources** | Syllabus, worksheets and links, filtered by subject |
@@ -30,7 +33,7 @@ Assisi Connect gives every parent a single place to follow their child’s schoo
 | 👨‍👩‍👧 **Multi-child** | Switch between children everywhere; add/remove anytime |
 | 🔔 **Notifications** | In-app inbox with unread badges |
 | 🔎 **Search** | One box across circulars, events, resources and sections |
-| ✨ **Smart banners** | Home carousel that adapts: latest circular, birthdays, exam countdown, next event, fees due |
+| ✨ **Smart banners** | Home carousel that adapts: latest circular, birthdays, exam countdown, next event, fees due, bus arrival, new photos, great attendance — with parallax and floating illustrations |
 
 ➡ **Full walkthrough with screenshots: [docs/GUIDE.md](docs/GUIDE.md)**
 ➡ **How it’s built (for developers & AI tools): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
@@ -56,6 +59,6 @@ npx expo start -c
 Expo (React Native) · TypeScript · expo-router · TanStack Query · Zustand · react-native-svg. One typed API layer, swappable between built-in sample data and the real school backend (`EXPO_PUBLIC_API_URL`).
 
 ## Status
-Mobile app is feature-complete on sample data. Next: school backend (OTP, circulars, fees), payments, push notifications, and the web/admin site for staff.
+Mobile app is feature-complete on sample data (screens, validation, sounds, PDF receipts, homework and leave flows). Next: school backend (OTP, circulars, fees), payments, push notifications, and the web/admin site for staff.
 
 *Built for the families of Assisi Vidyaniketan, Kakkanad.*

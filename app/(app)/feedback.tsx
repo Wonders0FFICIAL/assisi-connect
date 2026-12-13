@@ -3,6 +3,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
 import { api } from "../../src/api";
 import type { FeedbackInput } from "../../src/api/types";
+import { play } from "../../src/lib/sound";
 import { colors, fonts, radius } from "../../src/theme";
 import { Button, Card, Chip, IconTile, Screen, T, Tap } from "../../src/ui/primitives";
 
@@ -16,8 +17,8 @@ export default function Feedback() {
 
   async function send() {
     setState("sending");
-    try { await api.submitFeedback({ category, rating, message: message.trim() }); setState("sent"); }
-    catch { setState("error"); }
+    try { await api.submitFeedback({ category, rating, message: message.trim() }); setState("sent"); play("success"); }
+    catch { setState("error"); play("error"); }
   }
 
   if (state === "sent") {

@@ -101,7 +101,7 @@ export default function Home() {
       <View style={[styles.pad, { gap: 12 }]}>
         <SectionTitle title="Explore" />
         <View style={styles.grid}>
-          {MODULES.map((m) => {
+          {MODULES.filter((m) => m.home !== false).map((m) => {
             const badge = m.id === "circulars" ? unreadCirculars : 0;
             return (
               <Tap key={m.id} onPress={() => router.push(m.href as never)} accessibilityLabel={m.label} style={styles.gridItem}>

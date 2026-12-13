@@ -7,6 +7,7 @@ import { api } from "../src/api";
 import { useStudents } from "../src/api/hooks";
 import type { Relation } from "../src/api/types";
 import { Logo } from "../src/art/Logo";
+import { play } from "../src/lib/sound";
 import { cleanName, nameError } from "../src/lib/validate";
 import { useSession } from "../src/store/session";
 import { colors, radius, space } from "../src/theme";
@@ -121,7 +122,7 @@ export default function Onboarding() {
               <T v="heading">{profile.name}{profile.relation ? ` · ${profile.relation}` : ""}</T>
               <T v="small">{children.map((c) => `${c.name.split(" ")[0]} (${c.grade}-${c.section})`).join(", ")}</T>
             </Card>
-            <Button label="Start using Assisi Connect" icon="checkmark" onPress={completeOnboarding} />
+            <Button label="Start using Assisi Connect" icon="checkmark" onPress={() => { play("success"); completeOnboarding(); }} />
           </FadeIn>
         )}
       </ScrollView>

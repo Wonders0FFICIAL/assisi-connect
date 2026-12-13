@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../src/api";
 import { HeroArt } from "../src/art/HeroArt";
 import { Logo } from "../src/art/Logo";
+import { play } from "../src/lib/sound";
 import { useSession } from "../src/store/session";
 import { colors, fonts, radius, space } from "../src/theme";
 import { Button, T, Tap } from "../src/ui/primitives";
@@ -24,13 +25,13 @@ export default function Login() {
   async function send() {
     setBusy(true); setError(null);
     try { await api.requestOtp("+91" + digits); setStep("otp"); }
-    catch (e) { setError((e as Error).message); }
+    catch (e) { setError((e as Error).message); play("error"); }
     finally { setBusy(false); }
   }
   async function verify() {
     setBusy(true); setError(null);
     try { const r = await api.verifyOtp("+91" + digits, code); signIn(r.token, r.parent); }
-    catch (e) { setError((e as Error).message); }
+    catch (e) { setError((e as Error).message); play("error"); }
     finally { setBusy(false); }
   }
 

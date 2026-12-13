@@ -4,6 +4,7 @@ import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { play } from "../../../src/lib/sound";
 import { colors, radius, shadow } from "../../../src/theme";
 import { T, Tap } from "../../../src/ui/primitives";
 
@@ -30,7 +31,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
               onPress={() => {
-                if (!focused) navigateToTab(r.key);
+                if (!focused) { play("tick"); navigateToTab(r.key); }
               }}
               style={[styles.item, focused && styles.itemOn]}
             >

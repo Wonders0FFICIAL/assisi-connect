@@ -32,3 +32,5 @@ export const usePerformance = perChild("performance", api.performance);
 export const useExams = perChild("exams", api.exams);
 export const useTransport = perChild("transport", api.transport);
 export const useFees = perChild("fees", api.fees);
+export const useHomework = perChild("homework", api.homework);
+export const useLeaves = perChild("leaves", api.leaves);

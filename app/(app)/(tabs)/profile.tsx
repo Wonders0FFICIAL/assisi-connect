@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Alert, Platform, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { play } from "../../../src/lib/sound";
 import { api } from "../../../src/api";
 import { useStudents } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
@@ -23,7 +24,7 @@ const confirm = (title: string, msg: string, action: string, onYes: () => void) 
 export default function Profile() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
-  const { parent, profile, notificationsOn, setNotificationsOn, signOut, saved } = useSession();
+  const { parent, profile, notificationsOn, setNotificationsOn, soundOn, setSoundOn, signOut, saved } = useSession();
   const { data: students = [], isLoading } = useStudents();
   const name = profile.name || parent?.name || "Parent";
 
@@ -75,6 +76,11 @@ export default function Profile() {
           <IconTile name="notifications-outline" size={40} tone="gold" />
           <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>Push notifications</T><T v="small">Circulars, fees and exam alerts</T></View>
           <Switch value={notificationsOn} onValueChange={setNotificationsOn} trackColor={{ true: colors.gold, false: colors.line }} thumbColor={colors.white} {...({ activeThumbColor: colors.white } as object)} />
+        </Row>
+        <Row style={{ paddingVertical: 8 }}>
+          <IconTile name="volume-medium-outline" size={40} tone="plum" />
+          <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>Sound effects</T><T v="small">Gentle sounds for key moments</T></View>
+          <Switch value={soundOn} onValueChange={(v) => { setSoundOn(v); if (v) play("pop"); }} trackColor={{ true: colors.gold, false: colors.line }} thumbColor={colors.white} {...({ activeThumbColor: colors.white } as object)} />
         </Row>
         <Tap onPress={() => router.push({ pathname: "/circulars", params: { filter: "Saved" } })}>
           <Row style={{ paddingVertical: 8 }}>

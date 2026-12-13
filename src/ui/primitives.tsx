@@ -183,9 +183,10 @@ export function ProgressBar({ value, tone = "gold", height = 8, color, track }: 
 /** Number that counts up to its value. */
 export function CountUp({ value, format = (n: number) => String(Math.round(n)), v = "title", style, duration = 900 }: { value: number; format?: (n: number) => string; v?: Variant; style?: StyleProp<TextStyle>; duration?: number }) {
   const [shown, setShown] = useState(0);
+  const last = useRef(0); // continue from the previous number instead of restarting at 0
   useEffect(() => {
-    const a = new Animated.Value(0);
-    const id = a.addListener(({ value: x }) => setShown(x));
+    const a = new Animated.Value(last.current);
+    const id = a.addListener(({ value: x }) => { last.current = x; setShown(x); });
     Animated.timing(a, { toValue: value, duration, useNativeDriver: false }).start();
     return () => a.removeListener(id);
   }, [value, duration]);

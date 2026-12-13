@@ -27,3 +27,14 @@ Errors: non-2xx with `{ "message": "human readable" }`.
 Firebase (Auth phone OTP + Firestore + Storage) behind Cloud Functions that expose the routes above, or any Node/Postgres service. Authorisation rule: a parent may only read students listed in their own `parents/{uid}.studentIds`.
 Payments (Fees → Pay): connect Razorpay/PayU and add `POST /students/:id/fees/checkout`.
 Push: Expo Notifications → store device tokens per parent, send on new circular.
+
+
+## Homework & leave
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/students/:id/homework` | `[{ id, subject, title, details?, assigned, due, kind: "homework"\|"project"\|"note" }]` |
+| GET | `/students/:id/leaves` | `[{ id, from, to, reason, note?, status: "pending"\|"approved"\|"declined", createdAt, reviewedBy? }]` |
+| POST | `/students/:id/leaves` | body `{ from, to, reason, note? }` → created leave (status `pending`) |
+
+The ticked-off state of homework is stored on the device for now.

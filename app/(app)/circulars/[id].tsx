@@ -5,10 +5,11 @@ import { View } from "react-native";
 import { useCircular } from "../../../src/api/hooks";
 import { fmt } from "../../../src/lib/dates";
 import { openUrl, shareText } from "../../../src/lib/open";
+import { play } from "../../../src/lib/sound";
 import { useSession } from "../../../src/store/session";
 import { colors, fonts, radius } from "../../../src/theme";
 import { CATEGORY } from "../../../src/ui/CircularCard";
-import { Button, Card, Empty, IconTile, Pill, Screen, Skeleton, T, Tap } from "../../../src/ui/primitives";
+import { Button, Card, Empty, IconTile, Pill, Pop, Screen, Skeleton, T, Tap } from "../../../src/ui/primitives";
 
 export default function CircularDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -20,8 +21,8 @@ export default function CircularDetail() {
   const isSaved = !!c && saved.includes(c.id);
   const right = c && (
     <View style={{ flexDirection: "row", gap: 8 }}>
-      <Tap onPress={() => toggleSaved(c.id)} accessibilityLabel={isSaved ? "Remove bookmark" : "Bookmark"} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={isSaved ? "bookmark" : "bookmark-outline"} size={19} color={colors.gold} />
+      <Tap onPress={() => { play("pop"); toggleSaved(c.id); }} accessibilityLabel={isSaved ? "Remove bookmark" : "Bookmark"} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
+        <Pop trigger={isSaved}><Ionicons name={isSaved ? "bookmark" : "bookmark-outline"} size={19} color={colors.gold} /></Pop>
       </Tap>
       <Tap onPress={() => shareText(`${c.title}\n\n${c.summary}`, c.title)} accessibilityLabel="Share" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
         <Ionicons name="share-outline" size={19} color={colors.ink} />

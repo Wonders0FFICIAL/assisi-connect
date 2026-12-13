@@ -1,6 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import { Alert, Platform, View } from "react-native";
-import { useFees } from "../../src/api/hooks";
+import { useActiveStudent, useFees } from "../../src/api/hooks";
 import { daysFromToday, fmt, fmtShort, inr } from "../../src/lib/dates";
+import { play } from "../../src/lib/sound";
+import { shareReceipt } from "../../src/lib/receipt";
 import { colors, Tone } from "../../src/theme";
 import { Button, Card, IconTile, Pill, ProgressBar, Screen, SectionTitle, Skeleton, T } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
@@ -12,6 +16,15 @@ const STATUS: Record<string, { tone: Tone; label: string }> = {
 export default function Fees() {
   const q = useFees();
   const { data, isLoading } = q;
+  const { student } = useActiveStudent();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  async function download(r: NonNullable<typeof data>["receipts"][number]) {
+    if (!student || busyId) return;
+    setBusyId(r.id);
+    try { await shareReceipt(r, student); }
+    catch { play("error"); Alert.alert("Couldn’t create the receipt", "Please try again in a moment."); }
+    finally { setBusyId(null); }
+  }
   const due = data?.installments.find((i) => i.status === "due" || i.status === "overdue");
 
   function pay() {
@@ -47,11 +60,18 @@ export default function Fees() {
           ))}
 
           <SectionTitle title="Receipts" />
+          {data.receipts.length === 0 && <T v="small">No payments yet. Receipts appear here after you pay.</T>}
           {data.receipts.map((r) => (
-            <Card key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+            <Card key={r.id} onPress={() => download(r)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
               <IconTile name="receipt-outline" tone="gold" size={44} />
               <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>{r.ref}</T><T v="small">{fmt(r.date)} · {r.mode}</T></View>
-              <T v="heading" style={{ fontSize: 15 }}>{inr(r.amount)}</T>
+              <View style={{ alignItems: "flex-end", gap: 4 }}>
+                <T v="heading" style={{ fontSize: 15 }}>{inr(r.amount)}</T>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <Ionicons name={busyId === r.id ? "hourglass-outline" : "download-outline"} size={13} color={colors.goldDeep} />
+                  <T v="caption" style={{ color: colors.goldDeep, fontFamily: "Manrope_700Bold" }}>{busyId === r.id ? "Preparing…" : "PDF"}</T>
+                </View>
+              </View>
             </Card>
           ))}
         </>
