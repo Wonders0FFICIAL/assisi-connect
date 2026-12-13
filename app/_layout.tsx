@@ -18,7 +18,11 @@ export default function RootLayout() {
   const hydrated = useSession((s) => s.hydrated);
   const signedIn = useSession((s) => !!s.token);
   const onboarded = useSession((s) => s.onboarded);
+  const accountKey = useSession((s) => s.parent?.phone ?? "");
   const ready = fontsLoaded && hydrated;
+
+  // Cached query data is per account: drop it on sign-out or when a different number signs in.
+  useEffect(() => { queryClient.clear(); }, [accountKey]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});

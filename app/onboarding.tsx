@@ -4,31 +4,36 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../src/api";
+import { useStudents } from "../src/api/hooks";
 import type { Relation } from "../src/api/types";
 import { Logo } from "../src/art/Logo";
 import { cleanName, nameError } from "../src/lib/validate";
 import { useSession } from "../src/store/session";
 import { colors, radius, space } from "../src/theme";
 import { ChildForm } from "../src/ui/ChildForm";
-import { Button, Card, Chip, FadeIn, Field, IconTile, T, Tap } from "../src/ui/primitives";
+import { Button, Card, Chip, FadeIn, Field, IconTile, Skeleton, T, Tap } from "../src/ui/primitives";
 
 const RELATIONS: Relation[] = ["Mother", "Father", "Guardian"];
 
 export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
-  const { profile, children, notificationsOn, setNotificationsOn, completeOnboarding, parent } = useSession();
+  const { profile, notificationsOn, setNotificationsOn, completeOnboarding, parent } = useSession();
   const [step, setStep] = useState(profile.name ? 1 : 0);
   const [name, setName] = useState(profile.name);
   const [relation, setRelation] = useState<Relation | undefined>(profile.relation);
   const [nameErr, setNameErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [adding, setAdding] = useState(children.length === 0);
+  const { data: children = [], isLoading: loadingKids } = useStudents();
+  // Until the user taps "Add another child", the form shows only while there are no children yet.
+  const [addingOverride, setAdding] = useState<boolean | null>(null);
+  const adding = addingOverride ?? children.length === 0;
 
   async function saveName() {
     const e = nameError(name, "your name"); if (e) return setNameErr(e);
     setSaving(true);
     try { await api.updateProfile({ name: name.trim(), relation }); await qc.invalidateQueries(); setStep(1); }
+    catch (e) { setNameErr((e as Error).message || "Couldn’t save. Try again."); }
     finally { setSaving(false); }
   }
 
@@ -83,7 +88,7 @@ export default function Onboarding() {
               </Card>
             ))}
 
-            {adding ? (
+            {loadingKids ? <Skeleton h={96} /> : adding ? (
               <Card style={{ gap: 4, padding: 18 }}>
                 <ChildForm
                   submitLabel={children.length ? "Add this child" : "Add child"}

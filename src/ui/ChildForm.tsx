@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import type { NewStudent } from "../api/types";
 import { admissionError, cleanAdmission, cleanName, nameError, ADMISSION_MAX, ADMISSION_MIN, ADMISSION_REQUIRED } from "../lib/validate";
-import { useSession } from "../store/session";
+import { useStudents } from "../api/hooks";
 import { Button, Chip, Field, T } from "./primitives";
 
 export const GRADES = ["LKG", "UKG", ...Array.from({ length: 12 }, (_, i) => String(i + 1))];
@@ -15,7 +15,7 @@ export function ChildForm({ onSubmit, submitLabel = "Add child", initial }: { on
   const [section, setSection] = useState(initial?.section ?? "");
   const [adm, setAdm] = useState(initial?.admissionNo ?? "");
   const [touched, setTouched] = useState(false);
-  const existing = useSession((st) => st.children);
+  const existing = useStudents().data ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

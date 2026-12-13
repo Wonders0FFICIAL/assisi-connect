@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCirculars } from "../../../src/api/hooks";
@@ -13,7 +14,10 @@ export default function Circulars() {
   const cq = useCirculars();
   const { data, isLoading } = cq;
   const { read, saved } = useSession();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const fromParam = FILTERS.find((f) => f === params.filter);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(fromParam ?? "All");
+  useEffect(() => { if (fromParam) setFilter(fromParam); }, [fromParam]);
   const [q, setQ] = useState("");
 
   const items = useMemo(() => {
@@ -34,7 +38,7 @@ export default function Circulars() {
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
         {FILTERS.map((f) => <Chip key={f} label={f} active={f === filter} onPress={() => setFilter(f)} />)}
       </View>
-      {isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} h={112} />) : items.length === 0 ? <Empty icon="megaphone-outline" title="Nothing here" hint="No circulars match this filter." /> : items.map((c) => <CircularCard key={c.id} c={c} />)}
+      {isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} h={112} />) : items.length === 0 ? <Empty icon={filter === "Saved" ? "bookmark-outline" : "megaphone-outline"} title={filter === "Saved" ? "No saved circulars" : "Nothing here"} hint={filter === "Saved" ? "Tap the bookmark on a circular to keep it here." : "No circulars match this filter."} /> : items.map((c) => <CircularCard key={c.id} c={c} />)}
       <T v="caption" style={{ textAlign: "center", color: colors.inkFaint }}> </T>
     </Screen>
   );

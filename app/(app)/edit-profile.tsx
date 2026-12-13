@@ -22,6 +22,7 @@ export default function EditProfile() {
     const e = nameError(name, "your name"); if (e) return setErr(e);
     setBusy(true);
     try { await api.updateProfile({ name: name.trim(), relation }); await qc.invalidateQueries(); router.back(); }
+    catch (e) { setErr((e as Error).message || "Couldn’t save. Try again."); }
     finally { setBusy(false); }
   }
 

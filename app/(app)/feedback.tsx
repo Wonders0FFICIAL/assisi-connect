@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
 import { api } from "../../src/api";
 import type { FeedbackInput } from "../../src/api/types";
 import { colors, fonts, radius } from "../../src/theme";
@@ -33,6 +33,7 @@ export default function Feedback() {
   }
 
   return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <Screen title="Feedback" subtitle="Help us make it better">
       <T v="label">WHAT KIND?</T>
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{CATS.map((c) => <Chip key={c} label={c} active={c === category} onPress={() => setCategory(c)} />)}</View>
@@ -48,5 +49,6 @@ export default function Feedback() {
       {state === "error" && <T v="small" style={{ color: colors.terracotta }}>Couldn’t send — please try again.</T>}
       <Button label={state === "sending" ? "Sending…" : "Send feedback"} icon="paper-plane-outline" onPress={send} disabled={message.trim().length < 5 || state === "sending"} />
     </Screen>
+    </KeyboardAvoidingView>
   );
 }

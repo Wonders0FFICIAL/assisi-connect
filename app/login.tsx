@@ -52,7 +52,7 @@ export default function Login() {
               <View style={styles.inputRow}>
                 <T v="heading" style={{ color: colors.inkSoft }}>+91</T>
                 <TextInput
-                  value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={14} placeholder="98765 43210" placeholderTextColor={colors.inkFaint}
+                  value={phone} onChangeText={(t) => setPhone(t.replace(/[^\d ]/g, ""))} keyboardType="phone-pad" maxLength={14} placeholder="98765 43210" placeholderTextColor={colors.inkFaint}
                   style={styles.input} accessibilityLabel="Mobile number" onSubmitEditing={() => phoneOk && send()}
                 />
               </View>

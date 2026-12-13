@@ -55,7 +55,7 @@ export default function Profile() {
               <View style={{ flex: 1, minWidth: 0 }}><T v="heading" numberOfLines={1}>{s.name}</T><T v="small">Class {s.grade}-{s.section}</T></View>
               <Tap
                 accessibilityLabel={`Remove ${s.name}`} hitSlop={10}
-                onPress={() => confirm(`Remove ${s.name.split(" ")[0]}?`, "They’ll be unlinked from your account. You can add them again later.", "Remove", async () => { await api.removeStudent(s.id); await qc.invalidateQueries(); })}
+                onPress={() => confirm(`Remove ${s.name.split(" ")[0]}?`, "They’ll be unlinked from your account. You can add them again later.", "Remove", async () => { try { await api.removeStudent(s.id); await qc.invalidateQueries(); } catch { Alert.alert("Couldn’t remove", "Please check your connection and try again."); } })}
               ><Ionicons name="trash-outline" size={19} color={colors.inkFaint} /></Tap>
             </Row>
             {details.length > 0 && (
@@ -76,7 +76,7 @@ export default function Profile() {
           <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>Push notifications</T><T v="small">Circulars, fees and exam alerts</T></View>
           <Switch value={notificationsOn} onValueChange={setNotificationsOn} trackColor={{ true: colors.gold, false: colors.line }} thumbColor={colors.white} {...({ activeThumbColor: colors.white } as object)} />
         </Row>
-        <Tap onPress={() => router.push("/circulars")}>
+        <Tap onPress={() => router.push({ pathname: "/circulars", params: { filter: "Saved" } })}>
           <Row style={{ paddingVertical: 8 }}>
             <IconTile name="bookmark-outline" size={40} tone="sky" />
             <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>Saved circulars</T><T v="small">{saved.length} bookmarked</T></View>
