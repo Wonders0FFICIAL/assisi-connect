@@ -6,7 +6,7 @@ import type { Student, Teacher } from "../../src/api/types";
 import { colors, fonts, radius, tones, type Tone } from "../../src/theme";
 import { Card, Chip, Empty, Pill, Screen, SectionTitle, SkeletonList, Stagger, T } from "../../src/ui/primitives";
 
-const SUBJECT_TONE: Record<string, Tone> = { English: "terracotta", Mathematics: "sky", Science: "sage", Physics: "sage", Chemistry: "sage", Biology: "sage", "Social Science": "gold", Economics: "gold", Malayalam: "plum", Hindi: "rose", "Computer Science": "sky", "Environmental Science": "sage" };
+const SUBJECT_TONE: Record<string, Tone> = { Mathematics: "sky", Physics: "terracotta", Chemistry: "gold", Biology: "sage", "Social Science": "gold", Malayalam: "plum", Hindi: "rose", "Computer Science": "sky", Crafts: "terracotta", Arts: "plum", PE: "sage" };
 const toneOf = (subject: string): Tone => SUBJECT_TONE[subject] ?? "gold";
 const initials = (n: string) => n.replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/i, "").split(" ").map((x) => x[0]).slice(0, 2).join("");
 const classOf = (s: Student) => `${s.grade}-${s.section}`;
@@ -68,13 +68,13 @@ function TeacherCard({ t, kids, i }: { t: Teacher; kids: Student[]; i: number })
             <T v="heading" style={{ color: tone.fg, fontSize: 16, lineHeight: 22 }}>{initials(t.name)}</T>
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <T v="heading" numberOfLines={1}>{t.name}</T>
-            <T v="small" numberOfLines={1}>{t.degree}</T>
+            <T v="heading" numberOfLines={2}>{t.name}</T>
+            <T v="small" numberOfLines={2}>{t.degree}</T>
           </View>
-          <Pill label={t.subject.toUpperCase()} tone={toneOf(t.subject)} />
         </View>
-        {(teaches || t.classTeacherOf) && (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <Pill label={t.subject.toUpperCase()} tone={toneOf(t.subject)} />
             {kids.map((k) => (
               <View key={k.id} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.sageSoft }}>
                 <Ionicons name="school" size={13} color={colors.sage} />
@@ -88,7 +88,7 @@ function TeacherCard({ t, kids, i }: { t: Teacher; kids: Student[]; i: number })
               </View>
             )}
           </View>
-        )}
+        }
       </Card>
     </Stagger>
   );

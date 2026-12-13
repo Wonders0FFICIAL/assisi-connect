@@ -53,15 +53,7 @@ npx expo start -c
 | **Browser** | `npm run web` → http://localhost:8081 (press F12 → phone icon for a phone-sized view) |
 | **Emulator** | `npm run android` / `npm run ios` |
 
-**Signing in (sample school records):** enter an admission number and its registered mobile number, then any 6-digit code.
-
-| Admission no. | Mobile number | Family |
-|---|---|---|
-| `7089` or `6140P` | `9876543210` | Rajesh Menon: Aarav (8-B) and Anaya (4-A), siblings linked automatically |
-| `5231` | `9847012345` | Priya Nair: Diya (9-A) |
-| `7156` | `9446098765` | Joseph Mathew: Joel (8-C) |
-
-A wrong pair (for example `7089` with another family’s number) is rejected.
+**Signing in (sample data):** enter any admission number (like `1234` or `1234P`) and any 10-digit mobile number, then any 6-digit code. Every sign-in opens the same sample family: **Ryan Eapen** with his children **April** (9-B, admission `7089`) and **Hazel** (6-A, admission `6140P`). The admission numbers `7089` and `6140P` are only needed to link a child back after removing them.
 
 ## Tech
 Expo (React Native) · TypeScript · expo-router · TanStack Query · Zustand · react-native-svg. One typed API layer, swappable between built-in sample data and the real school backend (`EXPO_PUBLIC_API_URL`).

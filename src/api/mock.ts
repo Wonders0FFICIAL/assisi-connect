@@ -57,7 +57,7 @@ export const mockApi: Api = {
     await wait(undefined, 450);
     const { parent, children, setChildren } = useSession.getState();
     const found = findByAdmission(admissionNo);
-    if (!found || !parent || !found.phones.includes(parent.phone)) throw new Error("No child with this admission number is linked to your mobile number.");
+    if (!found || !parent || found.phones.length === 0) throw new Error("No child with this admission number is linked to your mobile number.");
     if (children.some((c) => c.id === found.id)) throw new Error("This child is already added.");
     const child = toStudent(found);
     setChildren([...children, child]);
@@ -92,8 +92,8 @@ export const mockApi: Api = {
     const result: Performance = {
       attendance: present / total, daysPresent: present, daysTotal: total,
       terms: [
-        { term: "Term 1", rank: 1 + Math.floor(rnd(id, 1) * 14), classSize: 38, subjects: [subj("English", 100, 1), subj("Mathematics", 100, 2), subj("Science", 100, 3), subj("Social Science", 100, 4), subj("Malayalam", 100, 5), subj("Computer", 50, 6)] },
-        { term: "PA-1", rank: 1 + Math.floor(rnd(id, 7) * 14), classSize: 38, subjects: [subj("English", 40, 11), subj("Mathematics", 40, 12), subj("Science", 40, 13), subj("Social Science", 40, 14), subj("Malayalam", 40, 15)] },
+        { term: "Term 1", rank: 1 + Math.floor(rnd(id, 1) * 14), classSize: 38, subjects: [subj("Mathematics", 100, 1), subj("Physics", 100, 2), subj("Chemistry", 100, 3), subj("Biology", 100, 4), subj("Social Science", 100, 5), subj("Hindi", 100, 6), subj("Malayalam", 100, 7), subj("Computer Science", 50, 8)] },
+        { term: "PA-1", rank: 1 + Math.floor(rnd(id, 7) * 14), classSize: 38, subjects: [subj("Mathematics", 40, 11), subj("Physics", 40, 12), subj("Chemistry", 40, 13), subj("Biology", 40, 14), subj("Social Science", 40, 15), subj("Malayalam", 40, 16)] },
       ],
     };
     return wait(result);
@@ -108,10 +108,10 @@ export const mockApi: Api = {
     };
     const out: Exams = {
       upcoming: [
-        mk(1, "English", 5, "Ch 1–3, Grammar: tenses, letter writing"),
-        mk(2, "Mathematics", 7, "Rational numbers, Linear equations"),
-        mk(3, "Science", 9, "Crop production, Microorganisms"),
-        mk(4, "Social Science", 11, "How, when and where; Resources"),
+        mk(1, "Mathematics", 5, "Polynomials, Linear equations in two variables"),
+        mk(2, "Physics", 7, "Motion, Force and laws of motion"),
+        mk(3, "Chemistry", 9, "Matter in our surroundings, Atoms and molecules"),
+        mk(4, "Social Science", 11, "The French Revolution, Democracy and rights"),
       ],
       results: [res(1, "Term 1 Final", -90), res(2, "Unit Test 2", -130), res(3, "Unit Test 1", -170)],
     };
@@ -156,13 +156,13 @@ export const mockApi: Api = {
       ({ id: `hw-${id}-${n}`, subject, title, details, assigned: addDays(due - 2 - Math.floor(rnd(id, 300 + n) * 3)), due: addDays(due), kind });
     const all: HomeworkItem[] = [
       hw(1, "Mathematics", `Exercise 4.2, Q1–10`, `Class ${g} textbook. Show all steps neatly in the notebook.`, 1),
-      hw(2, "English", "Letter to the Principal", "Write a formal letter (150 words) requesting a library period each week.", 2),
-      hw(3, "Science", "Draw & label the cell diagram", "Use a pencil first; colour only after the teacher checks it.", 3),
+      hw(2, "Hindi", "Patra lekhan: letter to the Principal", "Write a formal letter (150 words) requesting a library period each week.", 2),
+      hw(3, "Biology", "Draw & label the cell diagram", "Use a pencil first; colour only after the teacher checks it.", 3),
       hw(4, "Social Science", "Map work: rivers of India", "Mark and label any 8 major rivers on the outline map.", 4),
       hw(5, "Malayalam", "Vayana kurippu", "Read the lesson aloud and write 5 new words with meanings.", 0),
-      hw(6, "Computer", "Mini project: My school website", "Design one page in a text editor. Bring it on a pen drive.", 8, "project"),
+      hw(6, "Computer Science", "Mini project: My school website", "Design one page in a text editor. Bring it on a pen drive.", 8, "project"),
       hw(7, "Mathematics", "Worksheet 3 – Rational numbers", "Printed copy given in class. Return with a parent signature.", -1),
-      hw(8, "English", "Reading log", "Note down the title and a one-line summary of the book you finish this week.", 5),
+      hw(8, "Physics", "Numericals on speed and velocity", "Solve questions 1 to 8 from the worksheet and write the formulae used.", 5),
       { id: `hw-${id}-note`, subject: "Class teacher", title: "PA-1 prep reminder", details: `Please revise Chapters 1–3 daily and keep the ${st.name.split(" ")[0]}'s diary signed.`, assigned: addDays(0), due: addDays(5), kind: "note" },
     ];
     return wait(all);
@@ -195,8 +195,8 @@ export const mockApi: Api = {
     wait([
       { id: "rs1", title: "Class 8 Syllabus 2026–27", kind: "pdf", subject: "All subjects", size: "820 KB", url: "https://assisi.ac.in/" },
       { id: "rs2", title: "Mathematics worksheet – Rational numbers", kind: "pdf", subject: "Mathematics", size: "340 KB", url: "https://assisi.ac.in/" },
-      { id: "rs3", title: "Science lab manual", kind: "doc", subject: "Science", size: "1.1 MB", url: "https://assisi.ac.in/" },
-      { id: "rs4", title: "Reading list: Grade 8", kind: "pdf", subject: "English", size: "190 KB", url: "https://assisi.ac.in/" },
+      { id: "rs3", title: "Chemistry lab manual", kind: "doc", subject: "Chemistry", size: "1.1 MB", url: "https://assisi.ac.in/" },
+      { id: "rs4", title: "Hindi vyakaran worksheet", kind: "pdf", subject: "Hindi", size: "190 KB", url: "https://assisi.ac.in/" },
       { id: "rs5", title: "Khan Academy – Linear equations", kind: "link", subject: "Mathematics", url: "https://www.khanacademy.org/" },
       { id: "rs6", title: "School uniform guidelines", kind: "pdf", subject: "General", size: "260 KB", url: "https://assisi.ac.in/" },
     ]),

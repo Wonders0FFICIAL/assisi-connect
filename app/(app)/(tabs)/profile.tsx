@@ -35,7 +35,7 @@ export default function Profile() {
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         <View style={{ width: 62, height: 62, borderRadius: 22, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" }}><Logo size={36} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T v="title" numberOfLines={1} style={{ fontSize: 21 }}>{name}</T>
+          <T v="title" numberOfLines={2} style={{ fontSize: 21 }}>{name}</T>
           <T v="small" numberOfLines={1}>{[parent?.relation, phone].filter(Boolean).join(" · ")}</T>
         </View>
       </Card>
@@ -52,7 +52,7 @@ export default function Profile() {
           <Card key={s.id} style={{ gap: 12 }}>
             <Row>
               <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: AVATAR[i % 4], alignItems: "center", justifyContent: "center" }}><T v="heading" style={{ color: colors.white, fontSize: 19 }}>{s.name[0]}</T></View>
-              <View style={{ flex: 1, minWidth: 0 }}><T v="heading" numberOfLines={1}>{s.name}</T><T v="small">Class {s.grade}-{s.section}</T></View>
+              <View style={{ flex: 1, minWidth: 0 }}><T v="heading" numberOfLines={2}>{s.name}</T><T v="small">Class {s.grade}-{s.section}</T></View>
               <Tap
                 accessibilityLabel={`Remove ${s.name}`} hitSlop={10}
                 onPress={() => confirm(`Remove ${s.name.split(" ")[0]}?`, students.length === 1 ? "This is your only child on this account, so you’ll be signed out. You can sign in again anytime with the admission number." : "They’ll be unlinked from your account. You can add them again with their admission number.", "Remove", async () => { try { await api.removeStudent(s.id); if (students.length === 1) signOut(); else await qc.invalidateQueries(); } catch { Alert.alert("Couldn’t remove", "Please check your connection and try again."); } })}

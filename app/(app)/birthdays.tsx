@@ -44,7 +44,7 @@ export default function Birthdays() {
               <Card style={{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: tones.plum.bg, borderWidth: 1, borderColor: "#EBD3E7" }}>
                 <View style={[styles.avatar, { width: 56, height: 56, borderRadius: 28, backgroundColor: color(b) }]}><T v="title" style={{ color: colors.white, fontSize: 20, lineHeight: 26 }}>{initials(b.name)}</T></View>
                 <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                  <T v="heading" numberOfLines={1}>{b.name}</T>
+                  <T v="heading" numberOfLines={2}>{b.name}</T>
                   <T v="small">Class {b.grade}-{b.section}</T>
                 </View>
                 <View style={{ alignSelf: "center" }}><Pill label="TODAY" tone="plum" solid /></View>
@@ -68,7 +68,7 @@ function Row({ b, i }: { b: Birthday; i: number }) {
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 12 }}>
         <View style={[styles.avatar, { width: 46, height: 46, borderRadius: 23, backgroundColor: color(b) }]}><T v="heading" style={{ color: colors.white, fontSize: 15, lineHeight: 20 }}>{initials(b.name)}</T></View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T v="heading" numberOfLines={1} style={{ fontSize: 14.5 }}>{b.name}</T>
+          <T v="heading" numberOfLines={2} style={{ fontSize: 14.5 }}>{b.name}</T>
           <T v="small">Class {b.grade}-{b.section}</T>
         </View>
         <View style={{ alignItems: "flex-end" }}>

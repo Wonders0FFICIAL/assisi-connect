@@ -47,7 +47,7 @@ export default function Home() {
   if (upcoming[0]) banners.push({ id: "event", tag: upcoming[0].type === "holiday" ? "HOLIDAY AHEAD" : "COMING UP", title: upcoming[0].title, sub: `${relative(upcoming[0].date)} · ${fmtShort(upcoming[0].date)}`, cta: "Open calendar", href: "/calendar", gradient: ["#EBD0F0", "#C494CE", "#94559F"], ink: "#2E0F2B", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.plum, ctaBg: "#2E0F2B", ctaFg: colors.white, art: "party" });
   if (due) banners.push({ id: "fees", tag: daysFromToday(due.dueDate) < 0 ? "OVERDUE" : "FEES DUE SOON", title: `${inr(due.amount)} · ${due.title}`, sub: `Due ${fmtShort(due.dueDate)} (${inDays(due.dueDate)})`, cta: "View fees", href: "/fees", gradient: ["#3B2A1D", "#5E3B22", "#8D4A26"], ink: colors.white, tagBg: colors.goldSoft, tagFg: colors.goldDeep, ctaBg: colors.goldBright, ctaFg: "#2B1B06", art: "coin" });
 
-  const firstName = (parent?.name ?? "").split(" ")[0] || "Parent";
+  const displayName = parent?.name || "Parent";
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} colors={[colors.gold]} />} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 130 + insets.bottom, gap: space.xl }}>
@@ -56,7 +56,7 @@ export default function Home() {
         <View style={styles.logo}><Logo size={30} /></View>
         <View style={{ flex: 1 }}>
           <T v="small">Parent Portal</T>
-          <T v="title" numberOfLines={1}>{firstName}</T>
+          <T v="title" numberOfLines={2} style={{ fontSize: 20, lineHeight: 25 }}>{displayName}</T>
         </View>
         <Tap onPress={() => router.push("/notifications")} accessibilityLabel={`Notifications, ${unreadNotifs} unread`} style={styles.bell}>
           <Ionicons name="notifications-outline" size={22} color={colors.ink} />
@@ -165,8 +165,9 @@ function Stat({ icon, tone, label, value, sub, onPress }: { icon: keyof typeof I
         <Ionicons name={icon} size={15} color={tones[tone].fg} />
         <T v="label" style={{ fontSize: 9.5 }}>{label.toUpperCase()}</T>
       </View>
-      <T v="title" numberOfLines={1} style={{ fontSize: 21, lineHeight: 26 }}>{value}</T>
-      <T v="small" numberOfLines={1} style={{ fontSize: 12 }}>{sub}</T>
+      {/* Long values (e.g. "Mathematics", "Computer Science") shrink and wrap instead of being cut off. */}
+      <T v="title" numberOfLines={2} style={{ fontSize: value.length > 10 && !value.includes(" ") ? 16 : value.length > 8 ? 17 : 21, lineHeight: value.length > 8 ? 21 : 26 }}>{value}</T>
+      <T v="small" numberOfLines={2} style={{ fontSize: 12 }}>{sub}</T>
     </Tap>
   );
 }

@@ -9,7 +9,7 @@ A tour of the app, screen by screen. Everything below is shown with sample schoo
 
 **How it works:** the school’s records already know every family, so there is **no sign-up and no onboarding**.
 1. Type the child’s **admission number** (four digits, optionally followed by a letter, `7089` or `7089P`) and the **mobile number registered with the school**.
-2. The app checks that the two belong together. If they do, an **OTP** is sent to that mobile number; if not, you are told the details don’t match.
+2. With the real school database, the app checks that the two belong together and sends an **OTP** to that mobile number (a wrong pair is rejected). In the sample data **any** admission number and mobile number are accepted.
 3. Enter the OTP and you land straight on **Home**. All children linked to that mobile number (siblings) appear automatically, with your name from the school’s records.
 
 Removing a child from *Profile* unlinks them; you can link them back with their admission number (*Profile → + Add*). If you remove your **only** child you are signed out, because there is nothing left to show.
@@ -52,7 +52,7 @@ Filter by **All / Important / Unread / Saved**, or search by keyword. Unread not
 ## 5b. Teachers
 <table><tr><td align="center" valign="top"><img src="screenshots/31-teachers.jpg" width="200"><br><sub>Teachers</sub></td></tr></table>
 
-*School Info → Our teachers* lists every teacher in the school with **subject and qualification**. A green **Teaches Aarav** tag marks the teachers of your child (and a **Class teacher** tag marks the class teacher); those appear first. Search by name or subject, or switch to *My child’s* only.
+*School Info → Our teachers* lists every teacher in the school with **subject and qualification**. A green **Teaches April** tag marks the teachers of your child (and a **Class teacher** tag marks the class teacher); those appear first. Search by name or subject, or switch to *My child’s* only.
 
 ## 6. More sections
 <table><tr><td align="center" valign="top"><img src="screenshots/19-gallery.jpg" width="170"><br><sub>Gallery</sub></td><td align="center" valign="top"><img src="screenshots/20-birthdays.jpg" width="170"><br><sub>Birthdays</sub></td><td align="center" valign="top"><img src="screenshots/21-resources.jpg" width="170"><br><sub>Resources</sub></td></tr></table>
