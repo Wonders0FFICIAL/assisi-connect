@@ -170,11 +170,66 @@ export function Field({ label, error, hint, style, ...rest }: TextInputProps & {
 }
 
 export function ProgressBar({ value, tone = "gold", height = 8, color, track }: { value: number; tone?: Tone; height?: number; color?: string; track?: string }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const target = Math.max(0, Math.min(1, value));
+  useEffect(() => { Animated.timing(v, { toValue: target, duration: 800, delay: 120, useNativeDriver: false }).start(); }, [v, target]);
   return (
     <View style={{ height, borderRadius: height, backgroundColor: track ?? colors.surfaceAlt, overflow: "hidden" }}>
-      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: "100%", borderRadius: height, backgroundColor: color ?? tones[tone].fg }} />
+      <Animated.View style={{ width: v.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }), height: "100%", borderRadius: height, backgroundColor: color ?? tones[tone].fg }} />
     </View>
   );
+}
+
+/** Number that counts up to its value. */
+export function CountUp({ value, format = (n: number) => String(Math.round(n)), v = "title", style, duration = 900 }: { value: number; format?: (n: number) => string; v?: Variant; style?: StyleProp<TextStyle>; duration?: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const a = new Animated.Value(0);
+    const id = a.addListener(({ value: x }) => setShown(x));
+    Animated.timing(a, { toValue: value, duration, useNativeDriver: false }).start();
+    return () => a.removeListener(id);
+  }, [value, duration]);
+  return <T v={v} style={style}>{format(shown)}</T>;
+}
+
+/** Bounces its children whenever `trigger` changes (e.g. a bookmark toggle). */
+export function Pop({ trigger, children }: { trigger: unknown; children: ReactNode }) {
+  const s = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    Animated.sequence([
+      Animated.timing(s, { toValue: 1.35, duration: 110, useNativeDriver: true }),
+      Animated.spring(s, { toValue: 1, friction: 4, useNativeDriver: true }),
+    ]).start();
+  }, [trigger, s]);
+  return <Animated.View style={{ transform: [{ scale: s }] }}>{children}</Animated.View>;
+}
+
+/** Scales in on mount (success moments). */
+export function PopIn({ children }: { children: ReactNode }) {
+  const s = useRef(new Animated.Value(0.4)).current;
+  useEffect(() => { Animated.spring(s, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }).start(); }, [s]);
+  return <Animated.View style={{ transform: [{ scale: s }], opacity: s.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1] }) }}>{children}</Animated.View>;
+}
+
+/** Gentle up-and-down drift for illustrations. */
+export function Float({ children, amplitude = 4, duration = 2600, style }: { children: ReactNode; amplitude?: number; duration?: number; style?: StyleProp<ViewStyle> }) {
+  const y = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(y, { toValue: 1, duration, useNativeDriver: true }),
+      Animated.timing(y, { toValue: 0, duration, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [y, duration]);
+  return <Animated.View style={[{ transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, -amplitude] }) }] }, style]}>{children}</Animated.View>;
+}
+
+/** Fades list items in one after another. */
+export function Stagger({ children, index, step = 55 }: { children: ReactNode; index: number; step?: number }) {
+  return <FadeIn delay={Math.min(index, 9) * step}>{children}</FadeIn>;
 }
 
 export function Button({ label, icon, onPress, variant = "solid", disabled }: { label: string; icon?: IconName; onPress: () => void; variant?: "solid" | "outline" | "soft"; disabled?: boolean }) {

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useActiveStudent, useBirthdays, useCirculars, useEvents, useExams, useFees, useNotifications, usePerformance } from "../../../src/api/hooks";
+import { useActiveStudent, useAlbums, useTransport, useBirthdays, useCirculars, useEvents, useExams, useFees, useNotifications, usePerformance } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
 import { useRefresh } from "../../../src/lib/refresh";
 import { BannerCarousel, type Banner } from "../../../src/ui/Banners";
@@ -31,6 +31,8 @@ export default function Home() {
   const fees = useFees().data;
   const birthdays = (useBirthdays().data ?? []).filter((b) => b.date === today());
   const notifs = useNotifications().data ?? [];
+  const transport = useTransport().data;
+  const albums = useAlbums().data ?? [];
 
   const notifRead = useSession((s) => s.notifRead);
   const unreadNotifs = notifs.filter((n) => !n.read && !notifRead.includes(n.id)).length;
@@ -47,6 +49,12 @@ export default function Home() {
   if (nextExam) banners.push({ id: "exam", tag: "EXAM COUNTDOWN", title: `${nextExam.subject} ${nextExam.title}`, sub: `${relative(nextExam.date)} · ${nextExam.time}`, cta: "View schedule", href: "/exams", gradient: ["#D6E8F7", "#A5C8E6", "#6597C9"], ink: "#0F2F4F", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.sky, ctaBg: "#0F2F4F", ctaFg: colors.white, art: "book" });
   if (upcoming[0]) banners.push({ id: "event", tag: upcoming[0].type === "holiday" ? "HOLIDAY AHEAD" : "COMING UP", title: upcoming[0].title, sub: `${relative(upcoming[0].date)} · ${fmtShort(upcoming[0].date)}`, cta: "Open calendar", href: "/calendar", gradient: ["#EBD0F0", "#C494CE", "#94559F"], ink: "#2E0F2B", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.plum, ctaBg: "#2E0F2B", ctaFg: colors.white, art: "party" });
   if (due) banners.push({ id: "fees", tag: daysFromToday(due.dueDate) < 0 ? "OVERDUE" : "FEES DUE SOON", title: `${inr(due.amount)} · ${due.title}`, sub: `Due ${fmtShort(due.dueDate)} (${inDays(due.dueDate)})`, cta: "View fees", href: "/fees", gradient: ["#3B2A1D", "#5E3B22", "#8D4A26"], ink: colors.white, tagBg: colors.goldSoft, tagFg: colors.goldDeep, ctaBg: colors.goldBright, ctaFg: "#2B1B06", art: "coin" });
+
+  const myStop = transport?.stops.find((x) => x.mine);
+  if (myStop && transport) banners.push({ id: "bus", tag: transport.status.toUpperCase(), title: `Bus arrives at ${myStop.time}`, sub: `${myStop.name} · ${transport.busNo}`, cta: "View route", href: "/transport", gradient: ["#DDF0E2", "#A5D2B3", "#5E8A5A"], ink: "#10301A", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.sage, ctaBg: "#10301A", ctaFg: colors.white, art: "bus" });
+  if (perf && perf.attendance >= 0.95) banners.push({ id: "attendance", tag: "WELL DONE", title: `${Math.round(perf.attendance * 100)}% attendance — keep it up!`, sub: student ? `${student.name.split(" ")[0]} has been present ${perf.daysPresent} of ${perf.daysTotal} days` : undefined, cta: "See performance", href: "/performance", gradient: ["#D6F0EC", "#92D2C8", "#3F9C90"], ink: "#0C3A34", tagBg: "rgba(255,255,255,0.85)", tagFg: "#2C7C71", ctaBg: "#0C3A34", ctaFg: colors.white, art: "medal" });
+  if (albums[0]) banners.push({ id: "gallery", tag: "NEW PHOTOS", title: albums[0].title, sub: `${albums[0].count} photos · ${fmtShort(albums[0].date)}`, cta: "View gallery", href: "/gallery", gradient: ["#FFE6D6", "#F7B999", "#DB7A52"], ink: "#4A1C0C", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.terracotta, ctaBg: "#4A1C0C", ctaFg: colors.white, art: "album" });
+  banners.splice(7);
 
   const firstName = (parent?.name ?? "").split(" ")[0] || "there";
 

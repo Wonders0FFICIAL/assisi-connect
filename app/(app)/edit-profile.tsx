@@ -4,6 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { api } from "../../src/api";
 import type { Relation } from "../../src/api/types";
+import { cleanName, nameError } from "../../src/lib/validate";
 import { useSession } from "../../src/store/session";
 import { Button, Card, Chip, Field, Screen, T } from "../../src/ui/primitives";
 
@@ -18,7 +19,7 @@ export default function EditProfile() {
   const [err, setErr] = useState<string | null>(null);
 
   async function save() {
-    if (name.trim().length < 2) return setErr("Please enter your name");
+    const e = nameError(name, "your name"); if (e) return setErr(e);
     setBusy(true);
     try { await api.updateProfile({ name: name.trim(), relation }); await qc.invalidateQueries(); router.back(); }
     finally { setBusy(false); }
@@ -27,7 +28,7 @@ export default function EditProfile() {
   return (
     <Screen title="Edit profile">
       <Card style={{ gap: 18, padding: 18 }}>
-        <Field label="Your name" value={name} onChangeText={(t) => { setName(t); setErr(null); }} autoCapitalize="words" error={err} />
+        <Field label="Your name" value={name} onChangeText={(t) => { setName(cleanName(t)); setErr(null); }} autoCapitalize="words" error={err} />
         <View style={{ gap: 8 }}>
           <T v="label">YOU ARE THEIR…</T>
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>

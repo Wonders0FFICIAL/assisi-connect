@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import type { NewStudent } from "../api/types";
+import { admissionError, cleanAdmission, cleanName, nameError, ADMISSION_MAX, ADMISSION_MIN, ADMISSION_REQUIRED } from "../lib/validate";
+import { useSession } from "../store/session";
 import { Button, Chip, Field, T } from "./primitives";
 
 export const GRADES = ["LKG", "UKG", ...Array.from({ length: 12 }, (_, i) => String(i + 1))];
@@ -13,15 +15,17 @@ export function ChildForm({ onSubmit, submitLabel = "Add child", initial }: { on
   const [section, setSection] = useState(initial?.section ?? "");
   const [adm, setAdm] = useState(initial?.admissionNo ?? "");
   const [touched, setTouched] = useState(false);
+  const existing = useSession((st) => st.children);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const errors = {
-    name: name.trim().length < 2 ? "Enter your child’s full name" : null,
+    name: nameError(name, "child’s full name") ?? (existing.some((c) => c.name.toLowerCase() === name.trim().toLowerCase() && c.grade === grade && c.section === section) ? "This child is already added" : null),
     grade: !grade ? "Pick a class" : null,
     section: !section ? "Pick a section" : null,
+    adm: admissionError(adm),
   };
-  const valid = !errors.name && !errors.grade && !errors.section;
+  const valid = !errors.name && !errors.grade && !errors.section && !errors.adm;
 
   async function submit() {
     setTouched(true);
@@ -36,7 +40,7 @@ export function ChildForm({ onSubmit, submitLabel = "Add child", initial }: { on
 
   return (
     <View style={{ gap: 18 }}>
-      <Field label="Child’s full name" value={name} onChangeText={setName} placeholder="e.g. Aarav Menon" autoCapitalize="words" autoComplete="name" returnKeyType="next" error={touched ? errors.name : null} />
+      <Field label="Child’s full name" value={name} onChangeText={(t) => setName(cleanName(t))} placeholder="e.g. Aarav Menon" autoCapitalize="words" autoComplete="name" returnKeyType="next" error={touched || name.trim().length >= 2 ? errors.name : null} />
       <View style={{ gap: 8 }}>
         <T v="label">CLASS</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -51,7 +55,13 @@ export function ChildForm({ onSubmit, submitLabel = "Add child", initial }: { on
         </View>
         {touched && errors.section && <T v="small" style={{ color: "#C8573A" }}>{errors.section}</T>}
       </View>
-      <Field label="Admission number (optional)" value={adm} onChangeText={setAdm} placeholder="Printed on the ID card" autoCapitalize="characters" hint="Helps the school office match your child’s records." />
+      <Field
+        label={ADMISSION_REQUIRED ? "Admission number" : "Admission number (optional)"}
+        value={adm} onChangeText={(t) => setAdm(cleanAdmission(t))} placeholder="e.g. 4821 or A/102"
+        autoCapitalize="characters" autoCorrect={false} maxLength={ADMISSION_MAX}
+        error={(touched || adm.length >= ADMISSION_MIN) ? errors.adm : null}
+        hint={`${adm.length}/${ADMISSION_MAX} · ${ADMISSION_MIN}–${ADMISSION_MAX} letters, numbers or symbols, no spaces`}
+      />
       {error && <T v="small" style={{ color: "#C8573A" }}>{error}</T>}
       <Button label={busy ? "Saving…" : submitLabel} icon="add" onPress={submit} disabled={busy} />
     </View>

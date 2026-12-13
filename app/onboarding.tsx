@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../src/api";
 import type { Relation } from "../src/api/types";
 import { Logo } from "../src/art/Logo";
+import { cleanName, nameError } from "../src/lib/validate";
 import { useSession } from "../src/store/session";
 import { colors, radius, space } from "../src/theme";
 import { ChildForm } from "../src/ui/ChildForm";
@@ -25,7 +26,7 @@ export default function Onboarding() {
   const [adding, setAdding] = useState(children.length === 0);
 
   async function saveName() {
-    if (name.trim().length < 2) return setNameErr("Please enter your name");
+    const e = nameError(name, "your name"); if (e) return setNameErr(e);
     setSaving(true);
     try { await api.updateProfile({ name: name.trim(), relation }); await qc.invalidateQueries(); setStep(1); }
     finally { setSaving(false); }
@@ -53,7 +54,7 @@ export default function Onboarding() {
               <T v="display">Let’s get to{"\n"}know you</T>
               <T v="small" style={{ fontSize: 14, lineHeight: 21 }}>We’ll use this to greet you and to match you with the school’s records.</T>
             </View>
-            <Field label="Your name" value={name} onChangeText={(t) => { setName(t); setNameErr(null); }} placeholder="e.g. Rajesh Menon" autoCapitalize="words" autoComplete="name" autoFocus error={nameErr} onSubmitEditing={saveName} returnKeyType="next" />
+            <Field label="Your name" value={name} onChangeText={(t) => { setName(cleanName(t)); setNameErr(null); }} placeholder="e.g. Rajesh Menon" autoCapitalize="words" autoComplete="name" autoFocus error={nameErr} onSubmitEditing={saveName} returnKeyType="next" />
             <View style={{ gap: 8 }}>
               <T v="label">YOU ARE THEIR… (OPTIONAL)</T>
               <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
