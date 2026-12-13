@@ -48,8 +48,8 @@ export default function Transport() {
             })}
           </Card>
 
-          <SectionTitle title="Contacts" />
-          {[["Driver", data.driver], ["Attendant", data.attendant]].map(([role, c]) => {
+          <SectionTitle title="Bus attendant" />
+          {[["Attendant", data.attendant]].map(([role, c]) => {
             const p = c as { name: string; phone: string };
             return (
               <Card key={role as string} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

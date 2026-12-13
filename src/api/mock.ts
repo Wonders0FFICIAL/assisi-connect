@@ -1,15 +1,10 @@
 import { addDays, iso, today } from "../lib/dates";
 import { useSession } from "../store/session";
-import type { Api, AppNotification, Circular, Exams, Fees, HomeworkItem, LeaveRequest, NewLeave, NewStudent, Performance, Student } from "./types";
+import { DIRECTORY, TEACHERS, findByAdmission, matchLogin, rnd, toStudent } from "./directory";
+import type { Api, AppNotification, Birthday, Circular, Exams, Fees, HomeworkItem, LeaveRequest, NewLeave, Performance, Student } from "./types";
 
 const wait = <T,>(v: T, ms = 220) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
-/** Deterministic pseudo-random 0..1 per (student, slot) so each child gets stable, different numbers. */
-function rnd(seed: string, slot: number) {
-  let h = 2166136261;
-  for (const ch of seed + ":" + slot) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return ((h >>> 0) % 10000) / 10000;
-}
 const studentOf = (id: string): Student =>
   useSession.getState().children.find((c) => c.id === id) ?? { id, name: "Student", grade: "8", section: "A" };
 
@@ -46,30 +41,31 @@ const NOTIFS: AppNotification[] = [
 ];
 
 export const mockApi: Api = {
-  requestOtp: () => wait(undefined, 500),
-  async verifyOtp(phone, code) {
+  async requestOtp(admissionNo, phone) {
+    await wait(undefined, 500);
+    if (!matchLogin(admissionNo, phone)) throw new Error("These details don’t match the school’s records. Check the admission number and the mobile number registered with the school.");
+  },
+  async verifyOtp(admissionNo, phone, code) {
     await wait(undefined, 500);
     if (!/^\d{6}$/.test(code)) throw new Error("Enter the 6-digit code we sent you.");
-    return { token: "session-" + phone, parent: { id: "p-" + phone, name: "", phone } };
+    const m = matchLogin(admissionNo, phone);
+    if (!m) throw new Error("These details don’t match the school’s records.");
+    return { token: "session-" + phone, parent: { id: "p-" + phone, name: m.parent.name, relation: m.parent.relation, phone }, students: m.students.map(toStudent) };
   },
   students: () => wait(useSession.getState().children, 120),
-  async addStudent(input: NewStudent) {
+  async linkStudent(admissionNo) {
     await wait(undefined, 450);
-    const child: Student = {
-      id: "st-" + Date.now().toString(36),
-      name: input.name.trim(), grade: input.grade, section: input.section,
-      admissionNo: input.admissionNo?.trim() || undefined,
-    };
-    useSession.getState().setChildren([...useSession.getState().children, child]);
+    const { parent, children, setChildren } = useSession.getState();
+    const found = findByAdmission(admissionNo);
+    if (!found || !parent || !found.phones.includes(parent.phone)) throw new Error("No child with this admission number is linked to your mobile number.");
+    if (children.some((c) => c.id === found.id)) throw new Error("This child is already added.");
+    const child = toStudent(found);
+    setChildren([...children, child]);
     return child;
   },
   async removeStudent(id) {
     await wait(undefined, 300);
     useSession.getState().setChildren(useSession.getState().children.filter((c) => c.id !== id));
-  },
-  async updateProfile(i) {
-    await wait(undefined, 300);
-    useSession.getState().setProfile(i);
   },
   circulars: () => wait(CIRCULARS),
   circular: (id) => wait(CIRCULARS.find((c) => c.id === id)),
@@ -126,7 +122,6 @@ export const mockApi: Api = {
       route: "Route 12 · Kakkanad – Infopark – School",
       busNo: "KL-07 BX 2412",
       status: "On time",
-      driver: { name: "Sunil Kumar", phone: "+919876500012" },
       attendant: { name: "Mary Jose", phone: "+919876500013" },
       stops: [
         { name: "Kakkanad Junction", time: "6:55 AM", state: "done" },
@@ -190,15 +185,13 @@ export const mockApi: Api = {
       { id: "a5", title: "Annual Day", date: addDays(-180), count: 120, hue: ["#C9DDF1", "#5C8DC4"] },
       { id: "a6", title: "Field Trip: Munnar", date: addDays(-200), count: 85, hue: ["#F9D5DC", "#D6728A"] },
     ]),
-  birthdays() {
-    const t = new Date();
-    const mk = (id: string, name: string, grade: string, off: number) => {
-      const d = new Date(t);
-      d.setDate(t.getDate() + off);
-      return { id, name, grade, date: iso(d) };
-    };
-    return wait([mk("b1", "Diya Pillai", "8B", 0), mk("b2", "Rohan Varghese", "8B", 0), mk("b3", "Meera Nair", "7A", 2), mk("b4", "Joel Mathew", "8C", 4), mk("b5", "Sana Fathima", "8B", 9), mk("b6", "Adwait Krishnan", "9A", 13)]);
+  birthdays(id) {
+    const grade = studentOf(id).grade;
+    const base = grade === "LKG" ? 3 : grade === "UKG" ? 4 : Number(grade) + 5;
+    const list: Birthday[] = DIRECTORY.filter((d) => d.grade === grade && d.id !== id).map((d) => ({ id: d.id, name: d.name, grade: d.grade, section: d.section, date: addDays(d.bdayOffset), turns: base + (rnd(d.id, 5) > 0.5 ? 1 : 0) }));
+    return wait(list.sort((a, b) => a.date.localeCompare(b.date)));
   },
+  teachers: () => wait(TEACHERS),
   resources: () =>
     wait([
       { id: "rs1", title: "Class 8 Syllabus 2026–27", kind: "pdf", subject: "All subjects", size: "820 KB", url: "https://assisi.ac.in/" },

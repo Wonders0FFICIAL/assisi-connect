@@ -1,8 +1,9 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useActiveStudent, useAlbums, useTransport, useBirthdays, useCirculars, useEvents, useExams, useFees, useNotifications, usePerformance } from "../../../src/api/hooks";
+import { useActiveStudent, useBirthdays, useCirculars, useEvents, useExams, useFees, useNotifications, usePerformance } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
 import { useRefresh } from "../../../src/lib/refresh";
 import { BannerCarousel, type Banner } from "../../../src/ui/Banners";
@@ -12,11 +13,6 @@ import { useSession } from "../../../src/store/session";
 import { colors, fonts, radius, shadow, space, tones } from "../../../src/theme";
 import { Card, IconTile, Pill, SectionTitle, T, Tap } from "../../../src/ui/primitives";
 import { StudentSwitcher } from "../../../src/ui/StudentSwitcher";
-
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-};
 
 export default function Home() {
   const insets = useSafeAreaInsets();
@@ -31,8 +27,6 @@ export default function Home() {
   const fees = useFees().data;
   const birthdays = (useBirthdays().data ?? []).filter((b) => b.date === today());
   const notifs = useNotifications().data ?? [];
-  const transport = useTransport().data;
-  const albums = useAlbums().data ?? [];
 
   const notifRead = useSession((s) => s.notifRead);
   const unreadNotifs = notifs.filter((n) => !n.read && !notifRead.includes(n.id)).length;
@@ -45,18 +39,12 @@ export default function Home() {
 
   const banners: Banner[] = [];
   if (hero) banners.push({ id: "circular", tag: hero.important ? "IMPORTANT" : "LATEST CIRCULAR", title: hero.title, cta: "Read circular", href: "/circulars/[id]", params: { id: hero.id }, gradient: ["#F7CF74", "#E8AB3E", "#D18D1F"], ink: "#2B1B06", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.goldDeep, ctaBg: "#2B1B06", ctaFg: colors.white, art: "school" });
-  if (birthdays.length > 0) banners.push({ id: "bday", tag: "BIRTHDAY TODAY 🎉", title: birthdays.length === 1 ? `Wish ${birthdays[0].name.split(" ")[0]} a happy birthday` : `${birthdays.length} classmates celebrate today`, cta: "See who", href: "/birthdays", gradient: ["#FBDDE2", "#F3AFBC", "#DB7B91"], ink: "#4A1626", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.rose, ctaBg: "#4A1626", ctaFg: colors.white, art: "balloon" });
+  if (birthdays.length > 0) banners.push({ id: "bday", tag: "BIRTHDAY TODAY", title: birthdays.length === 1 ? `Wish ${birthdays[0].name.split(" ")[0]} a happy birthday` : `${birthdays.length} classmates celebrate today`, cta: "See who", href: "/birthdays", gradient: ["#FBDDE2", "#F3AFBC", "#DB7B91"], ink: "#4A1626", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.rose, ctaBg: "#4A1626", ctaFg: colors.white, art: "balloon" });
   if (nextExam) banners.push({ id: "exam", tag: "EXAM COUNTDOWN", title: `${nextExam.subject} ${nextExam.title}`, sub: `${relative(nextExam.date)} · ${nextExam.time}`, cta: "View schedule", href: "/exams", gradient: ["#D6E8F7", "#A5C8E6", "#6597C9"], ink: "#0F2F4F", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.sky, ctaBg: "#0F2F4F", ctaFg: colors.white, art: "book" });
   if (upcoming[0]) banners.push({ id: "event", tag: upcoming[0].type === "holiday" ? "HOLIDAY AHEAD" : "COMING UP", title: upcoming[0].title, sub: `${relative(upcoming[0].date)} · ${fmtShort(upcoming[0].date)}`, cta: "Open calendar", href: "/calendar", gradient: ["#EBD0F0", "#C494CE", "#94559F"], ink: "#2E0F2B", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.plum, ctaBg: "#2E0F2B", ctaFg: colors.white, art: "party" });
   if (due) banners.push({ id: "fees", tag: daysFromToday(due.dueDate) < 0 ? "OVERDUE" : "FEES DUE SOON", title: `${inr(due.amount)} · ${due.title}`, sub: `Due ${fmtShort(due.dueDate)} (${inDays(due.dueDate)})`, cta: "View fees", href: "/fees", gradient: ["#3B2A1D", "#5E3B22", "#8D4A26"], ink: colors.white, tagBg: colors.goldSoft, tagFg: colors.goldDeep, ctaBg: colors.goldBright, ctaFg: "#2B1B06", art: "coin" });
 
-  const myStop = transport?.stops.find((x) => x.mine);
-  if (myStop && transport) banners.push({ id: "bus", tag: transport.status.toUpperCase(), title: `Bus arrives at ${myStop.time}`, sub: `${myStop.name} · ${transport.busNo}`, cta: "View route", href: "/transport", gradient: ["#DDF0E2", "#A5D2B3", "#5E8A5A"], ink: "#10301A", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.sage, ctaBg: "#10301A", ctaFg: colors.white, art: "bus" });
-  if (perf && perf.attendance >= 0.95) banners.push({ id: "attendance", tag: "WELL DONE", title: `${Math.round(perf.attendance * 100)}% attendance — keep it up!`, sub: student ? `${student.name.split(" ")[0]} has been present ${perf.daysPresent} of ${perf.daysTotal} days` : undefined, cta: "See performance", href: "/performance", gradient: ["#D6F0EC", "#92D2C8", "#3F9C90"], ink: "#0C3A34", tagBg: "rgba(255,255,255,0.85)", tagFg: "#2C7C71", ctaBg: "#0C3A34", ctaFg: colors.white, art: "medal" });
-  if (albums[0]) banners.push({ id: "gallery", tag: "NEW PHOTOS", title: albums[0].title, sub: `${albums[0].count} photos · ${fmtShort(albums[0].date)}`, cta: "View gallery", href: "/gallery", gradient: ["#FFE6D6", "#F7B999", "#DB7A52"], ink: "#4A1C0C", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.terracotta, ctaBg: "#4A1C0C", ctaFg: colors.white, art: "album" });
-  banners.splice(7);
-
-  const firstName = (parent?.name ?? "").split(" ")[0] || "there";
+  const firstName = (parent?.name ?? "").split(" ")[0] || "Parent";
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} colors={[colors.gold]} />} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 130 + insets.bottom, gap: space.xl }}>
@@ -64,8 +52,8 @@ export default function Home() {
       <View style={[styles.pad, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
         <View style={styles.logo}><Logo size={30} /></View>
         <View style={{ flex: 1 }}>
-          <T v="small">{greeting()}</T>
-          <T v="title" numberOfLines={1}>{firstName} 👋</T>
+          <T v="small">Parent Portal</T>
+          <T v="title" numberOfLines={1}>{firstName}</T>
         </View>
         <Tap onPress={() => router.push("/notifications")} accessibilityLabel={`Notifications, ${unreadNotifs} unread`} style={styles.bell}>
           <Ionicons name="notifications-outline" size={22} color={colors.ink} />
@@ -132,7 +120,7 @@ export default function Home() {
                 <T v="heading" numberOfLines={1}>{e.title}</T>
                 <T v="small" numberOfLines={1}>{e.note ?? relative(e.date)}</T>
               </View>
-              <Pill label={e.type.toUpperCase()} tone={tone} />
+              <View style={{ alignSelf: "center" }}><Pill label={e.type.toUpperCase()} tone={tone} /></View>
             </Card>
           );
         })}
@@ -141,14 +129,24 @@ export default function Home() {
       {/* Birthdays */}
       {birthdays.length > 0 && (
         <View style={styles.pad}>
-          <Card tone="alt" onPress={() => router.push("/birthdays")} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <IconTile name="gift" tone="plum" size={48} />
-            <View style={{ flex: 1 }}>
-              <T v="heading">Birthdays today 🎉</T>
-              <T v="small" numberOfLines={2}>{birthdays.map((b) => b.name.split(" ")[0]).join(", ")} in your child’s class</T>
+          <Tap onPress={() => router.push("/birthdays")} accessibilityLabel="Birthdays today" style={styles.bdayShadow}>
+            <View style={styles.bdayClip}>
+              <LinearGradient colors={["#F6E3F2", "#F9D9E0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+              <View style={{ flexDirection: "row", paddingLeft: 10 }}>
+                {birthdays.slice(0, 3).map((b, i) => (
+                  <View key={b.id} style={[styles.bdayAvatar, { marginLeft: i ? -12 : 0, backgroundColor: [colors.plum, colors.rose, colors.gold][i % 3] }]}>
+                    <T v="heading" style={{ color: colors.white, fontSize: 14, lineHeight: 20 }}>{b.name[0]}</T>
+                  </View>
+                ))}
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T v="label" style={{ color: colors.plum }}>BIRTHDAYS TODAY</T>
+                <T v="heading" numberOfLines={1} style={{ fontSize: 15 }}>{birthdays.slice(0, 2).map((b) => b.name.split(" ")[0]).join(" & ")}{birthdays.length > 2 ? ` +${birthdays.length - 2}` : ""}</T>
+                <T v="small" numberOfLines={1}>Class {student?.grade} classmates</T>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.plum} />
             </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.inkFaint} />
-          </Card>
+          </Tap>
         </View>
       )}
     </ScrollView>
@@ -176,5 +174,8 @@ const styles = StyleSheet.create({
   stat: { width: 150, gap: 6, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, ...shadow.card },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 18 },
   gridItem: { width: "25%", alignItems: "center", gap: 8 },
+  bdayShadow: { borderRadius: radius.xl, backgroundColor: colors.surface, ...shadow.card },
+  bdayClip: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: radius.xl, overflow: "hidden" },
+  bdayAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 2.5, borderColor: "#FFF" },
   dateBox: { width: 54, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center" },
 });

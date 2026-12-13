@@ -4,7 +4,6 @@ import { View } from "react-native";
 import { useActiveStudent, useHomework } from "../../src/api/hooks";
 import type { HomeworkItem } from "../../src/api/types";
 import { daysFromToday, fmtShort } from "../../src/lib/dates";
-import { play } from "../../src/lib/sound";
 import { useSession } from "../../src/store/session";
 import { colors, fonts, radius, Tone } from "../../src/theme";
 import { Card, Chip, CountUp, Empty, IconTile, Pill, Pop, ProgressBar, Screen, SectionTitle, SkeletonList, Stagger, T, Tap } from "../../src/ui/primitives";
@@ -39,7 +38,6 @@ export default function Homework() {
   }, [tasks, filter, done]);
 
   function tick(h: HomeworkItem) {
-    play(done.includes(h.id) ? "tick" : "pop");
     toggle(h.id);
   }
 

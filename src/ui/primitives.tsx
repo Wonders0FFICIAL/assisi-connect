@@ -33,8 +33,8 @@ const variants: Record<Variant, TextStyle> = {
   heading: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: colors.ink },
   body: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 21, color: colors.ink },
   small: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 18, color: colors.inkSoft },
-  caption: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: colors.inkSoft },
-  label: { fontFamily: fonts.extrabold, fontSize: 10.5, lineHeight: 13, letterSpacing: 0.8, color: colors.inkSoft },
+  caption: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 16, color: colors.inkSoft },
+  label: { fontFamily: fonts.extrabold, fontSize: 10.5, lineHeight: 15, letterSpacing: 0.8, color: colors.inkSoft },
 };
 export function T({ v = "body", style, ...p }: TextProps & { v?: Variant }) {
   return <Text maxFontSizeMultiplier={1.25} {...p} style={[variants[v], style]} />;
@@ -78,7 +78,7 @@ export function Pill({ label, tone = "gold", dot, solid }: { label: string; tone
   return (
     <View style={[styles.pill, { backgroundColor: solid ? t.fg : t.bg }]}>
       {dot && <View style={[styles.dot, { backgroundColor: solid ? colors.white : t.fg }]} />}
-      <T v="label" style={{ color: solid ? colors.white : t.fg, fontSize: 9.5 }}>{label}</T>
+      <T v="label" style={{ color: solid ? colors.white : t.fg, fontSize: 9.5, lineHeight: 14 }}>{label}</T>
     </View>
   );
 }
@@ -86,7 +86,7 @@ export function Pill({ label, tone = "gold", dot, solid }: { label: string; tone
 export function Chip({ label, active, onPress, compact }: { label: string; active?: boolean; onPress: () => void; compact?: boolean }) {
   return (
     <Tap onPress={onPress} accessibilityState={{ selected: !!active }} style={[styles.chip, compact && { minWidth: 46, paddingHorizontal: 10 }, active && styles.chipActive]}>
-      <T v="caption" style={{ color: active ? colors.white : colors.inkSoft, fontFamily: fonts.bold, fontSize: 12.5 }}>{label}</T>
+      <T v="caption" style={{ color: active ? colors.white : colors.inkSoft, fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 }}>{label}</T>
     </Tap>
   );
 }

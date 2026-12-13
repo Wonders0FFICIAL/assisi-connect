@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Alert, Platform, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { play } from "../../../src/lib/sound";
 import { api } from "../../../src/api";
 import { useStudents } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
@@ -24,21 +23,21 @@ const confirm = (title: string, msg: string, action: string, onYes: () => void) 
 export default function Profile() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
-  const { parent, profile, notificationsOn, setNotificationsOn, soundOn, setSoundOn, signOut, saved } = useSession();
+  const { parent, notificationsOn, setNotificationsOn, signOut, saved } = useSession();
   const { data: students = [], isLoading } = useStudents();
-  const name = profile.name || parent?.name || "Parent";
+  const name = parent?.name || "Parent";
+  const phone = parent?.phone ? `+91 ${parent.phone.slice(3, 8)} ${parent.phone.slice(8)}` : "";
 
   return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: space.xl, paddingBottom: 130, gap: space.lg }} showsVerticalScrollIndicator={false}>
       <T v="display">Profile</T>
 
-      <Card onPress={() => router.push("/edit-profile")} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         <View style={{ width: 62, height: 62, borderRadius: 22, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" }}><Logo size={36} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T v="title" numberOfLines={1} style={{ fontSize: 21 }}>{name}</T>
-          <T v="small" numberOfLines={1}>{[profile.relation, parent?.phone].filter(Boolean).join(" · ")}</T>
+          <T v="small" numberOfLines={1}>{[parent?.relation, phone].filter(Boolean).join(" · ")}</T>
         </View>
-        <Ionicons name="create-outline" size={20} color={colors.inkSoft} />
       </Card>
 
       <SectionTitle title="My children" action="+ Add" onAction={() => router.push("/add-child")} />
@@ -56,7 +55,7 @@ export default function Profile() {
               <View style={{ flex: 1, minWidth: 0 }}><T v="heading" numberOfLines={1}>{s.name}</T><T v="small">Class {s.grade}-{s.section}</T></View>
               <Tap
                 accessibilityLabel={`Remove ${s.name}`} hitSlop={10}
-                onPress={() => confirm(`Remove ${s.name.split(" ")[0]}?`, "They’ll be unlinked from your account. You can add them again later.", "Remove", async () => { try { await api.removeStudent(s.id); await qc.invalidateQueries(); } catch { Alert.alert("Couldn’t remove", "Please check your connection and try again."); } })}
+                onPress={() => confirm(`Remove ${s.name.split(" ")[0]}?`, students.length === 1 ? "This is your only child on this account, so you’ll be signed out. You can sign in again anytime with the admission number." : "They’ll be unlinked from your account. You can add them again with their admission number.", "Remove", async () => { try { await api.removeStudent(s.id); if (students.length === 1) signOut(); else await qc.invalidateQueries(); } catch { Alert.alert("Couldn’t remove", "Please check your connection and try again."); } })}
               ><Ionicons name="trash-outline" size={19} color={colors.inkFaint} /></Tap>
             </Row>
             {details.length > 0 && (
@@ -76,11 +75,6 @@ export default function Profile() {
           <IconTile name="notifications-outline" size={40} tone="gold" />
           <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>Push notifications</T><T v="small">Circulars, fees and exam alerts</T></View>
           <Switch value={notificationsOn} onValueChange={setNotificationsOn} trackColor={{ true: colors.gold, false: colors.line }} thumbColor={colors.white} {...({ activeThumbColor: colors.white } as object)} />
-        </Row>
-        <Row style={{ paddingVertical: 8 }}>
-          <IconTile name="volume-medium-outline" size={40} tone="plum" />
-          <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>Sound effects</T><T v="small">Gentle sounds for key moments</T></View>
-          <Switch value={soundOn} onValueChange={(v) => { setSoundOn(v); if (v) play("pop"); }} trackColor={{ true: colors.gold, false: colors.line }} thumbColor={colors.white} {...({ activeThumbColor: colors.white } as object)} />
         </Row>
         <Tap onPress={() => router.push({ pathname: "/circulars", params: { filter: "Saved" } })}>
           <Row style={{ paddingVertical: 8 }}>

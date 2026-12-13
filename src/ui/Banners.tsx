@@ -3,10 +3,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import { Animated, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, useWindowDimensions, View } from "react-native";
-import { AlbumArt, BalloonArt, BookArt, BusArt, CoinArt, MedalArt, PartyArt, Rings } from "../art/BannerArt";
+import { BalloonArt, BookArt, CoinArt, PartyArt, Rings } from "../art/BannerArt";
 import { HeroArt } from "../art/HeroArt";
 import { colors, fonts, radius, shadow } from "../theme";
-import { Float, T, Tap } from "./primitives";
+import { T, Tap } from "./primitives";
 
 export type Banner = {
   id: string;
@@ -23,7 +23,7 @@ export type Banner = {
   tagFg: string;
   ctaBg: string;
   ctaFg: string;
-  art: "school" | "coin" | "book" | "party" | "balloon" | "bus" | "album" | "medal";
+  art: "school" | "coin" | "book" | "party" | "balloon";
 };
 
 const ART: Record<Banner["art"], () => ReactElement> = {
@@ -32,9 +32,6 @@ const ART: Record<Banner["art"], () => ReactElement> = {
   book: () => <BookArt width={150} height={112} />,
   party: () => <PartyArt width={150} height={112} />,
   balloon: () => <BalloonArt width={150} height={112} />,
-  bus: () => <BusArt width={150} height={112} />,
-  album: () => <AlbumArt width={150} height={112} />,
-  medal: () => <MedalArt width={150} height={112} />,
 };
 
 const HEIGHT = 178;
@@ -112,7 +109,7 @@ function BannerCard({ b, width, index, step, scrollX }: { b: Banner; width: numb
         <View style={styles.clip}>
           <LinearGradient colors={b.gradient.filter(Boolean) as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <Animated.View style={[styles.rings, { transform: [{ translateX: ringX }] }]} pointerEvents="none"><Rings size={210} /></Animated.View>
-          <Animated.View style={[styles.art, { transform: [{ translateX: artX }] }]} pointerEvents="none"><Float amplitude={5}>{Art()}</Float></Animated.View>
+          <Animated.View style={[styles.art, { transform: [{ translateX: artX }] }]} pointerEvents="none">{Art()}</Animated.View>
           <View style={styles.copy}>
             <View style={[styles.tag, { backgroundColor: b.tagBg }]}>
               <T v="label" style={{ color: b.tagFg, fontSize: 9.5 }}>{b.tag}</T>

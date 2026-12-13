@@ -25,7 +25,7 @@ Assisi Connect gives every parent a single place to follow their child’s schoo
 | 💳 **Fees** | Next payment, instalments, progress for the year, and **PDF receipts** you can save or share |
 | 📚 **Homework** | Diary by due date (overdue / today / tomorrow…), tick tasks off, teacher notes, progress meter |
 | 🗓️ **Leave** | Apply for absence with a day picker and reason; track pending / approved requests |
-| 🔊 **Sound effects** | Gentle sounds for key moments (bookmark, success, errors); switch off in Profile |
+| 🧑‍🏫 **Teachers** | Every teacher with subject and qualification; tags show who teaches your child |
 | 🖼 **Gallery** | School event albums |
 | 🎂 **Birthdays** | Today’s and upcoming birthdays in class |
 | 📚 **Resources** | Syllabus, worksheets and links, filtered by subject |
@@ -53,12 +53,20 @@ npx expo start -c
 | **Browser** | `npm run web` → http://localhost:8081 (press F12 → phone icon for a phone-sized view) |
 | **Emulator** | `npm run android` / `npm run ios` |
 
-**Signing in:** any 10-digit number, then any 6-digit code. The first time, a short onboarding asks your name and your children’s class.
+**Signing in (sample school records):** enter an admission number and its registered mobile number, then any 6-digit code.
+
+| Admission no. | Mobile number | Family |
+|---|---|---|
+| `7089` or `6140P` | `9876543210` | Rajesh Menon — Aarav (8-B) and Anaya (4-A), siblings linked automatically |
+| `5231` | `9847012345` | Priya Nair — Diya (9-A) |
+| `7156` | `9446098765` | Joseph Mathew — Joel (8-C) |
+
+A wrong pair (for example `7089` with another family’s number) is rejected.
 
 ## Tech
 Expo (React Native) · TypeScript · expo-router · TanStack Query · Zustand · react-native-svg. One typed API layer, swappable between built-in sample data and the real school backend (`EXPO_PUBLIC_API_URL`).
 
 ## Status
-Mobile app is feature-complete on sample data (screens, validation, sounds, PDF receipts, homework and leave flows). Next: school backend (OTP, circulars, fees), payments, push notifications, and the web/admin site for staff.
+Mobile app is feature-complete on sample data (sign-in against school records, PDF receipts, homework, leave and teacher directory). Next: school backend (OTP, circulars, fees), payments, push notifications, and the web/admin site for staff.
 
 *Built for the families of Assisi Vidyaniketan, Kakkanad.*

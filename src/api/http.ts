@@ -24,12 +24,11 @@ export function createHttpApi(baseUrl: string, getToken: () => string | null): A
   const post = <T>(p: string, body: unknown) => req<T>(p, { method: "POST", body: JSON.stringify(body) });
 
   return {
-    requestOtp: (phone) => post("/auth/otp", { phone }),
-    verifyOtp: (phone, code) => post("/auth/verify", { phone, code }),
+    requestOtp: (admissionNo, phone) => post("/auth/otp", { admissionNo, phone }),
+    verifyOtp: (admissionNo, phone, code) => post("/auth/verify", { admissionNo, phone, code }),
     students: () => req("/students"),
-    addStudent: (i) => post("/students", i),
+    linkStudent: (admissionNo) => post("/students/link", { admissionNo }),
     removeStudent: (id) => req(`/students/${id}`, { method: "DELETE" }),
-    updateProfile: (i) => req("/me", { method: "PATCH", body: JSON.stringify(i) }),
     circulars: () => req("/circulars"),
     circular: (id) => req(`/circulars/${encodeURIComponent(id)}`),
     events: () => req("/events"),
@@ -41,7 +40,8 @@ export function createHttpApi(baseUrl: string, getToken: () => string | null): A
     leaves: (s) => req(`/students/${s}/leaves`),
     applyLeave: (s, i) => post(`/students/${s}/leaves`, i),
     albums: () => req("/gallery/albums"),
-    birthdays: () => req("/birthdays"),
+    birthdays: (s) => req(`/students/${s}/birthdays`),
+    teachers: () => req("/teachers"),
     resources: () => req("/resources"),
     schoolInfo: () => req("/school"),
     notifications: () => req("/notifications"),

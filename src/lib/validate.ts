@@ -1,30 +1,24 @@
 /** Input rules. Tweak here and every form follows. */
 
-// Letters from Latin (incl. accents), Devanagari … Malayalam blocks, plus spaces. No digits or symbols.
-const LETTER = "A-Za-z\\u00C0-\\u024F\\u0900-\\u0DFF";
-const NOT_NAME = new RegExp(`[^${LETTER}\\s]`, "g");
-const NAME_OK = new RegExp(`^[${LETTER}]+(?: [${LETTER}]+)*$`);
-
-/** Strips anything that isn't a letter or space as the user types. */
-export const cleanName = (s: string) => s.replace(NOT_NAME, "").replace(/\s{2,}/g, " ").replace(/^\s+/, "");
-
-export function nameError(s: string, what = "name"): string | null {
-  const t = s.trim();
-  if (t.length < 2) return `Enter the ${what}`;
-  if (!NAME_OK.test(t)) return "Use letters only (no numbers or symbols)";
-  return null;
+/** Admission numbers look like 7089 or 7089P: four digits, optionally followed by one letter. Upper-cased as you type. */
+export function cleanAdmission(s: string) {
+  let out = "";
+  for (const ch of s.toUpperCase()) {
+    if (/\d/.test(ch) && out.length < 4) out += ch;
+    else if (/[A-Z]/.test(ch) && out.length === 4) out += ch; // one trailing letter, only after the 4 digits
+  }
+  return out;
 }
-
-/** Set to true to force every child to have an admission number. */
-export const ADMISSION_REQUIRED = false;
-export const ADMISSION_MIN = 4;
-export const ADMISSION_MAX = 6;
-
-/** Letters, digits and symbols (no spaces), upper-cased, capped at 6. */
-export const cleanAdmission = (s: string) => s.replace(/[^\x21-\x7E]/g, "").toUpperCase().slice(0, ADMISSION_MAX);
-
 export function admissionError(s: string): string | null {
-  if (!s) return ADMISSION_REQUIRED ? "Enter the admission number" : null;
-  if (s.length < ADMISSION_MIN || s.length > ADMISSION_MAX) return `Must be ${ADMISSION_MIN}–${ADMISSION_MAX} characters`;
+  if (!s) return "Enter the admission number";
+  if (!/^\d{4}[A-Z]?$/.test(s)) return "Use 4 digits, optionally followed by a letter (like 7089 or 7089P)";
   return null;
 }
+
+/** Indian mobile number, 10 digits, formatted "98765 43210" as you type. */
+export const cleanPhone = (s: string) => {
+  const d = s.replace(/\D/g, "").slice(0, 10);
+  return d.length > 5 ? `${d.slice(0, 5)} ${d.slice(5)}` : d;
+};
+export const phoneDigits = (s: string) => s.replace(/\D/g, "");
+export const phoneError = (s: string): string | null => (phoneDigits(s).length === 10 ? null : "Enter the 10-digit mobile number");

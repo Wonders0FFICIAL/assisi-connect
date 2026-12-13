@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Alert, Platform, View } from "react-native";
 import { useActiveStudent, useFees } from "../../src/api/hooks";
 import { daysFromToday, fmt, fmtShort, inr } from "../../src/lib/dates";
-import { play } from "../../src/lib/sound";
 import { shareReceipt } from "../../src/lib/receipt";
 import { colors, Tone } from "../../src/theme";
 import { Button, Card, IconTile, Pill, ProgressBar, Screen, SectionTitle, Skeleton, T } from "../../src/ui/primitives";
@@ -22,7 +21,7 @@ export default function Fees() {
     if (!student || busyId) return;
     setBusyId(r.id);
     try { await shareReceipt(r, student); }
-    catch { play("error"); Alert.alert("Couldn’t create the receipt", "Please try again in a moment."); }
+    catch { Alert.alert("Couldn’t create the receipt", "Please try again in a moment."); }
     finally { setBusyId(null); }
   }
   const due = data?.installments.find((i) => i.status === "due" || i.status === "overdue");

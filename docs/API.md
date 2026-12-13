@@ -5,8 +5,11 @@ Types: `src/api/types.ts`. Dates are `YYYY-MM-DD` (timestamps ISO-8601).
 
 | Method | Path | Returns |
 |---|---|---|
-| POST | `/auth/otp` `{phone}` | 204 — sends OTP by SMS |
-| POST | `/auth/verify` `{phone, code}` | `{token, parent}` |
+| POST | `/auth/otp` `{admissionNo, phone}` | 204 — sends an OTP by SMS **only if** that mobile number is linked to the admission number; otherwise `4xx` with a message |
+| POST | `/auth/verify` `{admissionNo, phone, code}` | `{token, parent, students}` — `students` = all children linked to that mobile number |
+| POST | `/students/link` `{admissionNo}` | `Student` — link a child (must belong to the signed-in mobile number) |
+| DELETE | `/students/:id` | 204 — unlink a child |
+| GET | `/teachers` | `Teacher[]` — `{id, name, subject, degree, classes: ["8-B"…], classTeacherOf?}` |
 | GET | `/students` | `Student[]` (the parent's children) |
 | GET | `/circulars` · `/circulars/:id` | `Circular[]` · `Circular` |
 | GET | `/events` | `CalendarEvent[]` |
@@ -15,7 +18,7 @@ Types: `src/api/types.ts`. Dates are `YYYY-MM-DD` (timestamps ISO-8601).
 | GET | `/students/:id/transport` | `Transport` |
 | GET | `/students/:id/fees` | `Fees` |
 | GET | `/gallery/albums` | `Album[]` |
-| GET | `/birthdays` | `Birthday[]` |
+| GET | `/students/:id/birthdays` | `Birthday[]` — everyone in the same **grade** (all sections) |
 | GET | `/resources` | `Resource[]` |
 | GET | `/school` | `SchoolInfo` |
 | GET | `/notifications` | `AppNotification[]` |
@@ -24,7 +27,7 @@ Types: `src/api/types.ts`. Dates are `YYYY-MM-DD` (timestamps ISO-8601).
 Errors: non-2xx with `{ "message": "human readable" }`.
 
 ## Suggested backend
-Firebase (Auth phone OTP + Firestore + Storage) behind Cloud Functions that expose the routes above, or any Node/Postgres service. Authorisation rule: a parent may only read students listed in their own `parents/{uid}.studentIds`.
+Firebase (Auth phone OTP + Firestore + Storage) behind Cloud Functions that expose the routes above, or any Node/Postgres service. Authorisation rule: a parent may only read students linked to their own mobile number. The signed-in app deletes all cached data on sign-out.
 Payments (Fees → Pay): connect Razorpay/PayU and add `POST /students/:id/fees/checkout`.
 Push: Expo Notifications → store device tokens per parent, send on new circular.
 

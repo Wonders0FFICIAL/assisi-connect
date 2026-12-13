@@ -6,7 +6,6 @@ import { api } from "../../src/api";
 import { useActiveStudent, useLeaves } from "../../src/api/hooks";
 import type { LeaveReason, LeaveRequest } from "../../src/api/types";
 import { addDays, dayName, fmt, fmtShort, parse, today } from "../../src/lib/dates";
-import { play } from "../../src/lib/sound";
 import { colors, fonts, radius, Tone } from "../../src/theme";
 import { Button, Card, Chip, Empty, FadeIn, IconTile, Pill, PopIn, Screen, SectionTitle, SkeletonList, Stagger, T, Tap } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
@@ -40,12 +39,12 @@ export default function Leave() {
           </FadeIn>
         )}
         {composing && student ? (
-          <LeaveForm studentId={student.id} items={items} onCancel={() => setComposing(false)} onDone={() => { setComposing(false); setSent(true); play("success"); }} />
+          <LeaveForm studentId={student.id} items={items} onCancel={() => setComposing(false)} onDone={() => { setComposing(false); setSent(true); }} />
         ) : (
           <Button label="New leave request" icon="add" onPress={() => { setSent(false); setComposing(true); }} disabled={!student} />
         )}
         <SectionTitle title={`Your requests${pending ? ` · ${pending} pending` : ""}`} />
-        {items.length === 0 ? <Empty icon="calendar-clear-outline" title="No leave requests yet" hint="Planning a day off? Send a request and the class teacher will review it." /> :
+        {items.length === 0 ? <Empty icon="walk-outline" title="No leave requests yet" hint="Planning a day off? Send a request and the class teacher will review it." /> :
           items.map((l, i) => (
             <Stagger key={l.id} index={i}>
               <Card style={{ gap: 10 }}>
@@ -116,7 +115,7 @@ function LeaveForm({ studentId, items, onCancel, onDone }: { studentId: string; 
       await api.applyLeave(studentId, { from, to, reason: reason!, note: note.trim() || undefined });
       await qc.invalidateQueries({ queryKey: ["leaves"] });
       onDone();
-    } catch (e) { setErr((e as Error).message || "Couldn’t send the request. Try again."); play("error"); }
+    } catch (e) { setErr((e as Error).message || "Couldn’t send the request. Try again."); }
     finally { setBusy(false); }
   }
 

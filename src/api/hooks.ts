@@ -9,7 +9,7 @@ export const useCirculars = () => useQuery({ queryKey: ["circulars"], queryFn: a
 export const useCircular = (id: string) => useQuery({ queryKey: ["circular", id], queryFn: () => api.circular(id), staleTime: STALE });
 export const useEvents = () => useQuery({ queryKey: ["events"], queryFn: api.events, staleTime: STALE });
 export const useAlbums = () => useQuery({ queryKey: ["albums"], queryFn: api.albums, staleTime: STALE });
-export const useBirthdays = () => useQuery({ queryKey: ["birthdays"], queryFn: api.birthdays, staleTime: STALE });
+export const useTeachers = () => useQuery({ queryKey: ["teachers"], queryFn: api.teachers, staleTime: STALE * 30 });
 export const useResources = () => useQuery({ queryKey: ["resources"], queryFn: api.resources, staleTime: STALE });
 export const useSchoolInfo = () => useQuery({ queryKey: ["school"], queryFn: api.schoolInfo, staleTime: STALE * 30 });
 export const useNotifications = () => useQuery({ queryKey: ["notifications"], queryFn: api.notifications, staleTime: STALE });
@@ -34,3 +34,4 @@ export const useTransport = perChild("transport", api.transport);
 export const useFees = perChild("fees", api.fees);
 export const useHomework = perChild("homework", api.homework);
 export const useLeaves = perChild("leaves", api.leaves);
+export const useBirthdays = perChild("birthdays", api.birthdays);

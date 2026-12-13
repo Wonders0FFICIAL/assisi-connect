@@ -19,7 +19,18 @@ export type Student = {
   classTeacher?: string;
   dob?: string;
 };
-export type NewStudent = { name: string; grade: string; section: string; admissionNo?: string };
+
+export type Teacher = {
+  id: ID;
+  name: string;
+  subject: string;
+  /** e.g. "M.Sc. Mathematics, B.Ed" */
+  degree: string;
+  /** classes they teach, "8-B" style */
+  classes: string[];
+  /** set when they are the class teacher of one class */
+  classTeacherOf?: string;
+};
 
 export type CircularCategory = "General" | "Academics" | "Event" | "Transport" | "Fees" | "Holiday";
 export type Circular = {
@@ -50,7 +61,6 @@ export type Transport = {
   route: string;
   busNo: string;
   status: "On time" | "Delayed" | "Not running";
-  driver: { name: string; phone: string };
   attendant: { name: string; phone: string };
   stops: Stop[];
 };
@@ -65,7 +75,7 @@ export type Fees = {
 };
 
 export type Album = { id: ID; title: string; date: string; count: number; hue: [string, string] };
-export type Birthday = { id: ID; name: string; grade: string; date: string };
+export type Birthday = { id: ID; name: string; grade: string; section: string; /** next birthday */ date: string; turns: number };
 export type Resource = { id: ID; title: string; kind: "pdf" | "link" | "doc" | "video"; subject: string; size?: string; url: string };
 
 export type SchoolInfo = {
@@ -93,12 +103,14 @@ export type FeedbackInput = { category: "Bug" | "Idea" | "Praise" | "Other"; rat
 
 /** Everything the UI needs from a backend. Implemented by mock.ts and http.ts. */
 export interface Api {
-  requestOtp(phone: string): Promise<void>;
-  verifyOtp(phone: string, code: string): Promise<{ token: string; parent: Parent }>;
+  /** Sends an OTP to the mobile number if it is linked to the admission number; rejects otherwise. */
+  requestOtp(admissionNo: string, phone: string): Promise<void>;
+  /** Returns the parent and all children linked to that mobile number (from the school database). */
+  verifyOtp(admissionNo: string, phone: string, code: string): Promise<{ token: string; parent: Parent; students: Student[] }>;
   students(): Promise<Student[]>;
-  addStudent(input: NewStudent): Promise<Student>;
+  /** Link (back) a child by admission number; it must belong to the signed-in mobile number. */
+  linkStudent(admissionNo: string): Promise<Student>;
   removeStudent(id: ID): Promise<void>;
-  updateProfile(input: { name: string; relation?: Relation }): Promise<void>;
   circulars(): Promise<Circular[]>;
   circular(id: ID): Promise<Circular | undefined>;
   events(): Promise<CalendarEvent[]>;
@@ -110,7 +122,9 @@ export interface Api {
   leaves(studentId: ID): Promise<LeaveRequest[]>;
   applyLeave(studentId: ID, input: NewLeave): Promise<LeaveRequest>;
   albums(): Promise<Album[]>;
-  birthdays(): Promise<Birthday[]>;
+  /** Birthdays of everyone in the same grade (all sections) as the student. */
+  birthdays(studentId: ID): Promise<Birthday[]>;
+  teachers(): Promise<Teacher[]>;
   resources(): Promise<Resource[]>;
   schoolInfo(): Promise<SchoolInfo>;
   notifications(): Promise<AppNotification[]>;

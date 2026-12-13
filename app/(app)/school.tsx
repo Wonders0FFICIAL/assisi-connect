@@ -3,6 +3,8 @@ import { useSchoolInfo } from "../../src/api/hooks";
 import { Logo } from "../../src/art/Logo";
 import { openUrl } from "../../src/lib/open";
 import { colors } from "../../src/theme";
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { Card, IconName, IconTile, Screen, SectionTitle, Skeleton, T, Tap } from "../../src/ui/primitives";
 
 export default function School() {
@@ -27,6 +29,11 @@ export default function School() {
             <View style={{ flexDirection: "row", gap: 24, marginTop: 8 }}>
               {s.facts.map((f) => <View key={f.label} style={{ alignItems: "center" }}><T v="heading">{f.value}</T><T v="caption">{f.label}</T></View>)}
             </View>
+          </Card>
+          <Card onPress={() => router.push("/teachers")} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <IconTile name="people-outline" tone="sage" size={48} />
+            <View style={{ flex: 1 }}><T v="heading">Our teachers</T><T v="small">Names, subjects and qualifications</T></View>
+            <Ionicons name="chevron-forward" size={18} color={colors.inkFaint} />
           </Card>
           <SectionTitle title="Contact" />
           <Card style={{ paddingVertical: 6 }}>

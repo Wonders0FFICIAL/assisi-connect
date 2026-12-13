@@ -17,7 +17,6 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Fraunces_600SemiBold, Fraunces_700Bold, Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   const hydrated = useSession((s) => s.hydrated);
   const signedIn = useSession((s) => !!s.token);
-  const onboarded = useSession((s) => s.onboarded);
   const accountKey = useSession((s) => s.parent?.phone ?? "");
   const ready = fontsLoaded && hydrated;
 
@@ -37,11 +36,8 @@ export default function RootLayout() {
         <View style={{ flex: 1, backgroundColor: Platform.OS === "web" ? colors.desk : colors.bg, alignItems: "center" }}>
           <View style={{ flex: 1, width: "100%", maxWidth: 480, backgroundColor: colors.bg }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "slide_from_right" }}>
-              <Stack.Protected guard={signedIn && onboarded}>
+              <Stack.Protected guard={signedIn}>
                 <Stack.Screen name="(app)" options={{ animation: "none" }} />
-              </Stack.Protected>
-              <Stack.Protected guard={signedIn && !onboarded}>
-                <Stack.Screen name="onboarding" options={{ animation: "fade" }} />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="login" options={{ animation: "fade" }} />
