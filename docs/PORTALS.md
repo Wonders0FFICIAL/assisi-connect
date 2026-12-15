@@ -114,7 +114,7 @@ Kept as light as the school actually works:
 2. **Parent leave request:** goes to the **class teacher**, who approves or declines. Nobody else is involved.
 3. **Attendance corrections:** the class teacher can edit for **48 hours**. After that, only an admin can override, with a reason, and it is logged.
 4. **Circulars:** a teacher drafts, the HoD (or the class teacher for class circulars) reviews, and the principal's office or admin publishes. Urgent circulars can skip a step with a reason.
-5. **Substitution:** when a teacher is on leave, the **section head of each grade that teacher teaches** gets a notification. They see that teacher's periods for the day, see which teachers are **free in each period**, and assign a substitute per period. The substitute and the class are notified. Robotics and Library have no substitution.
+5. **Substitution:** a teacher's leave is approved by their **HoD**. Then, when the teacher is on leave, the **section head of each grade that teacher teaches** gets a notification. They see that teacher's periods for the day, see which teachers are **free in each period**, and assign a substitute per period. The substitute and the class are notified. Robotics and Library have no substitution.
 6. **Student record change** (name, mobile number, class): the class teacher requests, office admin applies. Changing a parent mobile number is sensitive because it controls who can see a child, so it always needs office admin plus an audit entry.
 
 ## 5. Teacher portal: features
@@ -208,5 +208,5 @@ For safety and trust
 
 ## 9. Open questions
 
-1. How are teachers' leave requests made and approved (who approves a teacher's leave)? The school will explain substitutions in more detail.
-2. Which section head covers a teacher who teaches several grade bands, or should all of them be notified?
+1. Teacher leave is approved by the **HoD** (decided). Who approves the HoD's own leave, and the leave of teachers with no HoD (Robotics, Library)?
+2. Done: **every** section head whose grades the teacher teaches is notified (decided). Do two section heads assigning a substitute for the same period need a lock to avoid double booking? (the system will handle this)
