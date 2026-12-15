@@ -13,6 +13,11 @@ Both portals are **websites** (teachers can use them on a phone browser; a teach
 | Can subject teachers see parents' mobile numbers? | **Yes.** |
 | Does a section head get approval power? | **No.** It is only a title. |
 | Can attendance be edited after it is submitted? | The class teacher can edit for **48 hours**. After that only **admin** can override. |
+| Do section heads and coordinators have special powers? | **No, for now.** Section heads (and the academic and co-curricular coordinators and assistants) are normal teachers with a title. |
+| Who is pure administration? | The principal, vice principal and primary head teacher. They do not teach classes. |
+| Are there LKG and UKG classes? | **No.** Classes run from 1 to 12. |
+| How is attendance taken? | **Once a day**, by the class teacher. Statuses: **Present, Absent, Half day**. Class teacher can change it for 48 hours, admin at any time. |
+| Do Robotics and Library have an HoD? | **No.** |
 | Titles in the parent app? | **Yes.** The Teachers screen shows HoD, section head, class teacher and coordinator titles. |
 | Is English a subject? | **Yes.** |
 
@@ -97,7 +102,7 @@ Legend: **Full** = create, edit, delete. **Own** = only for their own scope. **V
 
 Notes:
 - **HoD power is real:** it covers the teachers in their own department (assignments, approvals of marks and circulars, substitutions, workload). It does not reach other departments.
-- **Section head is a title:** it shows on their profile and in the parent app, and gives a read-only overview of their grades (attendance, results, circular history). It gives **no** approval power (confirmed by the school).
+- **Section head is only a title:** the person is a normal teacher. It shows on their profile and in the parent app and gives no extra access or approval power (confirmed by the school). The same applies to the coordinators for now.
 - **Class teacher vs subject teacher:** a class teacher sees everything about their class's students (all subjects, attendance, parents' contacts). A subject teacher only sees what they need for their subject in the classes they teach.
 - Every change in a portal is written to an **audit log** (who, what, when, old and new value).
 
@@ -116,7 +121,7 @@ Kept as light as the school actually works:
 
 Daily work
 - Today's timetable, quick view of periods and classes.
-- **One-tap attendance** for the class teacher (everyone present by default, tap the absentees). Late and half-day markers.
+- **One-tap attendance** for the class teacher (everyone present by default, tap the absentees). Statuses are Present, Absent and Half day only (one register per day).
 - Post **homework** to one or several sections at once, with due date and attachments.
 - **Diary notes** to the class, and private notes about a student.
 - **Marks entry** in a grid, with bulk import from an Excel sheet and checks (marks above maximum, missing rows).
@@ -139,9 +144,6 @@ HoD extras
 - Review circulars and substitution requests waiting for approval.
 - Assign teachers to classes and subjects inside the department.
 - Question paper submission and review.
-
-Section head extras (read only)
-- Band overview: attendance, results and circulars for their grades.
 
 ## 6. Admin portal: features
 
@@ -206,11 +208,6 @@ For safety and trust
 
 ## 9. Open questions
 
-1. Do the leadership roles (principal, vice principal, primary head teacher, section heads, coordinators) also teach classes, or are they full-time administrators?
-2. What exactly can the **academic coordinator** and the **co-curricular coordinator** (and the assistant) do? For example: timetable, exam schedule, events, house points, activity clubs.
-3. What can the **vice principal** do that the principal cannot delegate (for example discipline, substitutions)?
-4. Are there pre-primary classes (LKG and UKG) in the app, or does it start at grade 1?
-5. What is the section head for classes 1 and 2 and for classes 3 to 5 responsible for, compared with the primary head teacher (grades 1 to 5)?
-6. Robotics and Library: do they have a department head, or report to someone (for example the co-curricular coordinator)?
-7. Do class teachers mark attendance once a day, or does each period take attendance?
-8. Should parents see which teachers are **HoDs** of which department in the parent app? (This is already planned: titles appear on the Teachers screen.)
+1. What can the **vice principal** do that the principal cannot delegate (for example discipline, substitutions)?
+2. What does the **primary head teacher** handle for classes 1 to 5, for example attendance review, circulars, parent meetings?
+3. Who handles substitutions and leave for Robotics and Library, since they have no HoD?

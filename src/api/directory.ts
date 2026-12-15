@@ -37,7 +37,7 @@ const SPECIAL: Record<string, string[]> = {
 };
 const FIRST = ["Aadhya", "Adithya", "Aiswarya", "Alan", "Amrutha", "Anjana", "Ashwin", "Devika", "Diya", "Gayathri", "Hannah", "Irfan", "Jeevan", "Kavya", "Lakshmi", "Meera", "Navya", "Nihal", "Rizwan", "Sana", "Thomas", "Zoya", "Abel", "Ria", "Sidharth", "Fathima", "Ayana", "Rohan", "Tara", "Arjun"];
 const LAST = ["Nair", "Menon", "Pillai", "Varghese", "Thomas", "Mathew", "Joseph", "Kurian", "Abraham", "Rahman", "Antony", "Das", "Jacob", "Sebastian", "Suresh", "Krishnan"];
-const GRADES = ["LKG", "UKG", ...Array.from({ length: 12 }, (_, i) => String(i + 1))];
+const GRADES = [...Array.from({ length: 12 }, (_, i) => String(i + 1))];
 const OFFSETS = [0, 0, 1, 2, 4, 6, 9, 13, 18, 25, 33, 44, 58, 75];
 
 const reserved = new Set(LINKED.map((s) => s.admissionNo));

@@ -45,6 +45,12 @@ const TITLES: Record<string, string[]> = {
   "Mathematics:Mathematics:1": ["Academic Coordinator"],
   "Malayalam:Malayalam:0": ["Head of Malayalam"],
   "Social Science:Social Science:0": ["Head of Social Science"],
+  "English:English:1": ["Section Head · Secondary (Classes 9 and 10)"],
+  "English:English:2": ["Assistant Section Head · Middle (Classes 6 to 8)"],
+  "Social Science:Social Science:1": ["Section Head · Middle (Classes 6 to 8)"],
+  "Science:Physics:1": ["Section Head · Senior Secondary (Classes 11 and 12)"],
+  "Music and Dance:Music:0": ["Co-curricular Coordinator"],
+  "Music and Dance:Dance:0": ["Assistant Co-curricular Coordinator"],
   "Science:Physics:0": ["Head of Science"],
   "Science:Chemistry:1": ["Head of General Knowledge"],
   "Computer Science:Computer Science:0": ["Head of Computer Science"],
@@ -66,17 +72,11 @@ function nextName(male: boolean) {
 const staff: Teacher[] = [];
 const push = (t: Omit<Teacher, "id">) => staff.push({ ...t, id: "t" + (staff.length + 1) });
 
-/* ---- leadership ---- */
+/* ---- administration (principal, vice principal, primary head teacher: no classes) ---- */
 const LEAD: { name: string; role: string; degree: string; titles?: string[] }[] = [
   { name: "Dr. Mary Kurian", role: "Principal", degree: "M.A., M.Ed., Ph.D." },
   { name: "Elizabeth Chacko", role: "Vice Principal", degree: "M.Sc., M.Ed." },
   { name: "Jessy Varghese", role: "Primary Head Teacher", degree: "M.A., B.Ed" },
-  { name: "Rosily Antony", role: "Section Head · Middle (Classes 6 to 8)", degree: "M.A., B.Ed" },
-  { name: "Sini Paul", role: "Assistant Section Head · Middle (Classes 6 to 8)", degree: "M.Sc., B.Ed" },
-  { name: "Sajitha Warrier", role: "Section Head · Secondary (Classes 9 and 10)", degree: "M.Sc., M.Ed." },
-  { name: "Anitha George", role: "Section Head · Senior Secondary (Classes 11 and 12)", degree: "M.Sc., M.Ed." },
-  { name: "Sandhya Panicker", role: "Co-curricular Coordinator", degree: "M.A., B.Ed" },
-  { name: "Manju Philip", role: "Assistant Co-curricular Coordinator", degree: "M.P.Ed., B.Ed" },
 ];
 for (const l of LEAD) {
   used.add(l.name);
