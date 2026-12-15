@@ -5,7 +5,7 @@
 2. Install **Expo Go** on your Android phone (Play Store).
 3. Clone & open:
    ```
-   git clone -b rewrite/expo-app https://github.com/Wonders0FFICIAL/assisi-connect.git
+   git clone -b main https://github.com/Wonders0FFICIAL/assisi-connect.git
    ```
    VS Code → **File → Open Folder…** → pick the `assisi-connect` folder → *Yes, I trust the authors*.
 4. VS Code shows **"Install recommended extensions"** → click **Install** (Expo Tools, ESLint, Prettier, Error Lens).
