@@ -1,7 +1,7 @@
 import cors from "cors";
 import crypto from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
-import rateLimit from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -34,7 +34,7 @@ export function createApp() {
   app.get("/health", (_req, res) => { res.json({ ok: true }); });
 
   /* ---------- auth ---------- */
-  const otpLimit = rateLimit({ windowMs: 3600_000, limit: 5, keyGenerator: (req) => phone10(String(req.body?.phone ?? "")) || req.ip || "x", message: { message: "Too many codes requested. Try again in an hour." } });
+  const otpLimit = rateLimit({ windowMs: 3600_000, limit: 5, keyGenerator: (req) => phone10(String(req.body?.phone ?? "")) || ipKeyGenerator(req.ip ?? "0.0.0.0"), message: { message: "Too many codes requested. Try again in an hour." } });
   const credentials = z.object({ admissionNo: z.string().min(1).max(10), phone: z.string().min(10).max(20) });
 
   /** Finds the parent only when the admission number really belongs to this mobile number. */
