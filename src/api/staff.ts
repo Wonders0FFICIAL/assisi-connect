@@ -45,6 +45,7 @@ const TITLES: Record<string, string[]> = {
   "Mathematics:Mathematics:1": ["Academic Coordinator"],
   "Malayalam:Malayalam:0": ["Head of Malayalam"],
   "Social Science:Social Science:0": ["Head of Social Science"],
+  "English:English:3": ["Primary Head Teacher"],
   "English:English:1": ["Section Head · Secondary (Classes 9 and 10)"],
   "English:English:2": ["Assistant Section Head · Middle (Classes 6 to 8)"],
   "Social Science:Social Science:1": ["Section Head · Middle (Classes 6 to 8)"],
@@ -76,7 +77,6 @@ const push = (t: Omit<Teacher, "id">) => staff.push({ ...t, id: "t" + (staff.len
 const LEAD: { name: string; role: string; degree: string; titles?: string[] }[] = [
   { name: "Dr. Mary Kurian", role: "Principal", degree: "M.A., M.Ed., Ph.D." },
   { name: "Elizabeth Chacko", role: "Vice Principal", degree: "M.Sc., M.Ed." },
-  { name: "Jessy Varghese", role: "Primary Head Teacher", degree: "M.A., B.Ed" },
 ];
 for (const l of LEAD) {
   used.add(l.name);

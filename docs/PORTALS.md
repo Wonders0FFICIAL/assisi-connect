@@ -14,7 +14,7 @@ Both portals are **websites** (teachers can use them on a phone browser; a teach
 | Does a section head get approval power? | **No.** It is only a title. |
 | Can attendance be edited after it is submitted? | The class teacher can edit for **48 hours**. After that only **admin** can override. |
 | Do section heads and coordinators have special powers? | **No, for now.** Section heads (and the academic and co-curricular coordinators and assistants) are normal teachers with a title. |
-| Who is pure administration? | The principal, vice principal and primary head teacher. They do not teach classes. |
+| Who is pure administration? | The **principal** and **vice principal**. The vice principal has the **same permissions as the principal**. The primary head teacher is only a title, like the section heads. |
 | Are there LKG and UKG classes? | **No.** Classes run from 1 to 12. |
 | How is attendance taken? | **Once a day**, by the class teacher. Statuses: **Present, Absent, Half day**. Class teacher can change it for 48 hours, admin at any time. |
 | Do Robotics and Library have an HoD? | **No.** |
@@ -30,8 +30,8 @@ Staff are not simply "teachers". One person can hold several roles at once, and 
 | Role | Count |
 |---|---|
 | Principal | 1 |
-| Vice principal | 1 |
-| Primary head teacher (grades 1 to 5) | 1 |
+| Vice principal (same permissions as the principal) | 1 |
+| Primary head teacher (title only, a normal teacher) | 1 |
 | Section head, middle stage (grades 6 to 8) | 1, plus 1 assistant section head |
 | Section head, secondary stage (grades 9 to 10) | 1 |
 | Section head, senior secondary stage (grades 11 to 12) | 1 |
@@ -95,14 +95,14 @@ Legend: **Full** = create, edit, delete. **Own** = only for their own scope. **V
 | Publish a circular | - | - | After principal rule | - | Yes | Yes (if allowed) |
 | Parent-teacher meeting slots | Own slots | Organise for class | View | View | Approve | - |
 | Teacher directory and workload | View | View | **Edit assignments inside department** | View | Full | Full |
-| Substitution / cover for absent teacher | Request | Request | **Approve** within department | Informed (title) | Approve any | Record |
+| Substitution / cover for absent teacher | Gets leave approved | - | - | **Arrange cover** for teachers of their grades (see section 4) | Same | Record |
 | Fees and receipts | - | View status of own class (no amounts, optional) | - | - | View | Accountant: Full |
 | Student and parent records, mobile numbers | - | Request a change | - | - | View | Full |
 | Users, roles and system settings | - | - | - | - | - | IT admin: Full |
 
 Notes:
-- **HoD power is real:** it covers the teachers in their own department (assignments, approvals of marks and circulars, substitutions, workload). It does not reach other departments.
-- **Section head is only a title:** the person is a normal teacher. It shows on their profile and in the parent app and gives no extra access or approval power (confirmed by the school). The same applies to the coordinators for now.
+- **HoD power is real:** it covers the teachers in their own department (assignments, approvals of circulars, workload). It does not reach other departments.
+- **Section head is a title with one duty:** the person is a normal teacher with no approval power over marks or leave. Their one extra job is **arranging substitutions** for the teachers of their grades (section 4). Primary head teacher and the coordinators are titles only for now.
 - **Class teacher vs subject teacher:** a class teacher sees everything about their class's students (all subjects, attendance, parents' contacts). A subject teacher only sees what they need for their subject in the classes they teach.
 - Every change in a portal is written to an **audit log** (who, what, when, old and new value).
 
@@ -114,7 +114,7 @@ Kept as light as the school actually works:
 2. **Parent leave request:** goes to the **class teacher**, who approves or declines. Nobody else is involved.
 3. **Attendance corrections:** the class teacher can edit for **48 hours**. After that, only an admin can override, with a reason, and it is logged.
 4. **Circulars:** a teacher drafts, the HoD (or the class teacher for class circulars) reviews, and the principal's office or admin publishes. Urgent circulars can skip a step with a reason.
-5. **Substitution:** teacher requests, the **HoD of that department** approves, and the substitute and class are notified.
+5. **Substitution:** when a teacher is on leave, the **section head of each grade that teacher teaches** gets a notification. They see that teacher's periods for the day, see which teachers are **free in each period**, and assign a substitute per period. The substitute and the class are notified. Robotics and Library have no substitution.
 6. **Student record change** (name, mobile number, class): the class teacher requests, office admin applies. Changing a parent mobile number is sensitive because it controls who can see a child, so it always needs office admin plus an audit entry.
 
 ## 5. Teacher portal: features
@@ -130,7 +130,7 @@ Daily work
 Classroom and class management
 - Class lists with photos, parents' contacts (class teacher only), house, roll number.
 - Parent leave requests inbox with approve or decline and a reason.
-- Substitution requests and cover timetable.
+- Substitution duty (section heads): notification of a teacher on leave, that teacher's periods, free teachers per period, assign a substitute.
 - Lesson plans and syllabus tracker (chapters done vs planned).
 - **At-risk alerts:** low attendance, falling marks, repeated missing homework.
 
@@ -141,7 +141,7 @@ Communication
 
 HoD extras
 - Department dashboard: teachers, classes, pending approvals.
-- Review circulars and substitution requests waiting for approval.
+- Review circulars waiting for approval.
 - Assign teachers to classes and subjects inside the department.
 - Question paper submission and review.
 
@@ -208,6 +208,5 @@ For safety and trust
 
 ## 9. Open questions
 
-1. What can the **vice principal** do that the principal cannot delegate (for example discipline, substitutions)?
-2. What does the **primary head teacher** handle for classes 1 to 5, for example attendance review, circulars, parent meetings?
-3. Who handles substitutions and leave for Robotics and Library, since they have no HoD?
+1. How are teachers' leave requests made and approved (who approves a teacher's leave)? The school will explain substitutions in more detail.
+2. Which section head covers a teacher who teaches several grade bands, or should all of them be notified?
