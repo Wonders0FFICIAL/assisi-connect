@@ -24,6 +24,11 @@ export type Teacher = {
   id: ID;
   name: string;
   subject: string;
+  department: string;
+  /** shown in the parent app, e.g. "Head of Science", "Section Head · Classes 3 to 5" */
+  titles: string[];
+  /** school leadership (principal, section heads, coordinators) */
+  leadership?: boolean;
   /** e.g. "M.Sc. Mathematics, B.Ed" */
   degree: string;
   /** classes they teach, "8-B" style */

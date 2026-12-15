@@ -9,7 +9,7 @@ import { colors, fonts, radius, Tone } from "../../src/theme";
 import { Card, Chip, CountUp, Empty, IconTile, Pill, Pop, ProgressBar, Screen, SectionTitle, SkeletonList, Stagger, T, Tap } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
-const SUBJECT_TONE: Record<string, Tone> = { Mathematics: "sky", Physics: "terracotta", Chemistry: "gold", Biology: "sage", "Social Science": "gold", Hindi: "rose", Malayalam: "plum", "Computer Science": "sky" };
+const SUBJECT_TONE: Record<string, Tone> = { English: "plum", Mathematics: "sky", Physics: "terracotta", Chemistry: "gold", Biology: "sage", "Social Science": "gold", Hindi: "rose", Malayalam: "plum", "Computer Science": "sky" };
 const FILTERS = ["To do", "Done", "All"] as const;
 
 function bucket(due: string) {

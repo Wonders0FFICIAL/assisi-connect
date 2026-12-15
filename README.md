@@ -25,7 +25,7 @@ Assisi Connect gives every parent a single place to follow their child’s schoo
 | 💳 **Fees** | Next payment, instalments, progress for the year, and **PDF receipts** you can save or share |
 | 📚 **Homework** | Diary by due date (overdue / today / tomorrow…), tick tasks off, teacher notes, progress meter |
 | 🗓️ **Leave** | Apply for absence with a day picker and reason; track pending / approved requests |
-| 🧑‍🏫 **Teachers** | Every teacher with subject and qualification; tags show who teaches your child |
+| 🧑‍🏫 **Teachers** | Staff with subject, qualification and titles (Head of Department, Section Head, Class teacher); tags show who teaches your child |
 | 🖼 **Gallery** | School event albums |
 | 🎂 **Birthdays** | Today’s and upcoming birthdays in class |
 | 📚 **Resources** | Syllabus, worksheets and links, filtered by subject |

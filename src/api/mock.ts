@@ -92,8 +92,8 @@ export const mockApi: Api = {
     const result: Performance = {
       attendance: present / total, daysPresent: present, daysTotal: total,
       terms: [
-        { term: "Term 1", rank: 1 + Math.floor(rnd(id, 1) * 14), classSize: 38, subjects: [subj("Mathematics", 100, 1), subj("Physics", 100, 2), subj("Chemistry", 100, 3), subj("Biology", 100, 4), subj("Social Science", 100, 5), subj("Hindi", 100, 6), subj("Malayalam", 100, 7), subj("Computer Science", 50, 8)] },
-        { term: "PA-1", rank: 1 + Math.floor(rnd(id, 7) * 14), classSize: 38, subjects: [subj("Mathematics", 40, 11), subj("Physics", 40, 12), subj("Chemistry", 40, 13), subj("Biology", 40, 14), subj("Social Science", 40, 15), subj("Malayalam", 40, 16)] },
+        { term: "Term 1", rank: 1 + Math.floor(rnd(id, 1) * 14), classSize: 38, subjects: [subj("English", 100, 9), subj("Mathematics", 100, 1), subj("Physics", 100, 2), subj("Chemistry", 100, 3), subj("Biology", 100, 4), subj("Social Science", 100, 5), subj("Hindi", 100, 6), subj("Malayalam", 100, 7), subj("Computer Science", 50, 8)] },
+        { term: "PA-1", rank: 1 + Math.floor(rnd(id, 7) * 14), classSize: 38, subjects: [subj("English", 40, 17), subj("Mathematics", 40, 11), subj("Physics", 40, 12), subj("Chemistry", 40, 13), subj("Biology", 40, 14), subj("Social Science", 40, 15), subj("Malayalam", 40, 16)] },
       ],
     };
     return wait(result);
@@ -108,6 +108,7 @@ export const mockApi: Api = {
     };
     const out: Exams = {
       upcoming: [
+        mk(0, "English", 3, "Letter writing, Unseen passage, Grammar: tenses"),
         mk(1, "Mathematics", 5, "Polynomials, Linear equations in two variables"),
         mk(2, "Physics", 7, "Motion, Force and laws of motion"),
         mk(3, "Chemistry", 9, "Matter in our surroundings, Atoms and molecules"),
@@ -157,6 +158,7 @@ export const mockApi: Api = {
     const all: HomeworkItem[] = [
       hw(1, "Mathematics", `Exercise 4.2, Q1–10`, `Class ${g} textbook. Show all steps neatly in the notebook.`, 1),
       hw(2, "Hindi", "Patra lekhan: letter to the Principal", "Write a formal letter (150 words) requesting a library period each week.", 2),
+      hw(9, "English", "Formal letter to the Editor", "Write a letter (120 words) about waste on your street. Use the format taught in class.", 3),
       hw(3, "Biology", "Draw & label the cell diagram", "Use a pencil first; colour only after the teacher checks it.", 3),
       hw(4, "Social Science", "Map work: rivers of India", "Mark and label any 8 major rivers on the outline map.", 4),
       hw(5, "Malayalam", "Vayana kurippu", "Read the lesson aloud and write 5 new words with meanings.", 0),
@@ -196,6 +198,7 @@ export const mockApi: Api = {
       { id: "rs1", title: "Class 8 Syllabus 2026–27", kind: "pdf", subject: "All subjects", size: "820 KB", url: "https://assisi.ac.in/" },
       { id: "rs2", title: "Mathematics worksheet – Rational numbers", kind: "pdf", subject: "Mathematics", size: "340 KB", url: "https://assisi.ac.in/" },
       { id: "rs3", title: "Chemistry lab manual", kind: "doc", subject: "Chemistry", size: "1.1 MB", url: "https://assisi.ac.in/" },
+      { id: "rs9", title: "English grammar practice: tenses", kind: "pdf", subject: "English", size: "260 KB", url: "https://assisi.ac.in/" },
       { id: "rs4", title: "Hindi vyakaran worksheet", kind: "pdf", subject: "Hindi", size: "190 KB", url: "https://assisi.ac.in/" },
       { id: "rs5", title: "Khan Academy – Linear equations", kind: "link", subject: "Mathematics", url: "https://www.khanacademy.org/" },
       { id: "rs6", title: "School uniform guidelines", kind: "pdf", subject: "General", size: "260 KB", url: "https://assisi.ac.in/" },

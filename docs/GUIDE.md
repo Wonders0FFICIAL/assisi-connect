@@ -52,7 +52,7 @@ Filter by **All / Important / Unread / Saved**, or search by keyword. Unread not
 ## 5b. Teachers
 <table><tr><td align="center" valign="top"><img src="screenshots/31-teachers.jpg" width="200"><br><sub>Teachers</sub></td></tr></table>
 
-*School Info → Our teachers* lists every teacher in the school with **subject and qualification**. A green **Teaches April** tag marks the teachers of your child (and a **Class teacher** tag marks the class teacher); those appear first. Search by name or subject, or switch to *My child’s* only.
+*School Info → Our teachers* lists the school's staff with **subject and qualification**. Titles show too: Principal, Vice Principal, Section Heads, Coordinators, **Head of [department]**, and a **Class teacher** tag. A green **Teaches April** tag marks your child’s teachers. It opens on *My children’s* (their teachers plus school leadership); switch to *All staff*, filter by department, or search by name, subject or title.
 
 ## 6. More sections
 <table><tr><td align="center" valign="top"><img src="screenshots/19-gallery.jpg" width="170"><br><sub>Gallery</sub></td><td align="center" valign="top"><img src="screenshots/20-birthdays.jpg" width="170"><br><sub>Birthdays</sub></td><td align="center" valign="top"><img src="screenshots/21-resources.jpg" width="170"><br><sub>Resources</sub></td></tr></table>
