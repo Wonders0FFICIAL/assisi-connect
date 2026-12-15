@@ -4,23 +4,61 @@ Status: planning only. Nothing here is built yet. The parent app (this repo) is 
 
 Both portals are **websites** (teachers can use them on a phone browser; a teacher mobile app can come later if needed). They talk to the same API as the parent app.
 
-## 1. People and titles at Assisi
+## 0. Decisions already made
 
-Staff are not simply "teachers". One person can hold several of these at once.
+| Question | Decision |
+|---|---|
+| Do marks need approval? | **No.** The student's subject teacher enters the marks. That is all. |
+| Who approves parent leave requests? | The **class teacher**, always. The principal is not involved. |
+| Can subject teachers see parents' mobile numbers? | **Yes.** |
+| Does a section head get approval power? | **No.** It is only a title. |
+| Can attendance be edited after it is submitted? | The class teacher can edit for **48 hours**. After that only **admin** can override. |
+| Titles in the parent app? | **Yes.** The Teachers screen shows HoD, section head, class teacher and coordinator titles. |
+| Is English a subject? | **Yes.** |
 
-| Title | How many | What it means |
+## 1. Faculty at Assisi
+
+Staff are not simply "teachers". One person can hold several roles at once, and **only some teachers are class teachers**.
+
+### Leadership (not tied to one subject)
+
+| Role | Count |
+|---|---|
+| Principal | 1 |
+| Vice principal | 1 |
+| Primary head teacher (grades 1 to 5) | 1 |
+| Section head, middle stage (grades 6 to 8) | 1, plus 1 assistant section head |
+| Section head, secondary stage (grades 9 to 10) | 1 |
+| Section head, senior secondary stage (grades 11 to 12) | 1 |
+| Co-curricular coordinator | 1, plus 1 assistant coordinator |
+
+### Departments and teachers (123 teachers)
+
+| Department | Teachers | Titles held inside the department |
 |---|---|---|
-| **Teacher (subject teacher)** | everyone | Teaches a subject to one or more classes. |
-| **Class teacher** | only some teachers | In charge of one class (for example 9-B). Needs no other title. |
-| **HoD (Head of Department)** | one per department | Leads a department such as Science, Social Science, Languages. Has power over the teachers in that department. May also be a class teacher, but does not have to be. |
-| **Section head** | one per grade band | In charge of a band of grades: 1 to 4, 5 to 8, 9 to 10, 11 to 12. Needs no class teacher role. **A title, not a power** (see section 3). |
-| **Principal / Vice principal** | few | Whole-school oversight. |
-| **Office admin** | few | Admissions, student records, parent mobile numbers. |
-| **Accountant** | few | Fees and receipts. |
-| **Transport in-charge** | one or two | Routes, stops, bus attendants. |
-| **IT admin** | one | User accounts, roles, system settings. |
+| English | 19 | 1 HoD |
+| Hindi | 11 | 1 HoD, 1 section head for classes 1 and 2, 1 section head for classes 3 to 5 |
+| Mathematics | 14 | 1 HoD, 1 academic coordinator |
+| Malayalam | 10 | 1 HoD |
+| Social Science / Commerce | 13 | 1 HoD |
+| Science | 23 | 1 HoD, and 1 science teacher who is the **HoD of General Knowledge (GK)** |
+| Music / Dance | 5 | none stated |
+| Art / Craft | 3 | none stated |
+| Computer Science | 8 | 1 HoD |
+| Robotics | 1 | none stated |
+| Library | 2 | none stated |
+| Health & Wellness and Special Education | 5 | 1 teacher is the **HoD of Life Skills** |
+| Physical Education | 9 | 1 HoD |
 
-Examples: Mrs. A teaches Chemistry (subject teacher) and is class teacher of 9-B. Mr. B is HoD Mathematics and also section head 9 to 10, and is not a class teacher. A person is never "only" a role; they hold a set of **assignments**.
+Special cases:
+- **GK and Life Skills** are usually taught by the **class teachers** of each class, but each has its own HoD (a science teacher for GK, a health and wellness teacher for Life Skills). So an HoD can lead a subject they do not teach themselves.
+- **Class teachers are a subset.** A class teacher can be a teacher of any department, can also be an HoD, but does not have to be.
+- **Section heads** exist at two levels: the stage heads above, and two Hindi teachers who are section heads for classes 1 and 2 and classes 3 to 5.
+- **Special education** needs extra care for privacy (see section 7).
+
+### How titles combine
+
+Examples: a Chemistry teacher who is class teacher of 9-B. A Mathematics teacher who is HoD and also academic coordinator, and not a class teacher. A Hindi teacher who is HoD and also the section head for classes 3 to 5. A person is never "only" a role; they hold a set of **assignments**.
 
 ## 2. How permissions work: scopes, not just roles
 
@@ -40,13 +78,13 @@ Legend: **Full** = create, edit, delete. **Own** = only for their own scope. **V
 
 | Action | Subject teacher | Class teacher (own class) | HoD (own department) | Section head | Principal | Office admin |
 |---|---|---|---|---|---|---|
-| See class list and student profiles | Own classes (basic details) | Own class (full profile, parent contacts) | Their department's classes (basic) | View (band) | View | Full |
-| Mark daily attendance | - | Own class | - | - | View | Edit with reason |
+| See class list and student profiles | Own classes (details and **parents' mobile numbers**) | Own class (full profile) | Their department's classes (basic) | View (band) | View | Full |
+| Mark daily attendance | - | Own class, can edit for 48 hours | - | - | View | **Override after 48 hours** |
 | Mark period attendance (optional) | Own periods | - | - | - | View | - |
 | Post homework / diary | Own subject | Class diary notes, all subjects view | View, can edit within department | View | View | - |
-| Enter marks | Own subject | View all subjects of own class | Approve before publish | View | View, final approve | - |
-| Publish results to parents | - | - | Approve | - | Final approve | - |
-| Leave requests from parents | - | Approve or decline (short leave) | - | - | Approve long leave | - |
+| Enter marks | Own subject (no approval needed) | View all subjects of own class | View their department | View | View | - |
+| Publish results to parents | Own subject, immediately | - | - | - | View | - |
+| Leave requests from parents | - | **Approve or decline (all leave)** | - | - | - | - |
 | Remarks and behaviour notes | Own subject notes | Class remarks, report card remark | View | View | View | - |
 | Draft a circular | For own classes | For own class | For department | For band (draft) | Publish anywhere | Publish |
 | Publish a circular | - | - | After principal rule | - | Yes | Yes (if allowed) |
@@ -59,19 +97,20 @@ Legend: **Full** = create, edit, delete. **Own** = only for their own scope. **V
 
 Notes:
 - **HoD power is real:** it covers the teachers in their own department (assignments, approvals of marks and circulars, substitutions, workload). It does not reach other departments.
-- **Section head is a title:** it shows on their profile and in the parent app, and gives a read-only overview of the grade band (attendance, results, circular history). It gives no approval power. (If the school later wants more, it becomes one extra permission set, not a redesign.)
+- **Section head is a title:** it shows on their profile and in the parent app, and gives a read-only overview of their grades (attendance, results, circular history). It gives **no** approval power (confirmed by the school).
 - **Class teacher vs subject teacher:** a class teacher sees everything about their class's students (all subjects, attendance, parents' contacts). A subject teacher only sees what they need for their subject in the classes they teach.
 - Every change in a portal is written to an **audit log** (who, what, when, old and new value).
 
 ## 4. Approval flows
 
-Matches how the school already works, so nothing feels new to staff:
+Kept as light as the school actually works:
 
-1. **Marks:** subject teacher enters, then HoD reviews, then principal gives final approval, then published to parents.
-2. **Circulars:** teacher drafts, then HoD (or class teacher for class circulars) approves, then principal or office publishes. Urgent circulars can skip a step with a reason.
-3. **Parent leave request:** goes to the class teacher. Over a set number of days it also needs the principal.
-4. **Substitution:** teacher requests, HoD approves, and the substitute and affected class are notified.
-5. **Student record change** (name, mobile number, class): class teacher requests, office admin applies. Changing a parent mobile number is sensitive because it controls who can see a child, so it always needs office admin plus an audit entry.
+1. **Marks:** no approval. The subject teacher enters them and they are visible to parents (with an optional "publish" switch per exam so half-entered marks are not shown).
+2. **Parent leave request:** goes to the **class teacher**, who approves or declines. Nobody else is involved.
+3. **Attendance corrections:** the class teacher can edit for **48 hours**. After that, only an admin can override, with a reason, and it is logged.
+4. **Circulars:** a teacher drafts, the HoD (or the class teacher for class circulars) reviews, and the principal's office or admin publishes. Urgent circulars can skip a step with a reason.
+5. **Substitution:** teacher requests, the **HoD of that department** approves, and the substitute and class are notified.
+6. **Student record change** (name, mobile number, class): the class teacher requests, office admin applies. Changing a parent mobile number is sensitive because it controls who can see a child, so it always needs office admin plus an audit entry.
 
 ## 5. Teacher portal: features
 
@@ -97,7 +136,7 @@ Communication
 
 HoD extras
 - Department dashboard: teachers, classes, pending approvals.
-- Review marks and circulars waiting for approval.
+- Review circulars and substitution requests waiting for approval.
 - Assign teachers to classes and subjects inside the department.
 - Question paper submission and review.
 
@@ -150,6 +189,7 @@ For the parent app
 - Teacher chat, **only** parent with class teacher, within set hours and moderated (decide carefully; it can create a lot of load).
 
 For safety and trust
+- **Special education and wellness notes** are restricted: only the special educators, the class teacher and the principal can read them. Subject teachers see only a general "needs support" flag if the school wants one.
 - Parent mobile number changes need a school-side check.
 - Rate limits on OTP, and a lockout after repeated wrong tries.
 - Staff sign in with email plus a second step, parents with OTP.
@@ -164,12 +204,13 @@ For safety and trust
 5. Fees module, transport, gallery.
 6. Extra parent features from section 7, chosen by what parents and teachers ask for first.
 
-## 9. Questions to settle with the school
+## 9. Open questions
 
-1. Does every mark go through HoD and principal approval, or only final exams?
-2. Leave requests: from how many days does the principal need to approve?
-3. Should a subject teacher see parents' mobile numbers, or only the class teacher?
-4. Does a section head get any approval power (for example for circulars about their band), or stay a pure title?
-5. Can a class teacher change a student's attendance after it has been submitted, and for how long?
-6. Do you want the parent app to show teachers' titles (HoD, Section head, Class teacher) on the Teachers screen? This is a small change we can make right now.
-7. Is English one of the subjects the app should list, as English teachers and marks are missing from the current subject list?
+1. Do the leadership roles (principal, vice principal, primary head teacher, section heads, coordinators) also teach classes, or are they full-time administrators?
+2. What exactly can the **academic coordinator** and the **co-curricular coordinator** (and the assistant) do? For example: timetable, exam schedule, events, house points, activity clubs.
+3. What can the **vice principal** do that the principal cannot delegate (for example discipline, substitutions)?
+4. Are there pre-primary classes (LKG and UKG) in the app, or does it start at grade 1?
+5. What is the section head for classes 1 and 2 and for classes 3 to 5 responsible for, compared with the primary head teacher (grades 1 to 5)?
+6. Robotics and Library: do they have a department head, or report to someone (for example the co-curricular coordinator)?
+7. Do class teachers mark attendance once a day, or does each period take attendance?
+8. Should parents see which teachers are **HoDs** of which department in the parent app? (This is already planned: titles appear on the Teachers screen.)
