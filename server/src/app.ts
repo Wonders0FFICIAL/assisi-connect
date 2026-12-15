@@ -1,0 +1,191 @@
+import cors from "cors";
+import crypto from "node:crypto";
+import express, { type NextFunction, type Request, type Response } from "express";
+import rateLimit from "express-rate-limit";
+import helmet from "helmet";
+import jwt from "jsonwebtoken";
+import { z } from "zod";
+import { config } from "./config";
+import { Album, Circular, Doc, Event, Feedback, Homework, Leave, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
+
+const NO_ID = { _id: 0 } as const;
+const normAdm = (s: string) => s.trim().toUpperCase();
+const phone10 = (s: string) => s.replace(/\D/g, "").slice(-10);
+const hash = (phone: string, code: string) => crypto.createHmac("sha256", config.jwtSecret).update(`${phone}:${code}`).digest("hex");
+class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
+const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
+const parse = <T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> => {
+  const r = schema.safeParse(body);
+  if (!r.success) throw new HttpError(400, r.error.issues[0]?.message ?? "Invalid request.");
+  return r.data;
+};
+const MISMATCH = "These details don’t match the school’s records. Check the admission number and the mobile number registered with the school.";
+
+type ParentDoc = { id: string; name: string; relation: string; phone: string; studentIds: string[]; linked: string[] };
+
+export function createApp() {
+  const app = express();
+  app.set("trust proxy", 1);
+  app.use(helmet());
+  app.use(cors({ origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(",") }));
+  app.use(express.json({ limit: "50kb" }));
+  app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
+
+  app.get("/health", (_req, res) => { res.json({ ok: true }); });
+
+  /* ---------- auth ---------- */
+  const otpLimit = rateLimit({ windowMs: 3600_000, limit: 5, keyGenerator: (req) => phone10(String(req.body?.phone ?? "")) || req.ip || "x", message: { message: "Too many codes requested. Try again in an hour." } });
+  const credentials = z.object({ admissionNo: z.string().min(1).max(10), phone: z.string().min(10).max(20) });
+
+  /** Finds the parent only when the admission number really belongs to this mobile number. */
+  async function matchParent(admissionNo: string, phone: string) {
+    const student = await Student.findOne({ admissionNo: normAdm(admissionNo) }, NO_ID).lean();
+    const parent = student && (await Parent.findOne({ phone: phone10(phone), studentIds: student.id }, NO_ID).lean());
+    return parent as ParentDoc | null;
+  }
+
+  app.post("/auth/otp", otpLimit, wrap(async (req, res) => {
+    const { admissionNo, phone } = parse(credentials, req.body);
+    const parent = await matchParent(admissionNo, phone);
+    if (!parent) throw new HttpError(400, MISMATCH);
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+    await Otp.deleteMany({ phone: parent.phone });
+    await Otp.create({ phone: parent.phone, codeHash: hash(parent.phone, code), expiresAt: new Date(Date.now() + 5 * 60_000) });
+    if (config.otpMode === "console") console.log(`[OTP] ${parent.phone}: ${code} (valid 5 minutes)`);
+    res.status(204).end();
+  }));
+
+  app.post("/auth/verify", wrap(async (req, res) => {
+    const { admissionNo, phone, code } = parse(credentials.extend({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code we sent you.") }), req.body);
+    const parent = await matchParent(admissionNo, phone);
+    if (!parent) throw new HttpError(400, MISMATCH);
+    const otp = await Otp.findOne({ phone: parent.phone });
+    if (!otp || otp.expiresAt.getTime() < Date.now()) throw new HttpError(400, "That code has expired. Request a new one.");
+    if (otp.tries >= 5) { await otp.deleteOne(); throw new HttpError(429, "Too many wrong attempts. Request a new code."); }
+    const ok = crypto.timingSafeEqual(Buffer.from(otp.codeHash), Buffer.from(hash(parent.phone, code)));
+    if (!ok) { otp.tries += 1; await otp.save(); throw new HttpError(400, "That code is not right. Check and try again."); }
+    await otp.deleteOne();
+    await Parent.updateOne({ id: parent.id }, { linked: parent.studentIds });
+    const students = await Student.find({ id: { $in: parent.studentIds } }, NO_ID).lean();
+    const token = jwt.sign({ sub: parent.id }, config.jwtSecret, { expiresIn: "30d" });
+    res.json({ token, parent: { id: parent.id, name: parent.name, relation: parent.relation, phone: parent.phone }, students });
+  }));
+
+  /* ---------- everything below needs a signed-in parent ---------- */
+  const authed = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { sub } = jwt.verify((req.headers.authorization ?? "").replace(/^Bearer /, ""), config.jwtSecret) as { sub: string };
+      const parent = await Parent.findOne({ id: sub }, NO_ID).lean();
+      if (!parent) throw new Error("gone");
+      res.locals.parent = parent;
+      next();
+    } catch { next(new HttpError(401, "Please sign in again.")); }
+  };
+  const guard = (fn: (req: Request, res: Response) => Promise<unknown>) => [authed, wrap(fn)];
+  const me = (res: Response) => res.locals.parent as ParentDoc;
+  /** The child must be one of this parent's children, otherwise it looks like it does not exist. */
+  const child = async (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    if (!me(res).linked.includes(id)) throw new HttpError(404, "Student not found.");
+    const s = await Student.findOne({ id }, NO_ID).lean();
+    if (!s) throw new HttpError(404, "Student not found.");
+    return s;
+  };
+
+  app.get("/students", ...guard(async (_req, res) => res.json(await Student.find({ id: { $in: me(res).linked } }, NO_ID).lean())));
+
+  app.post("/students/link", ...guard(async (req, res) => {
+    const { admissionNo } = parse(z.object({ admissionNo: z.string().min(1).max(10) }), req.body);
+    const s = await Student.findOne({ admissionNo: normAdm(admissionNo) }, NO_ID).lean();
+    if (!s || !me(res).studentIds.includes(s.id)) throw new HttpError(400, "No child with this admission number is linked to your mobile number.");
+    if (me(res).linked.includes(s.id)) throw new HttpError(400, "This child is already added.");
+    await Parent.updateOne({ id: me(res).id }, { $addToSet: { linked: s.id } });
+    res.json(s);
+  }));
+
+  app.delete("/students/:id", ...guard(async (req, res) => {
+    await child(req, res);
+    await Parent.updateOne({ id: me(res).id }, { $pull: { linked: req.params.id } });
+    res.status(204).end();
+  }));
+
+  const kind = (name: string) => guard(async (req, res) => {
+    const s = await child(req, res);
+    const row = await StudentData.findOne({ studentId: s.id, kind: name }, NO_ID).lean();
+    if (!row) throw new HttpError(404, "Not available yet.");
+    res.json(row.data);
+  });
+  app.get("/students/:id/performance", ...kind("performance"));
+  app.get("/students/:id/exams", ...kind("exams"));
+  app.get("/students/:id/fees", ...kind("fees"));
+  app.get("/students/:id/transport", ...guard(async (req, res) => { await child(req, res); res.json((await Doc.findOne({ key: "transport" }).lean())?.data); }));
+
+  app.get("/students/:id/homework", ...guard(async (req, res) => {
+    const s = await child(req, res);
+    res.json(await Homework.find({ class: `${s.grade}-${s.section}` }, NO_ID).sort({ due: 1 }).lean());
+  }));
+
+  app.get("/students/:id/birthdays", ...guard(async (req, res) => {
+    const s = await child(req, res);
+    const now = new Date(); const t0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const mates = await Student.find({ grade: s.grade, id: { $ne: s.id }, dob: { $exists: true } }, NO_ID).lean();
+    const list = mates.map((m) => {
+      const [, mm, dd] = (m.dob as string).split("-").map(Number);
+      let y = now.getFullYear();
+      if (Date.UTC(y, mm - 1, dd) < t0) y += 1;
+      return { id: m.id, name: m.name, grade: m.grade, section: m.section, date: `${y}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}` };
+    });
+    res.json(list.sort((a, b) => a.date.localeCompare(b.date)));
+  }));
+
+  const LeaveBody = z.object({
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    reason: z.enum(["Fever / illness", "Medical appointment", "Family function", "Travel", "Other"]),
+    note: z.string().max(300).optional(),
+  });
+  app.get("/students/:id/leaves", ...guard(async (req, res) => {
+    const s = await child(req, res);
+    res.json(await Leave.find({ studentId: s.id }, { _id: 0, studentId: 0 }).sort({ createdAt: -1 }).lean());
+  }));
+  app.post("/students/:id/leaves", ...guard(async (req, res) => {
+    const s = await child(req, res);
+    const b = parse(LeaveBody, req.body);
+    if (b.to < b.from) throw new HttpError(400, "The last day can’t be before the first day.");
+    const overlap = await Leave.findOne({ studentId: s.id, status: { $ne: "declined" }, from: { $lte: b.to }, to: { $gte: b.from } }).lean();
+    if (overlap) throw new HttpError(400, "There is already a leave request for these dates.");
+    const lv = { id: "lv-" + crypto.randomBytes(5).toString("hex"), studentId: s.id, from: b.from, to: b.to, reason: b.reason, note: b.note?.trim() || undefined, status: "pending", createdAt: new Date().toISOString().slice(0, 10) };
+    await Leave.create(lv);
+    const { studentId: _s, ...out } = lv;
+    res.status(201).json(out);
+  }));
+
+  type Finder = { find: (f: object, p: object) => { sort: (s: object) => { lean: () => Promise<unknown> } } };
+  const list = (path: string, model: unknown, sort: Record<string, 1 | -1> = {}) =>
+    app.get(path, ...guard(async (_req, res) => { res.json(await (model as Finder).find({}, NO_ID).sort(sort).lean()); }));
+  list("/circulars", Circular, { pinned: -1, date: -1 });
+  list("/events", Event, { date: 1 });
+  list("/gallery/albums", Album, { date: -1 });
+  list("/resources", Resource);
+  list("/notifications", Notification, { at: -1 });
+  list("/teachers", Staff, { leadership: -1, name: 1 });
+  app.get("/circulars/:id", ...guard(async (req, res) => {
+    const c = await Circular.findOne({ id: req.params.id }, NO_ID).lean();
+    if (!c) throw new HttpError(404, "Circular not found.");
+    res.json(c);
+  }));
+  app.get("/school", ...guard(async (_req, res) => res.json((await Doc.findOne({ key: "school" }).lean())?.data)));
+
+  app.post("/feedback", ...guard(async (req, res) => {
+    const b = parse(z.object({ category: z.string().max(40), rating: z.number().int().min(1).max(5), message: z.string().max(1000) }), req.body);
+    await Feedback.create({ ...b, parentId: me(res).id, at: new Date() });
+    res.status(204).end();
+  }));
+
+  app.use((_req, res) => { res.status(404).json({ message: "Not found." }); });
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof HttpError) return res.status(err.status).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: "Something went wrong on our side. Try again." });
+  });
+  return app;
+}
