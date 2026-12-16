@@ -11,6 +11,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "seed": "tsx src/seed.ts",
+    "create-admin": "tsx src/createAdmin.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx src/test.ts"
   },

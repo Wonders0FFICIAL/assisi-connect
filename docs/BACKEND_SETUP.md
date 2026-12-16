@@ -44,6 +44,10 @@ npm run dev
 
 Open http://localhost:3000/health in a browser. You should see `{"ok":true}`.
 
+## 4b. Admin portal
+
+In a second terminal in `server/` run `npm run create-admin`, then open http://localhost:3000/admin. Details are in `docs/ADMIN.md`.
+
 ## 5. Run the tests (optional but recommended)
 
 Change `MONGODB_URI` temporarily to use the database name `assisi_test` (the test refuses to run on any other name), then `npm test`. Every line should say PASS.
@@ -76,5 +80,5 @@ Free-tier facts (from Render's docs): the service **sleeps after 15 minutes with
 
 - Real SMS (OTP prints to the log). A provider such as MSG91 plugs in at `server/src/app.ts` in `/auth/otp`.
 - Push notifications, payments, photo uploads.
-- Admin and teacher portals (they will write the data the parent app reads), see `docs/PORTALS.md`.
+- The teacher portal, staff management and fee entry (see `docs/PORTALS.md`). The admin portal v1 exists, see `docs/ADMIN.md`.
 - The sample homework, marks and dates are copied once when you seed. Re-run the seed with `--reset` to refresh the dates.

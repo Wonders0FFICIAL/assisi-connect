@@ -56,7 +56,7 @@ npx expo start -c
 **Signing in (sample data):** enter any admission number (like `1234` or `1234P`) and any 10-digit mobile number, then any 6-digit code. Every sign-in opens the same sample family: **Ryan Eapen** with his children **April** (9-B, admission `7089`) and **Hazel** (6-A, admission `6140P`). The admission numbers `7089` and `6140P` are only needed to link a child back after removing them.
 
 ## Roadmap
-Teacher and Admin portals (roles for subject teachers, class teachers, HoDs, section heads) are planned in [docs/PORTALS.md](docs/PORTALS.md). The backend plan (MongoDB Atlas) is in [docs/BACKEND.md](docs/BACKEND.md). Step-by-step setup: [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md).
+Teacher and Admin portals (roles for subject teachers, class teachers, HoDs, section heads) are planned in [docs/PORTALS.md](docs/PORTALS.md). The backend plan (MongoDB Atlas) is in [docs/BACKEND.md](docs/BACKEND.md). Step-by-step setup: [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md). Admin portal for the school office: [docs/ADMIN.md](docs/ADMIN.md).
 
 ## Tech
 Expo (React Native) · TypeScript · expo-router · TanStack Query · Zustand · react-native-svg. One typed API layer, swappable between built-in sample data and the real school backend (`EXPO_PUBLIC_API_URL`).

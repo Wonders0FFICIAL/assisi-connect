@@ -36,3 +36,6 @@ export const Leave = make("Leave", { id: { type: String, unique: true }, student
 export const StudentData = make("StudentData", { studentId: String, kind: String, data: Mixed }, (s) => s.index({ studentId: 1, kind: 1 }, { unique: true }));
 export const Doc = make("Doc", { key: { type: String, unique: true }, data: Mixed });
 export const Feedback = make("Feedback", { parentId: String, category: String, rating: Number, message: String, at: Date });
+
+export const Admin = make("Admin", { email: { type: String, unique: true }, name: String, salt: String, hash: String });
+export const AuditLog = make("AuditLog", { at: Date, admin: String, action: String, target: String, detail: Mixed }, (s) => s.index({ at: -1 }));

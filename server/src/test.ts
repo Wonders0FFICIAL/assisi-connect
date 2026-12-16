@@ -5,6 +5,8 @@
 import mongoose from "mongoose";
 import { createApp } from "./app";
 import { config } from "./config";
+import { Admin } from "./models";
+import { hashPassword } from "./admin";
 import { seed } from "./seed";
 
 await mongoose.connect(config.mongoUri);
@@ -68,6 +70,39 @@ ok("duplicate link rejected", (await call("POST", "/students/link", { admissionN
 ok("feedback", (await call("POST", "/feedback", { category: "Idea", rating: 5, message: "Nice" }, T)).status === 204);
 ok("feedback validates", (await call("POST", "/feedback", { category: "Idea", rating: 9, message: "x" }, T)).status === 400);
 ok("tampered token rejected", (await call("GET", "/students", undefined, T.slice(0, -3) + "abc")).status === 401);
+
+/* ---------- admin portal ---------- */
+await Admin.deleteMany({ email: "test-admin@example.com" });
+await Admin.create({ email: "test-admin@example.com", name: "Test Admin", ...hashPassword("correct horse battery") });
+ok("admin api needs a token", (await call("GET", "/admin/api/stats")).status === 401);
+ok("parent token is not an admin token", (await call("GET", "/admin/api/stats", undefined, T)).status === 401);
+ok("admin wrong password", (await call("POST", "/admin/api/login", { email: "test-admin@example.com", password: "nope" })).status === 401);
+const al = await call("POST", "/admin/api/login", { email: "test-admin@example.com", password: "correct horse battery" });
+ok("admin login", al.status === 200 && !!al.json.token);
+const A = al.json.token as string;
+ok("admin token is not a parent token", (await call("GET", "/students", undefined, A)).status === 401);
+ok("stats", (await call("GET", "/admin/api/stats", undefined, A)).json.students === 170);
+const newStudent = { admissionNo: "9001x", name: "Test Pupil", grade: "7", section: "B", rollNo: 5, house: "Red", dob: "2013-05-04", parentName: "Test Parent", relation: "Mother", parentPhone: "98765 00001" };
+ok("create student", (await call("POST", "/admin/api/students", newStudent, A)).status === 201);
+ok("duplicate admission rejected", (await call("POST", "/admin/api/students", newStudent, A)).status === 409);
+ok("bad name rejected", (await call("POST", "/admin/api/students", { ...newStudent, admissionNo: "9002", name: "R2D2" }, A)).status === 400);
+ok("bad phone rejected", (await call("POST", "/admin/api/students", { ...newStudent, admissionNo: "9002", parentPhone: "123" }, A)).status === 400);
+ok("search finds student", (await call("GET", "/admin/api/students?q=9001", undefined, A)).json.rows.some((s: { admissionNo: string }) => s.admissionNo === "9001X"));
+// the new parent can now sign in with the details the admin saved
+await call("POST", "/auth/otp", { admissionNo: "9001X", phone: "9876500001" });
+const nv = await call("POST", "/auth/verify", { admissionNo: "9001X", phone: "9876500001", code: lastOtp });
+ok("new parent can sign in", nv.status === 200 && nv.json.students.length === 1);
+ok("edit student", (await call("PATCH", "/admin/api/students/st-9001x", { house: "Blue" }, A)).json.house === "Blue");
+const cc = await call("POST", "/admin/api/circulars", { title: "Test circular", summary: "A test", body: "Para one\n\nPara two", category: "General" }, A);
+ok("create circular", cc.status === 201 && cc.json.body.length === 2);
+ok("parent sees circular", (await call("GET", `/circulars/${cc.json.id}`, undefined, T)).status === 200);
+ok("delete circular", (await call("DELETE", `/admin/api/circulars/${cc.json.id}`, undefined, A)).status === 204);
+const ev = await call("POST", "/admin/api/events", { title: "Test event", date: "2030-05-01", type: "event" }, A);
+ok("create and delete event", ev.status === 201 && (await call("DELETE", `/admin/api/events/${ev.json.id}`, undefined, A)).status === 204);
+ok("delete student", (await call("DELETE", "/admin/api/students/st-9001x", undefined, A)).status === 204);
+ok("audit log has entries", (await call("GET", "/admin/api/audit", undefined, A)).json.length >= 5);
+ok("admin page served", (await fetch(base + "/admin/")).status === 200);
+await Admin.deleteMany({ email: "test-admin@example.com" });
 
 console.log = log;
 server.close(); await mongoose.disconnect();

@@ -1,10 +1,12 @@
 import cors from "cors";
+import path from "node:path";
 import crypto from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
+import { adminRouter } from "./admin";
 import { config } from "./config";
 import { Album, Circular, Doc, Event, Feedback, Homework, Leave, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
 
@@ -180,6 +182,9 @@ export function createApp() {
     await Feedback.create({ ...b, parentId: me(res).id, at: new Date() });
     res.status(204).end();
   }));
+
+  app.use("/admin/api", adminRouter());
+  app.use("/admin", express.static(path.join(import.meta.dirname, "../admin")));
 
   app.use((_req, res) => { res.status(404).json({ message: "Not found." }); });
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
