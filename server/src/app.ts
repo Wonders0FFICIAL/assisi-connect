@@ -8,13 +8,13 @@ import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { adminRouter } from "./admin";
 import { config } from "./config";
+import { HttpError } from "./errors";
 import { Album, Circular, Doc, Event, Feedback, Homework, Leave, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
 
 const NO_ID = { _id: 0 } as const;
 const normAdm = (s: string) => s.trim().toUpperCase();
 const phone10 = (s: string) => s.replace(/\D/g, "").slice(-10);
 const hash = (phone: string, code: string) => crypto.createHmac("sha256", config.jwtSecret).update(`${phone}:${code}`).digest("hex");
-class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
 const parse = <T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> => {
   const r = schema.safeParse(body);

@@ -6,10 +6,12 @@ import { Admin } from "./models";
 
 await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10_000 });
 console.log(`Connected to MongoDB database "${mongoose.connection.name}"`);
-if (!(await Admin.estimatedDocumentCount())) {
-  if (config.adminEmail && config.adminPassword.length >= 12) {
-    await Admin.create({ email: config.adminEmail, name: "Office", role: "admin", ...hashPassword(config.adminPassword) });
-    console.log(`First admin account created for ${config.adminEmail}. Sign in at /admin.`);
-  } else console.warn("No admin accounts yet. Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters) in .env and restart to create the first one.");
+// The account named by ADMIN_EMAIL / ADMIN_PASSWORD always exists with exactly that password (checked at every start).
+// To stop this, remove ADMIN_PASSWORD from the settings: the account then keeps whatever password it has.
+if (config.adminEmail && config.adminPassword.length >= 12) {
+  await Admin.updateOne({ email: config.adminEmail }, { $set: { email: config.adminEmail, name: "Office", role: "admin", disabled: false, mustChange: false, ...hashPassword(config.adminPassword) } }, { upsert: true });
+  console.log(`Admin account ready: ${config.adminEmail}. Sign in at /admin.`);
+} else if (!(await Admin.estimatedDocumentCount())) {
+  console.warn("No admin accounts yet. Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters) in .env and restart.");
 }
 createApp().listen(config.port, () => console.log(`Assisi Connect API listening on port ${config.port}`));

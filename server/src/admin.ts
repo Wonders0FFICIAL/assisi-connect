@@ -6,11 +6,11 @@ import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
+import { HttpError } from "./errors";
 import { Admin, AuditLog, Circular, Event, Notification, Parent, Staff, Student, StudentData } from "./models";
 import { examsFor, feesFor, performanceFor } from "./studentContent";
 
 const NO_ID = { _id: 0 } as const;
-class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
 const parse = <T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> => {
   const r = schema.safeParse(body);
