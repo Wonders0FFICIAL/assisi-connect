@@ -162,16 +162,22 @@ export function createApp() {
   }));
 
   type Finder = { find: (f: object, p: object) => { sort: (s: object) => { lean: () => Promise<unknown> } } };
-  const list = (path: string, model: unknown, sort: Record<string, 1 | -1> = {}) =>
-    app.get(path, ...guard(async (_req, res) => { res.json(await (model as Finder).find({}, NO_ID).sort(sort).lean()); }));
-  list("/circulars", Circular, { pinned: -1, date: -1 });
+  const list = (path: string, model: unknown, sort: Record<string, 1 | -1> = {}, filterFor?: (grades: string[]) => object) =>
+    app.get(path, ...guard(async (_req, res) => {
+      const grades = filterFor ? (await Student.find({ id: { $in: me(res).linked } }, { grade: 1 }).lean()).map((s: { grade: string }) => s.grade) : [];
+      res.json(await (model as Finder).find(filterFor ? filterFor(grades) : {}, NO_ID).sort(sort).lean());
+    }));
+  /** A circular with no grades goes to the whole school; otherwise only parents with a child in one of those grades see it. */
+  const audience = (grades: string[]) => ({ $or: [{ grades: { $exists: false } }, { grades: { $size: 0 } }, { grades: { $in: grades } }] });
+  list("/circulars", Circular, { pinned: -1, date: -1 }, audience);
   list("/events", Event, { date: 1 });
   list("/gallery/albums", Album, { date: -1 });
   list("/resources", Resource);
-  list("/notifications", Notification, { at: -1 });
+  list("/notifications", Notification, { at: -1 }, audience);
   list("/teachers", Staff, { leadership: -1, name: 1 });
   app.get("/circulars/:id", ...guard(async (req, res) => {
-    const c = await Circular.findOne({ id: req.params.id }, NO_ID).lean();
+    const grades = (await Student.find({ id: { $in: me(res).linked } }, { grade: 1 }).lean()).map((s: { grade: string }) => s.grade);
+    const c = await Circular.findOne({ id: req.params.id, ...audience(grades) }, NO_ID).lean();
     if (!c) throw new HttpError(404, "Circular not found.");
     res.json(c);
   }));

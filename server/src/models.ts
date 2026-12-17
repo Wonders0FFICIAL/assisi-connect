@@ -26,9 +26,9 @@ export const Staff = make("Staff", {
 });
 
 export const Otp = make("Otp", { phone: { type: String, index: true }, codeHash: String, tries: { type: Number, default: 0 }, expiresAt: { type: Date, index: { expireAfterSeconds: 0 } } });
-export const Circular = make("Circular", { id: { type: String, unique: true }, date: String, pinned: Boolean }, (s) => s.set("strict", false));
+export const Circular = make("Circular", { id: { type: String, unique: true }, date: String, pinned: Boolean, grades: [String] }, (s) => s.set("strict", false));
 export const Event = make("Event", { id: String, date: String }, (s) => s.set("strict", false));
-export const Notification = make("Notification", { id: String, at: String }, (s) => s.set("strict", false));
+export const Notification = make("Notification", { id: String, at: String, grades: [String] }, (s) => s.set("strict", false));
 export const Resource = make("Resource", { id: String }, (s) => s.set("strict", false));
 export const Album = make("Album", { id: String, date: String }, (s) => s.set("strict", false));
 export const Homework = make("Homework", { id: String, class: { type: String, index: true }, due: String }, (s) => s.set("strict", false));
@@ -37,5 +37,5 @@ export const StudentData = make("StudentData", { studentId: String, kind: String
 export const Doc = make("Doc", { key: { type: String, unique: true }, data: Mixed });
 export const Feedback = make("Feedback", { parentId: String, category: String, rating: Number, message: String, at: Date });
 
-export const Admin = make("Admin", { email: { type: String, unique: true }, name: String, salt: String, hash: String });
+export const Admin = make("Admin", { email: { type: String, unique: true }, name: String, role: { type: String, default: "admin" }, staffId: String, disabled: { type: Boolean, default: false }, mustChange: { type: Boolean, default: false }, salt: String, hash: String, lastLogin: Date });
 export const AuditLog = make("AuditLog", { at: Date, admin: String, action: String, target: String, detail: Mixed }, (s) => s.index({ at: -1 }));
