@@ -5,38 +5,51 @@ A website for the school office. It runs inside the same server as the API, so t
 - Address: `http://localhost:3000/admin` on your computer, or `https://YOUR-RENDER-URL/admin` once deployed.
 - Code: `server/admin/` (plain HTML, CSS and JavaScript, no build step) and `server/src/admin.ts` (its API).
 
-## First time
+## Is it connected to the mobile app?
 
-1. Make sure the server is set up (see `docs/BACKEND_SETUP.md`) and `npm run seed` has been run.
-2. In `server/`, run:
-   ```bash
-   npm run create-admin
-   ```
-   It asks for a name (shown in the portal), an email and a password of at least 12 characters. Typing the password is hidden. Run it again with the same email to reset that admin's password. Make one account per person who needs access.
-3. Start the server (`npm run dev`), open `/admin` and sign in.
+Yes. The portal and the app use the **same database through the same server**. Whatever you publish or change here is what parents get from the server. The app shows it the next time that screen loads or the parent pulls down to refresh. It does not update live while the screen is open yet (push notifications will do that later).
 
-## What it does
+## Getting in (no console needed)
+
+1. In `server/.env` set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 or more characters). On Render, add them as environment variables.
+2. Start the server. If there are no accounts yet, it creates the first admin from those two values and prints a message. You can remove `ADMIN_PASSWORD` from the settings afterwards.
+3. Open `/admin` and sign in. Then use **Password** (bottom left) to choose a password only you know.
+
+Everything else happens inside the portal.
+
+## Logins for teachers and other staff
+
+- **Staff** page: every teacher and leader at Assisi with their titles. Click **Create login** next to a name, enter their email, and the portal makes a **temporary password** and shows it once. Give it to them. The first time they sign in they must choose their own password.
+- **Logins** page: all accounts, when they last signed in, and buttons to **Reset password** (a new temporary one) and **Turn off / Turn on**. Passwords are never visible to anyone, including you.
+- Access is either `admin` (this portal) or `teacher` (the teacher portal, not built yet). Teacher accounts can already be created, but they can't sign in here.
+- The server knows the accounts by itself; there is nothing to set up per person.
+
+Parents work the same way: the office adds a student with the parent's mobile number, and that is the parent's login (admission number + mobile + OTP). Nothing else to hand out.
+
+## Pages
 
 | Page | What you can do |
 |---|---|
-| Overview | Counts of students, parents, staff, circulars and events |
-| Students | Search by name or admission number, filter by class, add, edit, delete. Adding a student also saves the **parent's name and mobile number**, which is what the parent signs in with (admission number + this mobile). A parent with several children keeps one mobile number; add the second child with the same number and it appears in their app. |
-| Parents | Search, and edit a parent's name, relation or mobile number. Changing the number changes who can sign in. |
-| Circulars | Publish a circular (title, short summary, full text, category, important, pinned), pin or unpin, delete. A notification is created for parents automatically. |
-| Calendar | Add or delete holidays, exams, events and PTMs. |
-| Activity log | Who changed what and when (the last 100 actions). |
+| Dashboard | Counts, students per class, upcoming events, recent activity, quick actions |
+| Students | Search, filter by class, add, edit, delete, and **import many from a CSV** (Excel: Save As, CSV). Rows that fail are listed with the reason. |
+| Parents | Search, edit name, relation or mobile number |
+| Circulars | Write a circular with a **live preview of the parent's view**, choose **who gets it** (whole school or chosen classes), mark important, pin, edit, delete. A notification is created too. Parents only see circulars meant for their children's classes. |
+| Calendar | Add or delete holidays, exams, events and PTMs |
+| Staff | See all staff and create logins |
+| Logins | Manage accounts, reset passwords, turn accounts off |
+| Activity log | Who changed what and when (last 100 actions) |
 
 ## Things to know
 
-- **Sample marks.** A new student gets placeholder marks, exams and fees so the parent app has something to show. Real marks and fees come with the teacher portal and the fee module. Do not rely on these numbers.
-- **Deleting a student** removes the student and their data, and the parent loses access to that child. It cannot be undone (add them again to restore the link).
-- **Security:** staff sign in with email and password, limited to 10 tries per 15 minutes, and a session lasts 8 hours. Only use the portal over **https** once it is online (Render does this for you). Never share one account between people, because the activity log records who did what.
-- Parent sign-in tokens do not work in the admin portal and the other way around.
+- **Sample marks.** A new student gets placeholder marks, exams and fees so the parent app has something to show. Real marks and fees come with the teacher portal and the fee module.
+- **Deleting a student** removes their data and the parent loses access to that child.
+- **Security:** sign-in is limited to 10 tries per 15 minutes, sessions last 8 hours, a turned-off account is locked out immediately, and all text from the server is shown as plain text. Use the portal only over **https** once online (Render does this). Give each person their own login, because the activity log records who did what.
+- If you ever lose every admin login, set `ADMIN_EMAIL` / `ADMIN_PASSWORD` again and run `npm run create-admin` once (it asks in the console and can reset a password).
 
 ## Not built yet
 
-Staff management, class and timetable setup, fee entry, gallery uploads, bulk import from a spreadsheet, and the teacher portal (see `docs/PORTALS.md`).
+Fee entry, gallery uploads, class and timetable setup, editing staff titles, scheduled circulars, and the teacher portal (see `docs/PORTALS.md`).
 
 ## Status
 
-The page was tested in a headless browser with fake data (layout at phone and desktop width, text from the server is always shown as plain text, no script errors). The server side is written and type-checked, and `npm test` now includes 20 admin checks, but they need a real database, so run them on your computer (step 5 of the setup guide).
+The page was tested in a headless browser with fake data (sign in, forced password change, dashboard, composer with audience, CSV import, login reset, at desktop and phone width and in dark mode). The server side is written and type-checked, and `npm test` has about 50 admin checks, but they need a real database, so run them on your computer (step 5 of `docs/BACKEND_SETUP.md`).

@@ -1,11 +1,12 @@
 "use strict";
-/* Assisi Connect admin portal. All text from the server is inserted with textContent, never as HTML. */
+/* Assisi Connect admin portal. Text that comes from the server is always inserted with textContent, never as HTML. */
 const API = "/admin/api";
 const $app = document.getElementById("app");
 let token = sessionStorage.getItem("admintoken") || "";
 let me = null;
-let tab = "overview";
+let tab = "dashboard";
 
+/* ---------- tiny helpers ---------- */
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -13,167 +14,312 @@ function h(tag, attrs, ...kids) {
     else if (k === "class") el.className = v;
     else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
-const toast = (msg) => { const t = h("div", { class: "toast" }, msg); document.body.append(t); setTimeout(() => t.remove(), 2600); };
+const ICONS = { // static, trusted markup only
+  home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', students: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  parents: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', circulars: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  staff: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-5.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', log: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V4M6 10l6-6 6 6M5 20h14"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', pin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/>',
+};
+const icon = (n) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.innerHTML = ICONS[n] || ""; return s; };
+const toast = (msg) => { const t = h("div", { class: "toast" }, msg); document.body.append(t); setTimeout(() => t.remove(), 2800); };
+const initials = (n) => n.replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/i, "").split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+const fmtDate = (d) => (d ? new Date(d + (d.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
+const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : fmtDate(d); };
+const GRADES = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const skeleton = () => h("div", { class: "card" }, [1, 2, 3, 4].map(() => h("div", { class: "skel" })));
 
 async function api(method, path, body) {
   const res = await fetch(API + path, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
-  if (res.status === 401 && path !== "/login") { signOut(); throw new Error("Please sign in again."); }
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { /* not json */ }
+  if (res.status === 401 && path !== "/login") { signOut(); throw new Error("Please sign in again."); }
   if (!res.ok) throw new Error((data && data.message) || "Something went wrong.");
   return data;
 }
 function signOut() { token = ""; me = null; sessionStorage.removeItem("admintoken"); render(); }
 
-/* ---------- login ---------- */
-function loginView() {
-  const err = h("div", { class: "err" });
-  const email = h("input", { type: "email", autocomplete: "username", required: true });
-  const pass = h("input", { type: "password", autocomplete: "current-password", required: true });
-  const form = h("form", { class: "card", onsubmit: async (e) => {
-    e.preventDefault(); err.textContent = "";
-    try {
-      const r = await api("POST", "/login", { email: email.value, password: pass.value });
-      token = r.token; me = r.admin; sessionStorage.setItem("admintoken", token); render();
-    } catch (x) { err.textContent = x.message; }
-  } }, h("h1", {}, "Assisi Connect"), h("div", { class: "mute" }, "School admin sign in"),
-    h("div", {}, h("label", {}, "Email"), email), h("div", {}, h("label", {}, "Password"), pass), h("button", { class: "btn" }, "Sign in"), err);
-  return h("div", { class: "login" }, form);
-}
-
-/* ---------- shared bits ---------- */
-function modal(title, fields, onSave, initial = {}) {
-  const err = h("div", { class: "err" });
-  const inputs = {};
-  const form = h("form", { class: "form" });
-  for (const f of fields) {
-    let input;
-    if (f.type === "select") input = h("select", {}, f.options.map((o) => h("option", { value: o }, o)));
-    else if (f.type === "textarea") input = h("textarea", { rows: 6 });
-    else if (f.type === "check") input = h("input", { type: "checkbox", style: "width:auto" });
-    else input = h("input", { type: f.type || "text", inputmode: f.inputmode, maxlength: f.max });
-    if (f.type === "check") input.checked = !!initial[f.key]; else if (initial[f.key] != null) input.value = initial[f.key];
-    if (f.disabled) input.disabled = true;
-    inputs[f.key] = input;
-    form.append(h("div", { class: f.full ? "full" : "" }, h("label", {}, f.label), input));
-  }
+function dialog(title, content, { wide = false } = {}) {
+  const overlay = h("div", { class: "modal" + (wide ? " wide" : ""), onmousedown: (e) => { if (e.target === overlay) close(); } }, h("div", { class: "card" }, h("h2", {}, title), content));
   const close = () => overlay.remove();
-  const save = h("button", { class: "btn" }, "Save");
-  form.append(h("div", { class: "full row" }, save, h("button", { type: "button", class: "btn ghost", onclick: close }, "Cancel")), h("div", { class: "full" }, err));
+  document.body.append(overlay);
+  return close;
+}
+const ask = (title, message, okLabel = "Delete") => new Promise((resolve) => {
+  const close = dialog(title, h("div", {}, h("p", { class: "mute" }, message), h("div", { class: "tools", style: "margin-top:16px;justify-content:flex-end" },
+    h("button", { class: "btn ghost", onclick: () => { close(); resolve(false); } }, "Cancel"), h("button", { class: "btn", onclick: () => { close(); resolve(true); } }, okLabel))));
+});
+const guarded = async (fn) => { try { await fn(); } catch (x) { toast(x.message); } };
+
+/** A simple form dialog. fields: {key,label,type,options,full,hint,max,disabled}; onSave gets {key:value}. */
+function formDialog(title, fields, onSave, initial = {}, saveLabel = "Save") {
+  const err = h("div", { class: "err" }), inputs = {}, form = h("form", { class: "form" });
+  for (const f of fields) {
+    const input = f.type === "select" ? h("select", {}, f.options.map((o) => h("option", { value: o }, o)))
+      : f.type === "textarea" ? h("textarea", {}) : f.type === "check" ? h("input", { type: "checkbox" })
+      : h("input", { type: f.type || "text", inputmode: f.inputmode, maxlength: f.max, autocomplete: "off" });
+    if (f.type === "check") input.checked = !!initial[f.key]; else if (initial[f.key] != null) input.value = initial[f.key];
+    input.disabled = !!f.disabled; inputs[f.key] = input;
+    form.append(h("div", { class: f.full ? "full" : "" }, f.type === "check" ? h("label", { class: "check" }, input, f.label) : [h("label", {}, f.label), input], f.hint && h("div", { class: "hint" }, f.hint)));
+  }
+  const save = h("button", { class: "btn" }, saveLabel);
+  form.append(h("div", { class: "full tools" }, save, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), h("div", { class: "full" }, err));
   form.addEventListener("submit", async (e) => {
     e.preventDefault(); err.textContent = ""; save.disabled = true;
-    const out = {};
-    for (const f of fields) out[f.key] = f.type === "check" ? inputs[f.key].checked : inputs[f.key].value;
+    const out = {}; for (const f of fields) out[f.key] = f.type === "check" ? inputs[f.key].checked : inputs[f.key].value;
     try { await onSave(out); close(); } catch (x) { err.textContent = x.message; save.disabled = false; }
   });
-  const overlay = h("div", { class: "modal" }, h("div", { class: "card" }, h("h2", {}, title), h("div", { style: "height:12px" }), form));
-  document.body.append(overlay);
+  const close = dialog(title, form);
 }
-const confirmDo = async (msg, fn) => { if (confirm(msg)) { try { await fn(); } catch (x) { toast(x.message); } } };
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
-const GRADES = Array.from({ length: 12 }, (_, i) => String(i + 1));
+function secretDialog(title, email, password) {
+  const close = dialog(title, h("div", { class: "grid" }, h("p", { class: "mute" }, "Give this to the person now. It is shown only once, and they must choose their own password the first time they sign in."),
+    h("div", {}, h("label", {}, "Email"), h("div", { class: "secret", style: "font-size:16px" }, email)), h("div", {}, h("label", {}, "Temporary password"), h("div", { class: "secret" }, password)),
+    h("div", { class: "tools" }, h("button", { class: "btn", onclick: () => { navigator.clipboard?.writeText(`Email: ${email}\nTemporary password: ${password}`); toast("Copied"); } }, "Copy both"), h("button", { class: "btn ghost", onclick: () => close() }, "Done"))));
+}
+const pageHead = (title, sub, ...tools) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), sub && h("p", {}, sub)), h("div", { class: "tools" }, tools));
+const searchBox = (ph, onInput) => { let t; const i = h("input", { placeholder: ph, oninput: (e) => { clearTimeout(t); t = setTimeout(() => onInput(e.target.value), 250); } }); return h("div", { class: "search" }, icon("search"), i); };
+const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, empty);
+
+/* ---------- sign in and first password ---------- */
+function brand() { return h("div", { class: "brand" }, h("div", { class: "mark" }, "A"), h("div", {}, h("b", {}, "Assisi Connect"), h("span", {}, "School office"))); }
+function loginView() {
+  const err = h("div", { class: "err" }), email = h("input", { type: "email", autocomplete: "username", required: true }), pass = h("input", { type: "password", autocomplete: "current-password", required: true });
+  const btn = h("button", { class: "btn" }, "Sign in");
+  return h("div", { class: "login" }, h("form", { class: "card", onsubmit: async (e) => {
+    e.preventDefault(); err.textContent = ""; btn.disabled = true;
+    try { const r = await api("POST", "/login", { email: email.value, password: pass.value }); token = r.token; me = r.admin; sessionStorage.setItem("admintoken", token); render(); }
+    catch (x) { err.textContent = x.message; btn.disabled = false; }
+  } }, brand(), h("div", {}, h("label", {}, "Email"), email), h("div", {}, h("label", {}, "Password"), pass), btn, err));
+}
+function passwordView(forced) {
+  const err = h("div", { class: "err" }), cur = h("input", { type: "password", autocomplete: "current-password" }), nw = h("input", { type: "password", autocomplete: "new-password" }), nw2 = h("input", { type: "password", autocomplete: "new-password" });
+  return h("div", { class: "login" }, h("form", { class: "card", onsubmit: async (e) => {
+    e.preventDefault(); err.textContent = "";
+    if (nw.value !== nw2.value) { err.textContent = "The two new passwords don’t match."; return; }
+    try { await api("POST", "/password", { current: cur.value, next: nw.value }); me.mustChange = false; toast("Password changed"); render(); } catch (x) { err.textContent = x.message; }
+  } }, brand(), h("h2", {}, forced ? "Choose your password" : "Change password"), forced && h("p", { class: "mute", style: "margin:0" }, "Replace the temporary password with one only you know."),
+    h("div", {}, h("label", {}, forced ? "Temporary password" : "Current password"), cur), h("div", {}, h("label", {}, "New password"), nw, h("div", { class: "hint" }, "At least 10 characters")), h("div", {}, h("label", {}, "New password again"), nw2),
+    h("div", { class: "tools" }, h("button", { class: "btn" }, "Save password"), !forced && h("button", { type: "button", class: "btn ghost", onclick: () => { tab = "dashboard"; render(); } }, "Cancel")), err));
+}
 
 /* ---------- pages ---------- */
 const pages = {
-  async overview() {
-    const s = await api("GET", "/stats");
-    return h("div", {}, h("div", { class: "grid" }, ...[["Students", s.students], ["Parents", s.parents], ["Staff", s.staff], ["Circulars", s.circulars], ["Events", s.events]].map(([l, n]) => h("div", { class: "card stat" }, h("b", {}, n), h("span", {}, l)))),
-      h("div", { class: "card" }, h("h3", {}, "How it works"), h("p", { class: "mute" }, "A parent signs in with an admission number and the mobile number saved under that child here. Add students on the Students page; the parent’s mobile number is saved with them. Circulars you publish appear in the parent app straight away.")));
+  async dashboard() {
+    const d = await api("GET", "/dashboard");
+    const max = Math.max(1, ...d.perClass.map((c) => c.n));
+    const stat = (label, n, ic, tone) => h("div", { class: "card stat" }, h("div", { class: "ic pill " + tone }, icon(ic)), h("div", {}, h("b", {}, n), h("span", {}, label)));
+    return h("div", {}, pageHead("Good day, " + (me.name || "Office"), "Everything you change here shows up in the parent app."),
+      h("div", { class: "grid stats" }, stat("Students", d.students, "students", "brand"), stat("Parents", d.parents, "parents", "sage"), stat("Staff", d.staff, "staff", "sky"), stat("Circulars", d.circulars, "circulars", "gold"), stat("Staff logins", d.accounts, "key", "brand")),
+      h("div", { class: "grid two" },
+        h("div", { class: "card" }, h("h3", {}, "Students per class"), h("div", { class: "bars" }, GRADES.map((g) => { const c = d.perClass.find((x) => x.grade === g); const n = c ? c.n : 0; return h("div", { class: "bar" }, h("span", {}, n), h("i", { style: `height:${Math.max(3, (n / max) * 100)}%` }), g); })), h("div", { class: "hint" }, "Class")),
+        h("div", { class: "grid" },
+          h("div", { class: "card" }, h("h3", {}, "Quick actions"), h("div", { class: "tools" },
+            h("button", { class: "btn", onclick: () => { tab = "circulars"; render().then(() => composer()); } }, icon("plus"), "New circular"), h("button", { class: "btn ghost", onclick: () => { tab = "students"; render(); } }, "Add students"), h("button", { class: "btn ghost", onclick: () => { tab = "calendar"; render(); } }, "Add event"))),
+          h("div", { class: "card" }, h("h3", {}, "Coming up"), d.upcoming.length ? h("div", { class: "feed" }, d.upcoming.map((e) => h("div", {}, h("span", { class: "dot" }), h("div", {}, e.title, h("small", {}, fmtDate(e.date) + " · " + e.type))))) : h("div", { class: "mute" }, "No upcoming events. Add one in Calendar.")))),
+      h("div", { class: "card", style: "margin-top:14px" }, h("h3", {}, "Recent activity"), d.recent.length ? h("div", { class: "feed" }, d.recent.map((a) => h("div", {}, h("span", { class: "dot" }), h("div", {}, a.action.replace(".", " · "), h("small", {}, a.admin + " · " + ago(a.at)))))) : h("div", { class: "mute" }, "Nothing yet.")));
   },
 
   async students() {
     let q = "", grade = "", page = 1;
-    const box = h("div", { class: "card wrap" });
-    const search = h("input", { placeholder: "Search by name or admission number", oninput: (e) => { q = e.target.value; page = 1; load(); } });
-    const gsel = h("select", { onchange: (e) => { grade = e.target.value; page = 1; load(); } }, h("option", { value: "" }, "All classes"), GRADES.map((g) => h("option", { value: g }, "Class " + g)));
+    const box = h("div", { class: "card" }, skeleton());
     const fields = (edit) => [
-      { key: "admissionNo", label: "Admission number (7089 or 7089P)", disabled: edit, max: 5 }, { key: "name", label: "Student name" },
+      { key: "admissionNo", label: "Admission number", hint: "4 digits, optionally a letter: 7089 or 7089P", disabled: edit, max: 5 }, { key: "name", label: "Student name" },
       { key: "grade", label: "Class", type: "select", options: GRADES }, { key: "section", label: "Section", type: "select", options: ["A", "B", "C", "D", "E", "F"] },
-      { key: "rollNo", label: "Roll number", type: "number" }, { key: "house", label: "House", type: "select", options: ["Blue", "Red", "Green", "Yellow"] },
-      { key: "dob", label: "Date of birth", type: "date" },
-      ...(edit ? [] : [{ key: "parentName", label: "Parent name" }, { key: "relation", label: "Relation", type: "select", options: ["Father", "Mother", "Guardian"] }, { key: "parentPhone", label: "Parent mobile number (their sign-in)", inputmode: "numeric", max: 14, full: true }]),
+      { key: "rollNo", label: "Roll number", type: "number" }, { key: "house", label: "House", type: "select", options: ["Blue", "Red", "Green", "Yellow"] }, { key: "dob", label: "Date of birth", type: "date", full: true },
+      ...(edit ? [] : [{ key: "parentName", label: "Parent name" }, { key: "relation", label: "Relation", type: "select", options: ["Father", "Mother", "Guardian"] },
+        { key: "parentPhone", label: "Parent mobile number", hint: "This is what the parent signs in with (with the admission number)", inputmode: "numeric", max: 14, full: true }]),
     ];
+    const HOUSE = { Blue: "sky", Red: "red", Green: "sage", Yellow: "gold" };
     async function load() {
       const d = await api("GET", `/students?q=${encodeURIComponent(q)}&grade=${grade}&page=${page}`);
-      box.replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, ["Adm. no.", "Name", "Class", "House", "Parent", ""].map((x) => h("th", {}, x)))),
-        h("tbody", {}, d.rows.map((s) => h("tr", {}, h("td", {}, s.admissionNo), h("td", {}, s.name), h("td", {}, `${s.grade}-${s.section}`), h("td", {}, s.house),
-          h("td", {}, s.parent ? h("span", {}, s.parent.name, h("div", { class: "mute" }, s.parent.phone)) : h("span", { class: "tag" }, "No parent")),
-          h("td", {}, h("div", { class: "row" },
-            h("button", { class: "btn ghost sm", onclick: () => modal("Edit " + s.name, fields(true), async (v) => { await api("PATCH", "/students/" + s.id, { name: v.name, grade: v.grade, section: v.section, rollNo: v.rollNo, house: v.house, dob: v.dob }); toast("Saved"); load(); }, s) }, "Edit"),
-            h("button", { class: "btn danger sm", onclick: () => confirmDo(`Delete ${s.name}? Their data is removed and the parent loses access to this child.`, async () => { await api("DELETE", "/students/" + s.id); toast("Deleted"); load(); }) }, "Delete")))))) ),
-        h("div", { class: "row mute", style: "margin-top:10px" }, `${d.total} students`, h("span", { class: "sp" }),
-          h("button", { class: "btn ghost sm", disabled: page <= 1, onclick: () => { page--; load(); } }, "Previous"), `Page ${page}`, h("button", { class: "btn ghost sm", disabled: page * 50 >= d.total, onclick: () => { page++; load(); } }, "Next")));
+      box.replaceChildren(tableOf(["Student", "Class", "House", "Parent", ""], d.rows.map((s) => h("tr", {},
+        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(s.name)), h("div", {}, s.name, h("small", {}, "Adm. " + s.admissionNo)))),
+        h("td", {}, `${s.grade}-${s.section}`), h("td", {}, h("span", { class: "pill " + (HOUSE[s.house] || "") }, s.house)),
+        h("td", {}, s.parent ? h("div", {}, s.parent.name, h("div", { class: "mute" }, s.parent.phone)) : h("span", { class: "pill red" }, "No parent")),
+        h("td", {}, h("div", { class: "acts" },
+          h("button", { class: "btn ghost sm", onclick: () => formDialog("Edit " + s.name, fields(true), async (v) => { await api("PATCH", "/students/" + s.id, { name: v.name, grade: v.grade, section: v.section, rollNo: v.rollNo, house: v.house, dob: v.dob }); toast("Saved"); load(); }, s) }, "Edit"),
+          h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Delete " + s.name + "?", "Their data is removed and the parent loses access to this child. This can’t be undone.")) { await api("DELETE", "/students/" + s.id); toast("Deleted"); load(); } }) }, "Delete"))))), "No students match."),
+        h("div", { class: "tools mute", style: "margin-top:12px;justify-content:space-between" }, `${d.total} students`, h("div", { class: "tools" },
+          h("button", { class: "btn ghost sm", disabled: page <= 1, onclick: () => { page--; load(); } }, "Previous"), `Page ${page} of ${Math.max(1, Math.ceil(d.total / 50))}`, h("button", { class: "btn ghost sm", disabled: page * 50 >= d.total, onclick: () => { page++; load(); } }, "Next"))));
     }
-    await load();
-    return h("div", {}, h("div", { class: "top" }, h("div", { class: "row" }, search, gsel), h("button", { class: "btn", onclick: () => modal("Add a student", fields(false), async (v) => { await api("POST", "/students", v); toast("Student added"); load(); }) }, "Add student")), box);
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    const gsel = h("select", { style: "width:auto", onchange: (e) => { grade = e.target.value; page = 1; load(); } }, h("option", { value: "" }, "All classes"), GRADES.map((g) => h("option", { value: g }, "Class " + g)));
+    return h("div", {}, pageHead("Students", "The school record. Each student is linked to the parent’s mobile number.", searchBox("Search name or admission no.", (v) => { q = v; page = 1; load(); }), gsel,
+      h("button", { class: "btn ghost", onclick: importDialog }, icon("up"), "Import CSV"), h("button", { class: "btn", onclick: () => formDialog("Add a student", fields(false), async (v) => { await api("POST", "/students", v); toast("Student added"); load(); }) }, icon("plus"), "Add student")), box);
   },
 
   async parents() {
     let q = "";
-    const box = h("div", { class: "card wrap" });
+    const box = h("div", { class: "card" }, skeleton());
     async function load() {
-      const rows = await api("GET", "/parents?q=" + encodeURIComponent(q));
-      box.replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, ["Parent", "Mobile (sign-in)", "Children", ""].map((x) => h("th", {}, x)))),
-        h("tbody", {}, rows.map((p) => h("tr", {}, h("td", {}, p.name, h("div", { class: "mute" }, p.relation)), h("td", {}, p.phone),
-          h("td", {}, p.children.map((c) => h("div", {}, `${c.name} (${c.admissionNo}, ${c.grade}-${c.section})`))),
-          h("td", {}, h("button", { class: "btn ghost sm", onclick: () => modal("Edit parent", [{ key: "name", label: "Name" }, { key: "relation", label: "Relation", type: "select", options: ["Father", "Mother", "Guardian"] }, { key: "phone", label: "Mobile number (changing it changes who can sign in)", full: true, max: 14 }],
-            async (v) => { await api("PATCH", "/parents/" + p.id, v); toast("Saved"); load(); }, p) }, "Edit")))))));
+      const list = await api("GET", "/parents?q=" + encodeURIComponent(q));
+      box.replaceChildren(tableOf(["Parent", "Mobile (sign-in)", "Children", ""], list.map((p) => h("tr", {},
+        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(p.name)), h("div", {}, p.name, h("small", {}, p.relation)))), h("td", {}, p.phone),
+        h("td", {}, p.children.map((c) => h("div", {}, `${c.name} `, h("span", { class: "mute" }, `${c.admissionNo} · ${c.grade}-${c.section}`)))),
+        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => formDialog("Edit parent", [{ key: "name", label: "Name" }, { key: "relation", label: "Relation", type: "select", options: ["Father", "Mother", "Guardian"] },
+          { key: "phone", label: "Mobile number", hint: "Changing it changes who can sign in for these children", full: true, max: 14 }], async (v) => { await api("PATCH", "/parents/" + p.id, v); toast("Saved"); load(); }, p) }, "Edit"))))), "No parents match."));
     }
-    await load();
-    return h("div", {}, h("div", { class: "top" }, h("input", { placeholder: "Search by name or mobile number", style: "max-width:340px", oninput: (e) => { q = e.target.value; load(); } })), box);
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    return h("div", {}, pageHead("Parents", "A parent signs in with an admission number plus the mobile number saved here.", searchBox("Search name or mobile", (v) => { q = v; load(); })), box);
   },
 
   async circulars() {
-    const box = h("div", { class: "card wrap" });
+    const box = h("div", { class: "card" }, skeleton());
     async function load() {
-      const rows = await api("GET", "/circulars");
-      box.replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, ["Date", "Title", "Category", ""].map((x) => h("th", {}, x)))),
-        h("tbody", {}, rows.map((c) => h("tr", {}, h("td", {}, fmtDate(c.date)), h("td", {}, c.title, h("div", { class: "mute" }, c.summary)),
-          h("td", {}, h("span", { class: "tag" }, c.category), " ", c.important && h("span", { class: "tag red" }, "Important"), " ", c.pinned && h("span", { class: "tag gold" }, "Pinned")),
-          h("td", {}, h("div", { class: "row" },
-            h("button", { class: "btn ghost sm", onclick: async () => { await api("PATCH", "/circulars/" + c.id, { pinned: !c.pinned }); load(); } }, c.pinned ? "Unpin" : "Pin"),
-            h("button", { class: "btn danger sm", onclick: () => confirmDo(`Delete “${c.title}”?`, async () => { await api("DELETE", "/circulars/" + c.id); toast("Deleted"); load(); }) }, "Delete"))))))));
+      const list = await api("GET", "/circulars");
+      box.replaceChildren(tableOf(["Circular", "Sent to", "Date", ""], list.map((c) => h("tr", {},
+        h("td", {}, h("div", {}, c.title), h("div", { class: "mute" }, c.summary), h("div", { class: "tools", style: "margin-top:6px" }, h("span", { class: "pill" }, c.category), c.important && h("span", { class: "pill red" }, "Important"), c.pinned && h("span", { class: "pill gold" }, "Pinned"))),
+        h("td", {}, c.grades && c.grades.length ? h("span", { class: "pill sky" }, "Class " + c.grades.slice().sort((a, b) => a - b).join(", ")) : h("span", { class: "pill sage" }, "Whole school")), h("td", {}, fmtDate(c.date)),
+        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => composer(c, load) }, "Edit"),
+          h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { await api("PATCH", "/circulars/" + c.id, { pinned: !c.pinned }); load(); }) }, c.pinned ? "Unpin" : "Pin"),
+          h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Delete this circular?", "“" + c.title + "” is removed from every parent’s app.")) { await api("DELETE", "/circulars/" + c.id); toast("Deleted"); load(); } }) }, "Delete"))))), "No circulars yet. Publish your first one."));
     }
-    await load();
-    return h("div", {}, h("div", { class: "top" }, h("span", { class: "mute" }, "Parents see new circulars in the app right away."), h("button", { class: "btn", onclick: () => modal("New circular", [
-      { key: "title", label: "Title", full: true, max: 120 }, { key: "summary", label: "Short summary (shown in the list)", full: true, max: 240 },
-      { key: "body", label: "Full text (leave a blank line between paragraphs)", type: "textarea", full: true },
-      { key: "category", label: "Category", type: "select", options: ["General", "Academics", "Event", "Transport", "Fees", "Holiday"] },
-      { key: "important", label: "Mark as important", type: "check" }, { key: "pinned", label: "Pin to the top", type: "check" }],
-      async (v) => { await api("POST", "/circulars", v); toast("Published"); load(); }) }, "New circular")), box);
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    window.__reloadCirculars = load;
+    return h("div", {}, pageHead("Circulars", "Publish notices to parents. They appear in the app right away, and a notification is created.", h("button", { class: "btn", onclick: () => composer(null, load) }, icon("plus"), "New circular")), box);
   },
 
   async calendar() {
-    const box = h("div", { class: "card wrap" });
+    const box = h("div", { class: "card" }, skeleton());
+    const TONE = { holiday: "sage", exam: "red", event: "brand", ptm: "sky" };
     async function load() {
-      const rows = await api("GET", "/events");
-      box.replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, ["Date", "Event", "Type", ""].map((x) => h("th", {}, x)))),
-        h("tbody", {}, rows.map((e) => h("tr", {}, h("td", {}, fmtDate(e.date) + (e.endDate ? " to " + fmtDate(e.endDate) : "")), h("td", {}, e.title, e.note && h("div", { class: "mute" }, e.note)), h("td", {}, h("span", { class: "tag" }, e.type)),
-          h("td", {}, h("button", { class: "btn danger sm", onclick: () => confirmDo(`Delete “${e.title}”?`, async () => { await api("DELETE", "/events/" + e.id); toast("Deleted"); load(); }) }, "Delete")))))));
+      const list = await api("GET", "/events");
+      box.replaceChildren(tableOf(["Date", "Event", "Type", ""], list.map((e) => h("tr", {}, h("td", {}, fmtDate(e.date) + (e.endDate ? " to " + fmtDate(e.endDate) : "")), h("td", {}, e.title, e.note && h("div", { class: "mute" }, e.note)),
+        h("td", {}, h("span", { class: "pill " + TONE[e.type] }, e.type)),
+        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Delete this event?", "“" + e.title + "” is removed from the parents’ calendar.")) { await api("DELETE", "/events/" + e.id); toast("Deleted"); load(); } }) }, "Delete"))))), "No events yet."));
     }
-    await load();
-    return h("div", {}, h("div", { class: "top" }, h("span", {}), h("button", { class: "btn", onclick: () => modal("New event", [
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    return h("div", {}, pageHead("Calendar", "Holidays, exams, events and parent-teacher meetings.", h("button", { class: "btn", onclick: () => formDialog("New event", [
       { key: "title", label: "Title", full: true, max: 100 }, { key: "date", label: "Date", type: "date" }, { key: "endDate", label: "Last day (optional)", type: "date" },
       { key: "type", label: "Type", type: "select", options: ["event", "holiday", "exam", "ptm"] }, { key: "note", label: "Note (optional)", max: 200 }],
-      async (v) => { if (!v.endDate) delete v.endDate; if (!v.note) delete v.note; await api("POST", "/events", v); toast("Added"); load(); }) }, "Add event")), box);
+      async (v) => { if (!v.endDate) delete v.endDate; if (!v.note) delete v.note; await api("POST", "/events", v); toast("Added"); load(); }) }, icon("plus"), "Add event")), box);
+  },
+
+  async staff() {
+    let q = "", all = [];
+    const box = h("div", { class: "card" }, skeleton());
+    function paint() {
+      const n = q.toLowerCase();
+      const list = all.filter((s) => !n || `${s.name} ${s.subject} ${s.department} ${s.titles.join(" ")}`.toLowerCase().includes(n));
+      box.replaceChildren(tableOf(["Staff member", "Department", "Titles", "Login", ""], list.map((s) => h("tr", {},
+        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(s.name)), h("div", {}, s.name, h("small", {}, s.degree)))), h("td", {}, s.department, s.department !== s.subject && h("small", { class: "mute", style: "display:block" }, s.subject)),
+        h("td", {}, h("div", { class: "tools" }, s.titles.map((t) => h("span", { class: "pill gold" }, t)), s.classTeacherOf && h("span", { class: "pill brand" }, "Class teacher " + s.classTeacherOf))),
+        h("td", {}, s.account ? h("span", { class: "pill " + (s.account.disabled ? "red" : "sage") }, s.account.disabled ? "Turned off" : "Has login") : h("span", { class: "pill" }, "No login")),
+        h("td", {}, h("div", { class: "acts" }, !s.account && h("button", { class: "btn ghost sm", onclick: () => formDialog("Create login for " + s.name, [{ key: "email", label: "Email", full: true, type: "email" }, { key: "role", label: "Access", type: "select", options: ["teacher", "admin"], hint: "Teachers use the teacher portal (coming soon). Admins use this portal." }],
+          async (v) => { const r = await api("POST", "/accounts", { name: s.name, email: v.email, role: v.role, staffId: s.id }); secretDialog("Login created", r.email, r.tempPassword); load(); }) }, "Create login"))))), "No staff match."));
+    }
+    async function load() { all = await api("GET", "/staff"); paint(); }
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    return h("div", {}, pageHead("Staff", "Everyone who teaches or leads at Assisi. Give them a login when the teacher portal opens.", searchBox("Search name, subject or title", (v) => { q = v; paint(); })), box);
+  },
+
+  async logins() {
+    const box = h("div", { class: "card" }, skeleton());
+    async function load() {
+      const list = await api("GET", "/accounts");
+      box.replaceChildren(tableOf(["Account", "Access", "Last sign-in", "Status", ""], list.map((a) => h("tr", {},
+        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(a.name)), h("div", {}, a.name, h("small", {}, a.email)))), h("td", {}, h("span", { class: "pill " + (a.role === "admin" ? "brand" : "sky") }, a.role)),
+        h("td", { class: "mute" }, a.lastLogin ? ago(a.lastLogin) : "Never"), h("td", {}, h("span", { class: "pill " + (a.disabled ? "red" : "sage") }, a.disabled ? "Turned off" : a.mustChange ? "Waiting for first sign-in" : "Active")),
+        h("td", {}, a.email === me.email ? h("span", { class: "mute" }, "You") : h("div", { class: "acts" },
+          h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { if (await ask("Reset password?", "A new temporary password is created for " + a.email + ". The old one stops working.", "Reset")) { const r = await api("POST", "/accounts/" + encodeURIComponent(a.email) + "/reset"); secretDialog("Password reset", r.email, r.tempPassword); load(); } }) }, "Reset password"),
+          h("button", { class: "btn danger sm", onclick: () => guarded(async () => { await api("PATCH", "/accounts/" + encodeURIComponent(a.email), { disabled: !a.disabled }); load(); }) }, a.disabled ? "Turn on" : "Turn off"))))), "No accounts."));
+    }
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    return h("div", {}, pageHead("Logins", "Who can sign in to the portals. Passwords are never visible; use Reset to issue a new one.", h("button", { class: "btn", onclick: () => formDialog("Add an account", [{ key: "name", label: "Name", full: true }, { key: "email", label: "Email", type: "email", full: true }, { key: "role", label: "Access", type: "select", options: ["admin", "teacher"] }],
+      async (v) => { const r = await api("POST", "/accounts", v); secretDialog("Account created", r.email, r.tempPassword); load(); }) }, icon("plus"), "Add account")), box);
   },
 
   async activity() {
-    const rows = await api("GET", "/audit");
-    return h("div", { class: "card wrap" }, h("table", {}, h("thead", {}, h("tr", {}, ["When", "Who", "What", "Detail"].map((x) => h("th", {}, x)))),
-      h("tbody", {}, rows.map((r) => h("tr", {}, h("td", {}, new Date(r.at).toLocaleString("en-IN")), h("td", {}, r.admin), h("td", {}, r.action), h("td", { class: "mute" }, r.target + (r.detail ? " " + JSON.stringify(r.detail) : "")))))));
+    const list = await api("GET", "/audit");
+    return h("div", {}, pageHead("Activity log", "The last 100 changes, and who made them."), h("div", { class: "card" }, tableOf(["When", "Who", "What", "Detail"], list.map((r) => h("tr", {},
+      h("td", {}, new Date(r.at).toLocaleString("en-IN")), h("td", {}, r.admin), h("td", {}, h("span", { class: "pill" }, r.action)), h("td", { class: "mute" }, r.target + (r.detail ? " " + JSON.stringify(r.detail) : "")))), "No activity yet.")));
   },
 };
-const TITLES = { overview: "Overview", students: "Students", parents: "Parents", circulars: "Circulars", calendar: "Calendar", activity: "Activity log" };
+const NAV = [["dashboard", "Dashboard", "home"], ["students", "Students", "students"], ["parents", "Parents", "parents"], ["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"], ["staff", "Staff", "staff"], ["logins", "Logins", "key"], ["activity", "Activity log", "log"]];
 
+/* ---------- circular composer with live phone preview ---------- */
+function composer(existing, after) {
+  const c = existing || {};
+  const title = h("input", { maxlength: 120, value: c.title || "", placeholder: "e.g. PA-1 timetable released" });
+  const summary = h("input", { maxlength: 240, value: c.summary || "", placeholder: "One line shown in the list" });
+  const body = h("textarea", { placeholder: "Write the full circular. Leave a blank line between paragraphs." }); body.value = (c.body || []).join("\n\n");
+  const category = h("select", {}, ["General", "Academics", "Event", "Transport", "Fees", "Holiday"].map((o) => h("option", { value: o }, o))); category.value = c.category || "General";
+  const imp = h("input", { type: "checkbox" }); imp.checked = !!c.important; const pin = h("input", { type: "checkbox" }); pin.checked = !!c.pinned;
+  let grades = new Set(c.grades || []);
+  const chips = h("div", { class: "chips" });
+  const prev = h("div", { class: "pc" }), err = h("div", { class: "err" });
+  const paintChips = () => chips.replaceChildren(h("button", { type: "button", class: "chip" + (grades.size === 0 ? " on" : ""), onclick: () => { grades = new Set(); paintChips(); paint(); } }, "Whole school"),
+    ...GRADES.map((g) => h("button", { type: "button", class: "chip" + (grades.has(g) ? " on" : ""), onclick: () => { grades.has(g) ? grades.delete(g) : grades.add(g); paintChips(); paint(); } }, "Class " + g)));
+  const paint = () => prev.replaceChildren(h("div", { class: "tools" }, h("span", { class: "pill" }, category.value), imp.checked && h("span", { class: "pill red" }, "Important"), pin.checked && h("span", { class: "pill gold" }, "Pinned")),
+    h("h4", {}, title.value || "Your title appears here"), h("p", {}, summary.value || "The short summary appears here."),
+    h("div", { class: "body" }, body.value.split(/\n\s*\n/).filter((x) => x.trim()).slice(0, 4).map((x) => h("p", {}, x.trim()))),
+    h("div", { class: "hint" }, grades.size ? "Sent to parents with a child in Class " + [...grades].sort((a, b) => a - b).join(", ") : "Sent to every parent"));
+  for (const el of [title, summary, body, category, imp, pin]) el.addEventListener("input", paint), el.addEventListener("change", paint);
+  paintChips(); paint();
+  const publish = h("button", { class: "btn" }, existing ? "Save changes" : "Publish now");
+  const form = h("form", { class: "composer", onsubmit: async (e) => {
+    e.preventDefault(); err.textContent = ""; publish.disabled = true;
+    const payload = { title: title.value, summary: summary.value, body: body.value, category: category.value, important: imp.checked, pinned: pin.checked, grades: [...grades] };
+    try { existing ? await api("PUT", "/circulars/" + existing.id, payload) : await api("POST", "/circulars", payload); toast(existing ? "Saved" : "Published to parents"); close(); (after || window.__reloadCirculars || (() => {}))(); }
+    catch (x) { err.textContent = x.message; publish.disabled = false; }
+  } },
+    h("div", { class: "grid" }, h("div", {}, h("label", {}, "Title"), title), h("div", {}, h("label", {}, "Short summary"), summary), h("div", {}, h("label", {}, "Full text"), body),
+      h("div", { class: "form" }, h("div", {}, h("label", {}, "Category"), category), h("div", { class: "grid", style: "gap:8px;align-content:end" }, h("label", { class: "check" }, imp, "Mark as important"), h("label", { class: "check" }, pin, "Pin to the top"))),
+      h("div", {}, h("label", {}, "Who should receive it?"), chips), h("div", { class: "tools" }, publish, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err),
+    h("div", { class: "phone" }, h("div", { class: "lbl" }, "How parents will see it"), prev));
+  const close = dialog(existing ? "Edit circular" : "New circular", form, { wide: true });
+}
+
+/* ---------- CSV import ---------- */
+const CSV_COLS = ["admissionNo", "name", "grade", "section", "rollNo", "house", "dob", "parentName", "relation", "parentPhone"];
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); if (row.some((x) => x.trim())) rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  row.push(cell); if (row.some((x) => x.trim())) rows.push(row);
+  const head = (rows.shift() || []).map((x) => x.trim().toLowerCase().replace(/[^a-z]/g, ""));
+  const idx = CSV_COLS.map((c) => head.indexOf(c.toLowerCase()));
+  return { missing: CSV_COLS.filter((_, i) => idx[i] < 0), data: rows.map((r) => Object.fromEntries(CSV_COLS.map((c, i) => [c, (r[idx[i]] || "").trim()]))) };
+}
+function importDialog() {
+  const area = h("textarea", { placeholder: CSV_COLS.join(",") + "\n7101,Anu Mathew,9,B,14,Red,2011-03-02,Mathew Joseph,Father,9876512345", style: "min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:13px" });
+  const file = h("input", { type: "file", accept: ".csv,text/csv", onchange: async (e) => { const f = e.target.files[0]; if (f) area.value = await f.text(); } });
+  const out = h("div", {}), go = h("button", { class: "btn" }, "Import");
+  const tpl = () => { const a = h("a", { href: URL.createObjectURL(new Blob([CSV_COLS.join(",") + "\n"], { type: "text/csv" })), download: "students-template.csv" }); a.click(); };
+  const close = dialog("Import students from a spreadsheet", h("div", { class: "grid" },
+    h("p", { class: "mute", style: "margin:0" }, "Save your sheet as CSV (in Excel: Save As, CSV) with these columns, then choose the file or paste the rows. Up to 500 students at a time. Rows that fail are listed so you can fix them and try again."),
+    h("div", { class: "tools" }, file, h("button", { class: "btn ghost sm", onclick: tpl }, "Download template")), area, out,
+    h("div", { class: "tools" }, go, h("button", { class: "btn ghost", onclick: () => { close(); if (tab === "students") render(); } }, "Close"))));
+  go.addEventListener("click", async () => {
+    out.replaceChildren(); const p = parseCSV(area.value);
+    if (p.missing.length) { out.append(h("div", { class: "err" }, "Missing columns: " + p.missing.join(", "))); return; }
+    if (!p.data.length) { out.append(h("div", { class: "err" }, "No rows found.")); return; }
+    go.disabled = true;
+    try {
+      const r = await api("POST", "/students/import", { rows: p.data });
+      out.append(h("div", { class: "pill sage" }, `${r.created} added`), r.errors.length && h("div", { style: "margin-top:8px" }, h("div", { class: "pill red" }, `${r.errors.length} failed`), h("ul", { class: "mute" }, r.errors.slice(0, 30).map((e) => h("li", {}, `Row ${e.row}: ${e.message}`)))));
+    } catch (x) { out.append(h("div", { class: "err" }, x.message)); }
+    go.disabled = false;
+  });
+}
+
+/* ---------- shell ---------- */
 async function render() {
   if (!token) { $app.replaceChildren(loginView()); return; }
-  const main = h("main", {}, h("div", { class: "top" }, h("h1", {}, TITLES[tab])));
-  $app.replaceChildren(h("div", { class: "shell" },
-    h("nav", {}, h("h2", {}, "Assisi Connect"), Object.keys(TITLES).map((k) => h("button", { class: k === tab ? "on" : "", onclick: () => { tab = k; render(); } }, TITLES[k])), h("div", { class: "sp" }), h("button", { onclick: signOut }, "Sign out")), main));
-  try { main.append(await pages[tab]()); } catch (x) { if (token) main.append(h("div", { class: "err" }, x.message)); }
+  if (!me) { try { me = await api("GET", "/me"); } catch { return; } }
+  if (me.mustChange) { $app.replaceChildren(passwordView(true)); return; }
+  if (tab === "password") { $app.replaceChildren(passwordView(false)); return; }
+  const main = h("main", {}, skeleton());
+  $app.replaceChildren(h("div", { class: "shell" }, h("nav", {}, brand(),
+    NAV.map(([k, label, ic]) => h("button", { class: "link" + (k === tab ? " on" : ""), onclick: () => { tab = k; render(); } }, icon(ic), label)), h("div", { class: "sp" }),
+    h("div", { class: "who" }, h("b", {}, me.name), h("span", {}, me.email), h("div", { class: "tools" }, h("button", { class: "btn ghost sm", onclick: () => { tab = "password"; render(); } }, "Password"), h("button", { class: "btn ghost sm", onclick: signOut }, icon("out"), "Sign out")))), main));
+  try { main.replaceChildren(await pages[tab]()); } catch (x) { if (token) main.replaceChildren(h("div", { class: "card err" }, x.message)); }
 }
 render();

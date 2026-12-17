@@ -25,6 +25,7 @@ cp .env.example .env
 
 Open `server/.env` and fill in:
 - `MONGODB_URI` with the string from step 1.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the first admin account of the admin portal.
 - `JWT_SECRET` with a random value. Make one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 - `SEED_PARENT_PHONE` with **your own 10-digit mobile number** (this becomes the sample parent's number).
 
@@ -46,7 +47,7 @@ Open http://localhost:3000/health in a browser. You should see `{"ok":true}`.
 
 ## 4b. Admin portal
 
-In a second terminal in `server/` run `npm run create-admin`, then open http://localhost:3000/admin. Details are in `docs/ADMIN.md`.
+Put `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) in `server/.env` before starting the server. The first admin account is created automatically on start, with no console prompts. Then open http://localhost:3000/admin and sign in. Staff logins are created inside the portal. Details are in `docs/ADMIN.md`.
 
 ## 5. Run the tests (optional but recommended)
 
@@ -69,7 +70,7 @@ Sign in with admission number `7089` and your mobile number. The OTP code is **p
 1. Push the repo to GitHub (it already is). Never commit `.env`.
 2. render.com > New > **Web Service** > connect the GitHub repo.
 3. Settings: Root Directory `server`, Build Command `npm install`, Start Command `npm start`, Instance type **Free**.
-4. Environment variables: `MONGODB_URI`, `JWT_SECRET`, `OTP_MODE=console`, `SEED_PARENT_PHONE`, `CORS_ORIGIN=*`.
+4. Environment variables: `MONGODB_URI`, `JWT_SECRET`, `OTP_MODE=console`, `SEED_PARENT_PHONE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGIN=*`.
 5. After it deploys you get a URL like `https://assisi-connect-api.onrender.com`. Check `/health`. Set `EXPO_PUBLIC_API_URL` to that URL.
 
 Free-tier facts (from Render's docs): the service **sleeps after 15 minutes without requests** and takes about a minute to wake, there are 750 free hours a month, and Render says not to use free instances for production. So it is fine for testing with a few parents, but before the real launch move to an always-on plan (Render's cheapest paid instance, or a small VPS). With OTP in console mode the codes appear in the Render log, which is only for testing: real parents need real SMS first.

@@ -18,51 +18,92 @@ const parse = <T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> => 
   return r.data;
 };
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+type Row = Record<string, unknown>;
+const rows = <T = Row>(x: unknown) => x as T[];
 
 export const hashPassword = (password: string, salt = crypto.randomBytes(16).toString("hex")) => ({ salt, hash: crypto.scryptSync(password, salt, 64).toString("hex") });
 const sameHash = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+const tempPassword = () => Array.from({ length: 12 }, () => ALPHABET[crypto.randomInt(ALPHABET.length)]).join("");
 
 const Name = z.string().trim().min(2, "Enter the full name").max(60).regex(/^[\p{L}][\p{L} .'-]*$/u, "Names can only contain letters");
 const Phone = z.string().transform((s) => s.replace(/\D/g, "").slice(-10)).refine((s) => s.length === 10, "Enter the 10-digit mobile number");
 const Adm = z.string().trim().toUpperCase().regex(/^\d{4}[A-Z]?$/, "Admission number: 4 digits, optionally one letter (7089 or 7089P)");
 const Date_ = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date");
+const GRADES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] as const;
 const StudentBody = z.object({
-  admissionNo: Adm, name: Name, grade: z.enum(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]),
-  section: z.enum(["A", "B", "C", "D", "E", "F"]), rollNo: z.coerce.number().int().min(1).max(100),
+  admissionNo: Adm, name: Name, grade: z.enum(GRADES), section: z.enum(["A", "B", "C", "D", "E", "F"]), rollNo: z.coerce.number().int().min(1).max(100),
   house: z.enum(["Blue", "Red", "Green", "Yellow"]), dob: Date_,
   parentName: Name, relation: z.enum(["Father", "Mother", "Guardian"]), parentPhone: Phone,
 });
+type StudentIn = z.infer<typeof StudentBody>;
+
+async function createStudent(b: StudentIn) {
+  if (await Student.exists({ admissionNo: b.admissionNo })) throw new HttpError(409, `Admission number ${b.admissionNo} already exists.`);
+  const id = "st-" + b.admissionNo.toLowerCase();
+  const ct = (await Staff.findOne({ classTeacherOf: `${b.grade}-${b.section}` }).lean()) as { name?: string } | null;
+  const s = { id, admissionNo: b.admissionNo, name: b.name, grade: b.grade, section: b.section, rollNo: b.rollNo, house: b.house, dob: b.dob, classTeacher: ct?.name };
+  await Student.create(s);
+  if (!(await Parent.exists({ phone: b.parentPhone }))) await Parent.create({ id: "p-" + b.parentPhone, name: b.parentName, relation: b.relation, phone: b.parentPhone, studentIds: [id], linked: [id] });
+  else await Parent.updateOne({ phone: b.parentPhone }, { $addToSet: { studentIds: id, linked: id } });
+  // Placeholder marks, exams and fees so every app screen has something to show until the teacher and fee portals exist.
+  await StudentData.insertMany([
+    { studentId: id, kind: "performance", data: performanceFor(id) },
+    { studentId: id, kind: "exams", data: examsFor(id, b.grade, b.section) },
+    { studentId: id, kind: "fees", data: feesFor(b.grade) },
+  ]);
+  return s;
+}
 
 export function adminRouter() {
   const r = Router();
   const audit = (res: Response, action: string, target: string, detail?: unknown) =>
     AuditLog.create({ at: new Date(), admin: res.locals.admin.email, action, target, detail });
+  const publicAccount = (a: Row) => ({ email: a.email, name: a.name, role: a.role, mustChange: !!a.mustChange });
 
   r.post("/login", rateLimit({ windowMs: 15 * 60_000, limit: 10, keyGenerator: (req) => ipKeyGenerator(req.ip ?? "0.0.0.0"), message: { message: "Too many sign-in attempts. Try again in 15 minutes." } }),
     wrap(async (req, res) => {
       const { email, password } = parse(z.object({ email: z.string().email().toLowerCase(), password: z.string().min(1).max(200) }), req.body);
-      const a = await Admin.findOne({ email }).lean();
-      // same work and same message whether or not the account exists
-      const h = hashPassword(password, a?.salt ?? "0".repeat(32)).hash;
-      if (!a || !sameHash(h, a.hash)) throw new HttpError(401, "Wrong email or password.");
-      res.json({ token: jwt.sign({ sub: a.email, aud: "admin" }, config.jwtSecret, { expiresIn: "8h" }), admin: { email: a.email, name: a.name } });
+      const a = (await Admin.findOne({ email }).lean()) as Row | null;
+      const h = hashPassword(password, (a?.salt as string) ?? "0".repeat(32)).hash; // same work whether or not the account exists
+      if (!a || !sameHash(h, a.hash as string)) throw new HttpError(401, "Wrong email or password.");
+      if (a.disabled) throw new HttpError(403, "This account has been turned off. Ask the school office.");
+      if (a.role !== "admin") throw new HttpError(403, "This portal is for school administrators. Teacher sign-in is coming soon.");
+      await Admin.updateOne({ email }, { lastLogin: new Date() });
+      res.json({ token: jwt.sign({ sub: a.email, aud: "admin" }, config.jwtSecret, { expiresIn: "8h" }), admin: publicAccount(a) });
     }));
 
   r.use(async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { sub } = jwt.verify((req.headers.authorization ?? "").replace(/^Bearer /, ""), config.jwtSecret, { audience: "admin" }) as { sub: string };
-      const a = await Admin.findOne({ email: sub }, NO_ID).lean();
-      if (!a) throw new Error("gone");
+      const a = (await Admin.findOne({ email: sub }, NO_ID).lean()) as Row | null;
+      if (!a || a.disabled || a.role !== "admin") throw new Error("gone");
       res.locals.admin = a;
+      if (a.mustChange && !["/me", "/password"].includes(req.path)) throw new HttpError(403, "Choose a new password first.");
       next();
-    } catch { next(new HttpError(401, "Please sign in again.")); }
+    } catch (e) { next(e instanceof HttpError ? e : new HttpError(401, "Please sign in again.")); }
   });
 
-  r.get("/me", (_req, res) => { res.json({ email: res.locals.admin.email, name: res.locals.admin.name }); });
+  r.get("/me", (_req, res) => { res.json(publicAccount(res.locals.admin)); });
 
-  r.get("/stats", wrap(async (_req, res) => {
-    const [students, parents, staff, circulars, events] = await Promise.all([Student.countDocuments(), Parent.countDocuments(), Staff.countDocuments(), Circular.countDocuments(), Event.countDocuments()]);
-    res.json({ students, parents, staff, circulars, events });
+  r.post("/password", wrap(async (req, res) => {
+    const b = parse(z.object({ current: z.string().min(1), next: z.string().min(10, "Use at least 10 characters").max(200) }), req.body);
+    const a = res.locals.admin as Row;
+    if (!sameHash(hashPassword(b.current, a.salt as string).hash, a.hash as string)) throw new HttpError(400, "Your current password is not right.");
+    if (b.next === b.current) throw new HttpError(400, "Choose a different password.");
+    await Admin.updateOne({ email: a.email }, { ...hashPassword(b.next), mustChange: false });
+    await audit(res, "password.change", String(a.email));
+    res.json({ ok: true });
+  }));
+
+  r.get("/dashboard", wrap(async (_req, res) => {
+    const [students, parents, staff, circulars, events, perClass, recent, accounts] = await Promise.all([
+      Student.countDocuments(), Parent.countDocuments(), Staff.countDocuments(), Circular.countDocuments(), Event.countDocuments(),
+      Student.aggregate([{ $group: { _id: "$grade", n: { $sum: 1 } } }]),
+      AuditLog.find({}, NO_ID).sort({ at: -1 }).limit(6).lean(), Admin.countDocuments({ disabled: false }),
+    ]);
+    const upcoming = await Event.find({ date: { $gte: addDays(0) } }, NO_ID).sort({ date: 1 }).limit(4).lean();
+    res.json({ students, parents, staff, circulars, events, accounts, perClass: rows<{ _id: string; n: number }>(perClass).map((c) => ({ grade: c._id, n: c.n })), recent, upcoming });
   }));
 
   /* ---------- students ---------- */
@@ -73,46 +114,35 @@ export function adminRouter() {
     if (grade) filter.grade = grade;
     if (q) filter.$or = [{ name: { $regex: esc(q), $options: "i" } }, { admissionNo: { $regex: "^" + esc(q), $options: "i" } }];
     const page = Math.max(1, Number(req.query.page) || 1);
-    const [found, total] = await Promise.all([
-      Student.find(filter, NO_ID).sort({ grade: 1, section: 1, rollNo: 1 }).skip((page - 1) * 50).limit(50).lean(),
-      Student.countDocuments(filter),
-    ]);
-    const rows = found as unknown as { id: string }[];
-    const parents = (await Parent.find({ studentIds: { $in: rows.map((s) => s.id) } }, { _id: 0, name: 1, relation: 1, phone: 1, studentIds: 1 }).lean()) as unknown as { studentIds: string[] }[];
-    res.json({ total, page, rows: rows.map((s) => ({ ...s, parent: parents.find((p) => p.studentIds.includes(s.id)) ?? null })) });
+    const [found, total] = await Promise.all([Student.find(filter, NO_ID).sort({ grade: 1, section: 1, rollNo: 1 }).skip((page - 1) * 50).limit(50).lean(), Student.countDocuments(filter)]);
+    const list = rows<{ id: string }>(found);
+    const parents = rows<{ studentIds: string[] }>(await Parent.find({ studentIds: { $in: list.map((s) => s.id) } }, { _id: 0, name: 1, relation: 1, phone: 1, studentIds: 1 }).lean());
+    res.json({ total, page, rows: list.map((s) => ({ ...s, parent: parents.find((p) => p.studentIds.includes(s.id)) ?? null })) });
   }));
 
-  async function attachParent(b: { parentName: string; relation: string; parentPhone: string }, studentId: string) {
-    const id = "p-" + b.parentPhone;
-    const existing = await Parent.findOne({ phone: b.parentPhone }).lean();
-    if (!existing) await Parent.create({ id, name: b.parentName, relation: b.relation, phone: b.parentPhone, studentIds: [studentId], linked: [studentId] });
-    else await Parent.updateOne({ phone: b.parentPhone }, { $addToSet: { studentIds: studentId, linked: studentId } });
-  }
-  const classTeacherOf = async (grade: string, section: string) => (await Staff.findOne({ classTeacherOf: `${grade}-${section}` }).lean())?.name as string | undefined;
-
   r.post("/students", wrap(async (req, res) => {
-    const b = parse(StudentBody, req.body);
-    if (await Student.exists({ admissionNo: b.admissionNo })) throw new HttpError(409, `Admission number ${b.admissionNo} already exists.`);
-    const id = "st-" + b.admissionNo.toLowerCase();
-    const s = { id, admissionNo: b.admissionNo, name: b.name, grade: b.grade, section: b.section, rollNo: b.rollNo, house: b.house, dob: b.dob, classTeacher: await classTeacherOf(b.grade, b.section) };
-    await Student.create(s);
-    await attachParent(b, id);
-    // Placeholder marks, exams and fees so every app screen has something to show until the teacher and fee portals exist.
-    await StudentData.insertMany([
-      { studentId: id, kind: "performance", data: performanceFor(id) },
-      { studentId: id, kind: "exams", data: examsFor(id, b.grade, b.section) },
-      { studentId: id, kind: "fees", data: feesFor(b.grade) },
-    ]);
-    await audit(res, "student.create", id, { admissionNo: b.admissionNo, parentPhone: b.parentPhone });
+    const s = await createStudent(parse(StudentBody, req.body));
+    await audit(res, "student.create", s.id, { admissionNo: s.admissionNo });
     res.status(201).json(s);
+  }));
+
+  r.post("/students/import", wrap(async (req, res) => {
+    const input = parse(z.object({ rows: z.array(z.record(z.string(), z.unknown())).min(1, "No rows found").max(500, "Import up to 500 students at a time") }), req.body);
+    const errors: { row: number; message: string }[] = [];
+    let created = 0;
+    for (const [i, raw] of input.rows.entries()) {
+      try { await createStudent(parse(StudentBody, raw)); created++; } catch (e) { errors.push({ row: i + 1, message: e instanceof Error ? e.message : "Invalid row" }); }
+    }
+    await audit(res, "student.import", "bulk", { created, failed: errors.length });
+    res.json({ created, errors });
   }));
 
   r.patch("/students/:id", wrap(async (req, res) => {
     const b = parse(StudentBody.omit({ admissionNo: true, parentName: true, relation: true, parentPhone: true }).partial(), req.body);
-    const cur = await Student.findOne({ id: req.params.id }).lean();
+    const cur = (await Student.findOne({ id: req.params.id }).lean()) as Row | null;
     if (!cur) throw new HttpError(404, "Student not found.");
-    const grade = b.grade ?? cur.grade, section = b.section ?? cur.section;
-    await Student.updateOne({ id: req.params.id }, { ...b, classTeacher: await classTeacherOf(grade, section) });
+    const ct = (await Staff.findOne({ classTeacherOf: `${b.grade ?? cur.grade}-${b.section ?? cur.section}` }).lean()) as { name?: string } | null;
+    await Student.updateOne({ id: req.params.id }, { ...b, classTeacher: ct?.name });
     await audit(res, "student.update", String(req.params.id), b);
     res.json(await Student.findOne({ id: req.params.id }, NO_ID).lean());
   }));
@@ -127,18 +157,19 @@ export function adminRouter() {
     res.status(204).end();
   }));
 
-  /* ---------- parents (their mobile number is their sign-in) ---------- */
+  /* ---------- parents ---------- */
   r.get("/parents", wrap(async (req, res) => {
     const q = String(req.query.q ?? "").trim().slice(0, 40);
-    const filter = q ? { $or: [{ name: { $regex: esc(q), $options: "i" } }, { phone: { $regex: "^" + esc(q.replace(/\D/g, "") || "x") }}] } : {};
-    const rows = (await Parent.find(filter, { _id: 0, linked: 0 }).sort({ name: 1 }).limit(100).lean()) as unknown as { studentIds: string[] }[];
-    const kids = (await Student.find({ id: { $in: rows.flatMap((p) => p.studentIds) } }, { _id: 0, id: 1, name: 1, admissionNo: 1, grade: 1, section: 1 }).lean()) as unknown as { id: string }[];
-    res.json(rows.map((p) => ({ ...p, children: kids.filter((k) => p.studentIds.includes(k.id)) })));
+    const digits = q.replace(/\D/g, "");
+    const filter = q ? { $or: [{ name: { $regex: esc(q), $options: "i" } }, ...(digits ? [{ phone: { $regex: "^" + digits } }] : [])] } : {};
+    const list = rows<{ studentIds: string[] }>(await Parent.find(filter, { _id: 0, linked: 0 }).sort({ name: 1 }).limit(100).lean());
+    const kids = rows<{ id: string }>(await Student.find({ id: { $in: list.flatMap((p) => p.studentIds) } }, { _id: 0, id: 1, name: 1, admissionNo: 1, grade: 1, section: 1 }).lean());
+    res.json(list.map((p) => ({ ...p, children: kids.filter((k) => p.studentIds.includes(k.id)) })));
   }));
 
   r.patch("/parents/:id", wrap(async (req, res) => {
     const b = parse(z.object({ name: Name, relation: z.enum(["Father", "Mother", "Guardian"]), phone: Phone }), req.body);
-    const cur = await Parent.findOne({ id: req.params.id }).lean();
+    const cur = (await Parent.findOne({ id: req.params.id }).lean()) as Row | null;
     if (!cur) throw new HttpError(404, "Parent not found.");
     if (b.phone !== cur.phone && (await Parent.exists({ phone: b.phone }))) throw new HttpError(409, "Another parent already uses this mobile number.");
     await Parent.updateOne({ id: req.params.id }, b);
@@ -146,20 +177,30 @@ export function adminRouter() {
     res.json({ ok: true });
   }));
 
-  /* ---------- circulars ---------- */
+  /* ---------- circulars (with audience) ---------- */
   const CircularBody = z.object({
-    title: z.string().trim().min(3).max(120), summary: z.string().trim().min(3).max(240), body: z.string().trim().min(3).max(5000),
+    title: z.string().trim().min(3, "Add a title").max(120), summary: z.string().trim().min(3, "Add a short summary").max(240), body: z.string().trim().min(3, "Write the circular text").max(5000),
     category: z.enum(["General", "Academics", "Event", "Transport", "Fees", "Holiday"]), important: z.boolean().default(false), pinned: z.boolean().default(false),
+    grades: z.array(z.enum(GRADES)).default([]), // empty = whole school
   });
+  const paragraphs = (t: string) => t.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   r.get("/circulars", wrap(async (_req, res) => { res.json(await Circular.find({}, NO_ID).sort({ date: -1 }).lean()); }));
   r.post("/circulars", wrap(async (req, res) => {
     const b = parse(CircularBody, req.body);
     const id = "c-" + crypto.randomBytes(5).toString("hex");
-    const c = { id, title: b.title, summary: b.summary, body: b.body.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean), category: b.category, important: b.important, pinned: b.pinned, date: addDays(0), postedBy: res.locals.admin.name || "Office" };
+    const c = { id, title: b.title, summary: b.summary, body: paragraphs(b.body), category: b.category, important: b.important, pinned: b.pinned, grades: b.grades, date: addDays(0), postedBy: res.locals.admin.name || "Office" };
     await Circular.create(c);
-    await Notification.create({ id: "n-" + id, kind: "circular", title: "New circular", body: b.title, at: new Date().toISOString(), href: `/circulars/${id}`, read: false });
-    await audit(res, "circular.create", id, { title: b.title });
+    await Notification.create({ id: "n-" + id, kind: "circular", title: "New circular", body: b.title, at: new Date().toISOString(), href: `/circulars/${id}`, read: false, grades: b.grades });
+    await audit(res, "circular.create", id, { title: b.title, grades: b.grades });
     res.status(201).json(c);
+  }));
+  r.put("/circulars/:id", wrap(async (req, res) => {
+    const b = parse(CircularBody, req.body);
+    const out = await Circular.updateOne({ id: req.params.id }, { title: b.title, summary: b.summary, body: paragraphs(b.body), category: b.category, important: b.important, pinned: b.pinned, grades: b.grades });
+    if (!out.matchedCount) throw new HttpError(404, "Circular not found.");
+    await Notification.updateOne({ id: "n-" + req.params.id }, { body: b.title, grades: b.grades });
+    await audit(res, "circular.update", String(req.params.id), { title: b.title });
+    res.json({ ok: true });
   }));
   r.patch("/circulars/:id", wrap(async (req, res) => {
     const b = parse(z.object({ pinned: z.boolean() }), req.body);
@@ -176,7 +217,7 @@ export function adminRouter() {
     res.status(204).end();
   }));
 
-  /* ---------- calendar events ---------- */
+  /* ---------- calendar ---------- */
   const EventBody = z.object({ title: z.string().trim().min(3).max(100), date: Date_, endDate: Date_.optional(), type: z.enum(["holiday", "exam", "event", "ptm"]), note: z.string().trim().max(200).optional() });
   r.get("/events", wrap(async (_req, res) => { res.json(await Event.find({}, NO_ID).sort({ date: 1 }).lean()); }));
   r.post("/events", wrap(async (req, res) => {
@@ -194,7 +235,44 @@ export function adminRouter() {
     res.status(204).end();
   }));
 
-  r.get("/audit", wrap(async (_req, res) => { res.json(await AuditLog.find({}, NO_ID).sort({ at: -1 }).limit(100).lean()); }));
+  /* ---------- staff and their logins ---------- */
+  r.get("/staff", wrap(async (_req, res) => {
+    const list = rows<{ id: string }>(await Staff.find({}, NO_ID).sort({ leadership: -1, name: 1 }).lean());
+    const accts = rows<{ staffId?: string; email: string; role: string; disabled: boolean }>(await Admin.find({}, NO_ID).lean());
+    res.json(list.map((s) => { const a = accts.find((x) => x.staffId === s.id); return { ...s, account: a ? { email: a.email, role: a.role, disabled: a.disabled } : null }; }));
+  }));
 
+  r.get("/accounts", wrap(async (_req, res) => { res.json(await Admin.find({}, { _id: 0, salt: 0, hash: 0 }).sort({ name: 1 }).lean()); }));
+  r.post("/accounts", wrap(async (req, res) => {
+    const b = parse(z.object({ name: Name, email: z.string().email().toLowerCase(), role: z.enum(["admin", "teacher"]), staffId: z.string().max(20).optional() }), req.body);
+    if (await Admin.exists({ email: b.email })) throw new HttpError(409, "That email already has an account.");
+    if (b.staffId) {
+      if (!(await Staff.exists({ id: b.staffId }))) throw new HttpError(400, "That staff member does not exist.");
+      if (await Admin.exists({ staffId: b.staffId })) throw new HttpError(409, "This staff member already has a login.");
+    }
+    const password = tempPassword();
+    await Admin.create({ ...b, ...hashPassword(password), mustChange: true });
+    await audit(res, "account.create", b.email, { role: b.role });
+    res.status(201).json({ email: b.email, tempPassword: password });
+  }));
+  r.post("/accounts/:email/reset", wrap(async (req, res) => {
+    const email = String(req.params.email).toLowerCase();
+    if (!(await Admin.exists({ email }))) throw new HttpError(404, "Account not found.");
+    const password = tempPassword();
+    await Admin.updateOne({ email }, { ...hashPassword(password), mustChange: true });
+    await audit(res, "account.reset", email);
+    res.json({ email, tempPassword: password });
+  }));
+  r.patch("/accounts/:email", wrap(async (req, res) => {
+    const email = String(req.params.email).toLowerCase();
+    const b = parse(z.object({ disabled: z.boolean() }), req.body);
+    if (email === res.locals.admin.email) throw new HttpError(400, "You can’t turn off your own account.");
+    const out = await Admin.updateOne({ email }, { disabled: b.disabled });
+    if (!out.matchedCount) throw new HttpError(404, "Account not found.");
+    await audit(res, b.disabled ? "account.disable" : "account.enable", email);
+    res.json({ ok: true });
+  }));
+
+  r.get("/audit", wrap(async (_req, res) => { res.json(await AuditLog.find({}, NO_ID).sort({ at: -1 }).limit(100).lean()); }));
   return r;
 }
