@@ -11,11 +11,13 @@ Yes. The portal and the app use the **same database through the same server**. W
 
 ## Getting in (no console needed)
 
-1. In `server/.env` set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 or more characters). On Render, add them as environment variables.
-2. Start the server. If there are no accounts yet, it creates the first admin from those two values and prints a message. You can remove `ADMIN_PASSWORD` from the settings afterwards.
-3. Open `/admin` and sign in. Then use **Password** (bottom left) to choose a password only you know.
+1. In `server/.env` set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 or more characters). On Render, add them as environment variables. **Never put them in a file that is committed to GitHub.**
+2. Start the server. At **every start** it makes sure that account exists with exactly that password, and prints `Admin account ready: ...`. So if sign-in fails, check `.env`, save, and restart the server.
+3. Open `/admin` and sign in.
 
-Everything else happens inside the portal.
+The portal's **Password** button changes the password only until the next server start, because the settings win. When you want to manage the password inside the portal, delete the `ADMIN_PASSWORD` line from `.env`; the account then keeps whatever password it has.
+
+If sign-in fails: the page now says why ("Wrong email or password"). Make sure the server restarted after you edited `.env`, and that the terminal shows `Admin account ready`.
 
 ## Logins for teachers and other staff
 
