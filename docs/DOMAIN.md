@@ -19,7 +19,7 @@ Result:
    - Target: `YOUR-NAME.onrender.com`
    - Proxy status: **DNS only** (grey cloud) to start. This is the simplest and Render makes the HTTPS certificate itself.
 4. Back in Render, press **Verify**. It can take a few minutes. When it says the domain is verified and the certificate is issued, open `https://assisi.jrofficial.org`.
-5. In Render, **Environment**, set `CORS_ORIGIN` to `https://assisi.jrofficial.org` and save (the service restarts).
+5. Nothing to change in Render's settings. `CORS_ORIGIN=*` is fine: the portals are on the same address as the API, and the mobile app is not a browser so CORS does not apply to it.
 6. In the parent app's `.env`, set `EXPO_PUBLIC_API_URL=https://assisi.jrofficial.org`.
 
 If you later want Cloudflare's orange cloud on, set Cloudflare **SSL/TLS** mode to **Full (strict)** first, or you will get redirect loops.
