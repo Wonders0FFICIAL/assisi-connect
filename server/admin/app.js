@@ -144,10 +144,10 @@ const pages = {
     const d = await api("GET", "/dashboard");
     const max = Math.max(1, ...d.perClass.map((c) => c.n));
     const go = (t, then) => () => { tab = t; render().then(then); };
-    const kpi = (label, n, note) => h("div", { class: "kpi" }, h("span", {}, label), h("b", {}, n), h("small", {}, note));
+    const kpi = (label, n, note, ic, tone) => h("div", { class: "kpi" }, h("span", {}, label), h("div", { class: "ico " + (tone || "") }, icon(ic)), h("b", {}, n), h("small", {}, note));
     const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    return h("div", {}, pageHead("Dashboard", today, h("button", { class: "btn", onclick: go("circulars", () => composer()) }, icon("plus"), "New circular")),
-      h("div", { class: "card flush kpis" }, kpi("Students", d.students, "on the school record"), kpi("Parents", d.parents, "with a sign-in"), kpi("Staff", d.staff, "teachers and leaders"), kpi("Circulars", d.circulars, "published"), kpi("Staff logins", d.accounts, "active accounts")),
+    return h("div", {}, h("div", { class: "hero" }, h("div", {}, h("h2", {}, "Welcome to Assisi Connect"), h("p", {}, today + ". Manage students, staff, circulars and the school calendar for the parent app.")), h("button", { class: "btn", onclick: go("circulars", () => composer()) }, icon("plus"), "New circular")),
+      h("div", { class: "kpis" }, kpi("Students", d.students, "on the school record", "students", ""), kpi("Parents", d.parents, "with a sign-in", "parents", "sage"), kpi("Staff", d.staff, "teachers and leaders", "staff", "sky"), kpi("Circulars", d.circulars, "published", "circulars", "gold"), kpi("Staff logins", d.accounts, "active accounts", "key", "sage")),
       h("div", { class: "grid two" },
         h("div", { class: "card" }, h("h3", {}, "Students by class"), h("p", { class: "sub" }, "Number of students enrolled in each class"),
           h("div", { class: "hbars" }, GRADES.map((g) => { const c = d.perClass.find((x) => x.grade === g); const n = c ? c.n : 0; return h("div", { class: "hbar" }, h("span", {}, "Class " + g), h("div", { class: "track" }, h("div", { class: "fill", style: `width:${(n / max) * 100}%` })), h("b", {}, n)); }))),
@@ -173,7 +173,7 @@ const pages = {
     async function load() {
       const d = await api("GET", `/students?q=${encodeURIComponent(q)}&grade=${grade}&page=${page}`);
       box.replaceChildren(tableOf(["Student", "Class", "House", "Parent", ""], d.rows.map((s) => h("tr", {},
-        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(s.name)), h("div", {}, s.name, h("small", {}, "Adm. " + s.admissionNo)))),
+        h("td", {}, h("div", { class: "person" }, h("div", { class: avClass(s.name) }, initials(s.name)), h("div", {}, s.name, h("small", {}, "Adm. " + s.admissionNo)))),
         h("td", {}, `${s.grade}-${s.section}`), h("td", {}, s.house),
         h("td", {}, s.parent ? h("div", {}, s.parent.name, h("div", { class: "mute" }, s.parent.phone)) : h("span", { class: "status bad" }, "No parent")),
         h("td", {}, h("div", { class: "acts" },
@@ -199,7 +199,7 @@ const pages = {
     async function load() {
       const list = await api("GET", "/parents?q=" + encodeURIComponent(q));
       box.replaceChildren(tableOf(["Parent", "Mobile (sign-in)", "Children", ""], list.map((p) => h("tr", {},
-        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(p.name)), h("div", {}, p.name, h("small", {}, p.relation)))), h("td", {}, p.phone),
+        h("td", {}, h("div", { class: "person" }, h("div", { class: avClass(p.name) }, initials(p.name)), h("div", {}, p.name, h("small", {}, p.relation)))), h("td", {}, p.phone),
         h("td", {}, p.children.map((c) => h("div", {}, `${c.name} `, h("span", { class: "mute" }, `${c.admissionNo} · ${c.grade}-${c.section}`)))),
         h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => formDialog("Edit parent", [{ key: "name", label: "Name" }, { key: "relation", label: "Relation", type: "select", options: ["Father", "Mother", "Guardian"] },
           { key: "phone", label: "Mobile number", hint: "Changing it changes who can sign in for these children", full: true, max: 14 }], async (v) => { await api("PATCH", "/parents/" + p.id, v); toast("Saved"); load(); }, p) }, "Edit"))))), "No parents match."));
@@ -247,7 +247,7 @@ const pages = {
       const n = q.toLowerCase();
       const list = all.filter((s) => (!dept || s.department === dept) && (!n || `${s.name} ${s.subject} ${s.department} ${s.titles.join(" ")}`.toLowerCase().includes(n)));
       box.replaceChildren(tableOf(["Staff member", "Department", "Titles", "Login", ""], list.map((s) => h("tr", {},
-        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(s.name)), h("div", {}, s.name, h("small", {}, s.degree)))), h("td", {}, s.department, s.department !== s.subject && h("small", { class: "mute", style: "display:block" }, s.subject)),
+        h("td", {}, h("div", { class: "person" }, h("div", { class: avClass(s.name) }, initials(s.name)), h("div", {}, s.name, h("small", {}, s.degree)))), h("td", {}, s.department, s.department !== s.subject && h("small", { class: "mute", style: "display:block" }, s.subject)),
         h("td", {}, h("div", { class: "tools" }, s.titles.map((t) => h("span", { class: "pill gold" }, t)), s.classTeacherOf && h("span", { class: "pill brand" }, "Class teacher " + s.classTeacherOf))),
         h("td", {}, s.account ? h("span", { class: "status " + (s.account.disabled ? "bad" : "ok") }, s.account.disabled ? "Turned off" : "Has login") : h("span", { class: "status" }, "No login")),
         h("td", {}, h("div", { class: "acts" }, !s.account && h("button", { class: "btn ghost sm", onclick: () => formDialog("Create login for " + s.name, [{ key: "email", label: "Email", full: true, type: "email" }, { key: "role", label: "Access", type: "select", options: ["teacher", "admin"], hint: "Teachers use /teacher. Admins use this portal." },
@@ -338,7 +338,7 @@ const pages = {
     async function load() {
       const list = await api("GET", "/accounts");
       box.replaceChildren(tableOf(["Account", "Access", "Last sign-in", "Status", ""], list.map((a) => h("tr", {},
-        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(a.name)), h("div", {}, a.name, h("small", {}, a.email)))), h("td", {}, h("span", { class: "pill " + (a.role === "admin" ? "brand" : "sky") }, a.role)),
+        h("td", {}, h("div", { class: "person" }, h("div", { class: avClass(a.name) }, initials(a.name)), h("div", {}, a.name, h("small", {}, a.email)))), h("td", {}, h("span", { class: "pill " + (a.role === "admin" ? "brand" : "sky") }, a.role)),
         h("td", { class: "mute" }, a.lastLogin ? ago(a.lastLogin) : "Never"), h("td", {}, h("span", { class: "status " + (a.disabled ? "bad" : a.mustChange ? "warn" : "ok") }, a.disabled ? "Turned off" : a.mustChange ? "Waiting for first sign-in" : "Active")),
         h("td", {}, a.email === me.email ? h("span", { class: "mute" }, "You") : h("div", { class: "acts" },
           h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { if (await ask("Reset password?", "A new temporary password is created for " + a.email + ". The old one stops working.", "Reset")) { const r = await api("POST", "/accounts/" + encodeURIComponent(a.email) + "/reset"); secretDialog("Password reset", r.email, r.tempPassword); load(); } }) }, "Reset password"),

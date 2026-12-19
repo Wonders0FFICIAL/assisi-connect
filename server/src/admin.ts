@@ -9,6 +9,7 @@ import { config } from "./config";
 import { HttpError } from "./errors";
 import { rawBody, saveUpload } from "./files";
 import { Admin, Attendance, AuditLog, Circular, Doc, Event, Notification, Resource, Parent, Staff, Student, StudentData } from "./models";
+import { sortFaculty } from "../../src/lib/faculty";
 import { examsFor, feesFor, performanceFor } from "./studentContent";
 
 const NO_ID = { _id: 0 } as const;
@@ -309,7 +310,7 @@ export function adminRouter() {
 
   /* ---------- staff and their logins ---------- */
   r.get("/staff", wrap(async (_req, res) => {
-    const list = rows<{ id: string }>(await Staff.find({}, NO_ID).sort({ leadership: -1, name: 1 }).lean());
+    const list = sortFaculty(rows<{ id: string; name: string; department: string; titles: string[]; leadership?: boolean }>(await Staff.find({}, NO_ID).lean()));
     const accts = rows<{ staffId?: string; email: string; role: string; disabled: boolean }>(await Admin.find({}, NO_ID).lean());
     res.json(list.map((s) => { const a = accts.find((x) => x.staffId === s.id); return { ...s, account: a ? { email: a.email, role: a.role, disabled: a.disabled } : null }; }));
   }));
