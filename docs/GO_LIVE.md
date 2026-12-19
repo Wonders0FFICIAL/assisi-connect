@@ -35,7 +35,7 @@ From now on every merge to `main` deploys by itself, a few minutes later.
 
 See `docs/DOMAIN.md`. In short: add `assisi.jrofficial.org` under Render, Settings, Custom Domains, then in Cloudflare add a CNAME `assisi` to `YOUR-NAME.onrender.com` (grey cloud), then press Verify in Render.
 
-## 3. Point the app at the live server
+## 3. Point the app at the live server (or build an installable APK: see `docs/APK.md`)
 
 In the project root `.env`:
 

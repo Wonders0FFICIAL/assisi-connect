@@ -8,12 +8,12 @@ import { TEACHERS } from "../../src/api/staff";
 import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
 import * as content from "./content";
-import { Album, Circular, Doc, Event, Feedback, Homework, Leave, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
+import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
 import { examsFor, feesFor, homeworkFor, performanceFor } from "./studentContent";
 
 export async function seed() {
   const reset = process.argv.includes("--reset");
-  const models = [Student, Parent, Staff, Otp, Circular, Event, Notification, Resource, Album, Homework, Leave, StudentData, Doc, Feedback];
+  const models = [Student, Parent, Staff, Otp, Circular, Event, Notification, Resource, Album, Homework, Leave, StudentData, Feedback, Attendance, Mark];
   if (await Student.estimatedDocumentCount()) {
     if (!reset) throw new Error("The database already has students. Run `npm run seed -- --reset` to empty the Assisi collections and load the sample school again.");
     for (const m of models) await m.deleteMany({});
@@ -35,7 +35,8 @@ export async function seed() {
   await Album.insertMany(content.albums());
   await Resource.insertMany(content.resources());
   await Notification.insertMany(content.notifications());
-  await Doc.insertMany([{ key: "school", data: content.schoolInfo() }, { key: "transport", data: content.transport() }]);
+  // school profile and transport are only filled in when missing, so edits made in the admin portal survive a re-seed
+  for (const [key, data] of [["school", content.schoolInfo()], ["transport", content.transport()]] as const) await Doc.updateOne({ key }, { $setOnInsert: { key, data } }, { upsert: true });
 
   await StudentData.insertMany(students.flatMap((s) => [
     { studentId: s.id, kind: "performance", data: performanceFor(s.id) },

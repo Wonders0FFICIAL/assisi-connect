@@ -41,3 +41,7 @@ Push: Expo Notifications → store device tokens per parent, send on new circula
 | POST | `/students/:id/leaves` | body `{ from, to, reason, note? }` → created leave (status `pending`) |
 
 The ticked-off state of homework is stored on the device for now.
+
+## Files
+
+Uploaded files are served at `GET /files/<id>/<name>` (no sign-in; the 32 character id is the secret). The server turns `/files/...` paths into full web addresses in every response, so the app can open them directly. Circulars have `attachment`, homework items have `attachment` and resources have `url`.

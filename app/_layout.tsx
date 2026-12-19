@@ -1,6 +1,7 @@
 import { Fraunces_600SemiBold, Fraunces_700Bold } from "@expo-google-fonts/fraunces";
 import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from "@expo-google-fonts/manrope";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NavigationBar } from "expo-navigation-bar";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -32,6 +33,8 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <StatusBar style="dark" />
+        {/* Android: hide the system buttons bar; swiping up from the bottom edge shows it again for a moment */}
+        {Platform.OS === "android" && <NavigationBar hidden />}
         {/* On web/tablet the app is a centred phone-width column */}
         <View style={{ flex: 1, backgroundColor: Platform.OS === "web" ? colors.desk : colors.bg, alignItems: "center" }}>
           <View style={{ flex: 1, width: "100%", maxWidth: 480, backgroundColor: colors.bg }}>

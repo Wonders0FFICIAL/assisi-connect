@@ -66,7 +66,7 @@ export const schoolInfo = () => ({
       website: "https://assisi.ac.in/",
       timings: "Mon–Fri · 8:30 AM – 3:30 PM",
       mapsUrl: "https://maps.google.com/?q=Assisi+Vidyaniketan+Public+School+Kakkanad",
-      leaders: [{ name: "Principal", role: "Head of School" }, { name: "Vice Principal", role: "Academics" }],
+      leaders: [{ name: "Suma Paul", role: "Principal" }, { name: "Nimmy Augustine", role: "Vice Principal" }],
       facts: [{ label: "Board", value: "CBSE" }, { label: "Medium", value: "English" }, { label: "Houses", value: "4" }],
     });
 

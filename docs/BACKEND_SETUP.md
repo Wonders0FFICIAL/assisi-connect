@@ -80,6 +80,7 @@ Free-tier facts (from Render's docs): the service **sleeps after 15 minutes with
 ## What is not built yet
 
 - Real SMS (OTP prints to the log). A provider such as MSG91 plugs in at `server/src/app.ts` in `/auth/otp`.
-- Push notifications, payments, photo uploads.
-- Marks entry, substitutions and fee entry (see `docs/PORTALS.md`). The admin portal exists (`docs/ADMIN.md`) and so does teacher portal v1 (`docs/TEACHER.md`).
+- Push notifications and payments.
+- Uploaded files (circular PDFs, worksheets, library items) are stored in MongoDB, 8 MB each. That is fine for a school's documents on the free 512 MB cluster; if it fills up, move them to file storage such as Cloudflare R2 (only `server/src/files.ts` changes).
+- Substitutions, teacher leave approval, timetable, fee entry and gallery uploads (see `docs/PORTALS.md`). The admin portal exists (`docs/ADMIN.md`) and so does teacher portal v1 (`docs/TEACHER.md`).
 - The sample homework, marks and dates are copied once when you seed. Re-run the seed with `--reset` to refresh the dates.

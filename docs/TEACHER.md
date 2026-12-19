@@ -16,7 +16,8 @@ Teacher accounts cannot sign in to the admin portal, and the reverse.
 - **Today**: what is waiting (attendance, leave requests) and their classes.
 - **Attendance** (class teachers only): one sheet per day with **Present**, **Absent** or **Half day**. Everyone starts as present. The class teacher can change a day for **48 hours**. After that the rows lock.
 - **Leave requests** (class teachers only): approve or decline requests from parents of their own class. The parent sees the decision in the app.
-- **Homework**: post homework, a project or a note for any class they teach, and delete their own posts. Parents see it in the app. The subject is the teacher's own subject.
+- **Homework**: post homework, a project or a note for any class they teach, with an **optional worksheet** (PDF, image, Word, Excel or PowerPoint, up to 8 MB). They can delete their own posts. Parents see it in the app. The subject is the teacher's own subject.
+- **Marks**: pick a class, name the exam (PA-1, Half Yearly and so on), enter the maximum, type each student's marks and save. Teachers only enter marks for their own subject and their own classes. No approval is needed: parents see the marks straight away, with the class average and rank worked out automatically. An empty box means absent or not taken.
 - **My classes**: students and the parent's name and mobile number.
 
 ## What the office can do
@@ -33,4 +34,4 @@ Parents' attendance numbers come from these records as soon as a class has any. 
 
 ## Not built yet
 
-Substitutions when a teacher is on leave, marks entry, teacher leave requests (HoD approval). See `docs/PORTALS.md`.
+Substitutions when a teacher is on leave, teacher leave requests (HoD approval), timetable, fees and gallery uploads. See the status table in `docs/PORTALS.md`.

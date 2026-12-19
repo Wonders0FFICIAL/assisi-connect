@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { useActiveStudent, useHomework } from "../../src/api/hooks";
 import type { HomeworkItem } from "../../src/api/types";
 import { daysFromToday, fmtShort } from "../../src/lib/dates";
+import { openUrl } from "../../src/lib/open";
 import { useSession } from "../../src/store/session";
 import { colors, fonts, radius, Tone } from "../../src/theme";
 import { Card, Chip, CountUp, Empty, IconTile, Pill, Pop, ProgressBar, Screen, SectionTitle, SkeletonList, Stagger, T, Tap } from "../../src/ui/primitives";
@@ -17,6 +18,17 @@ function bucket(due: string) {
   return n < 0 ? "Overdue" : n === 0 ? "Due today" : n === 1 ? "Due tomorrow" : n <= 7 ? "This week" : "Later";
 }
 const ORDER = ["Overdue", "Due today", "Due tomorrow", "This week", "Later"];
+
+/** A teacher's attached worksheet or PDF. */
+function FileRow({ file }: { file?: HomeworkItem["attachment"] }) {
+  if (!file) return null;
+  return (
+    <Tap onPress={() => openUrl(file.url)} accessibilityRole="link" accessibilityLabel={`Open ${file.name}`} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4, alignSelf: "flex-start" }}>
+      <Ionicons name="attach-outline" size={16} color={colors.terracotta} />
+      <T v="small" numberOfLines={1} style={{ fontSize: 13, color: colors.terracotta, fontFamily: fonts.bold, flexShrink: 1 }}>{file.name} · {file.size}</T>
+    </Tap>
+  );
+}
 
 export default function Homework() {
   const q = useHomework();
@@ -78,6 +90,7 @@ export default function Homework() {
                     <T v="label" style={{ fontSize: 9.5 }}>{h.subject.toUpperCase()}</T>
                     <T v="heading" style={{ fontSize: 14.5, textDecorationLine: isDone ? "line-through" : "none" }}>{h.title}</T>
                     {h.details ? <T v="small" style={{ fontSize: 13 }}>{h.details}</T> : null}
+                    <FileRow file={h.attachment} />
                     <T v="caption" style={{ color: !isDone && daysFromToday(h.due) < 0 ? colors.terracotta : colors.inkFaint, fontFamily: fonts.bold, marginTop: 2 }}>Due {fmtShort(h.due)}</T>
                   </View>
                   <Tap onPress={() => tick(h)} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked: isDone }} accessibilityLabel={`${isDone ? "Mark not done" : "Mark done"}: ${h.title}`}
@@ -97,7 +110,7 @@ export default function Homework() {
           {notes.map((n) => (
             <Card key={n.id} tone="alt" style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
               <IconTile name="chatbubble-ellipses-outline" tone="plum" size={40} />
-              <View style={{ flex: 1, gap: 3 }}><T v="heading" style={{ fontSize: 14.5 }}>{n.title}</T><T v="small">{n.details}</T></View>
+              <View style={{ flex: 1, gap: 3 }}><T v="heading" style={{ fontSize: 14.5 }}>{n.title}</T><T v="small">{n.details}</T><FileRow file={n.attachment} /></View>
             </Card>
           ))}
         </View>
