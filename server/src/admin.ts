@@ -246,6 +246,29 @@ export function adminRouter() {
     res.json({ ok: true });
   }));
 
+  /** One row per class: who the class teacher is, and how attendance stands for a day. */
+  r.get("/attendance", wrap(async (req, res) => {
+    const date = String(req.query.date ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(400, "Choose a valid date.");
+    const [students, recs, staff] = await Promise.all([
+      Student.find({}, { _id: 0, id: 1, grade: 1, section: 1 }).lean() as Promise<Row[]>,
+      Attendance.find({ date }, { _id: 0, studentId: 1, status: 1 }).lean() as Promise<Row[]>,
+      Staff.find({ classTeacherOf: { $exists: true, $ne: null } }, { _id: 0, name: 1, classTeacherOf: 1 }).lean() as Promise<Row[]>,
+    ]);
+    const status = new Map(recs.map((x) => [x.studentId as string, x.status as string]));
+    type ClassRow = { class: string; grade: number; classTeacher: string | null; students: number; marked: number; present: number; absent: number; halfDay: number };
+    const by = new Map<string, ClassRow>();
+    for (const st of students) {
+      const key = `${st.grade}-${st.section}`;
+      const row: ClassRow = by.get(key) ?? { class: key, grade: Number(st.grade), classTeacher: (staff.find((t) => t.classTeacherOf === key)?.name as string | undefined) ?? null, students: 0, marked: 0, present: 0, absent: 0, halfDay: 0 };
+      row.students++;
+      const v = status.get(st.id as string);
+      if (v) { row.marked++; if (v === "present") row.present++; else if (v === "absent") row.absent++; else row.halfDay++; }
+      by.set(key, row);
+    }
+    res.json([...by.values()].sort((a, b) => a.grade - b.grade || a.class.localeCompare(b.class)));
+  }));
+
   /* ---------- staff and their logins ---------- */
   r.get("/staff", wrap(async (_req, res) => {
     const list = rows<{ id: string }>(await Staff.find({}, NO_ID).sort({ leadership: -1, name: 1 }).lean());
@@ -255,14 +278,15 @@ export function adminRouter() {
 
   r.get("/accounts", wrap(async (_req, res) => { res.json(await Admin.find({}, { _id: 0, salt: 0, hash: 0 }).sort({ name: 1 }).lean()); }));
   r.post("/accounts", wrap(async (req, res) => {
-    const b = parse(z.object({ name: Name, email: z.string().email().toLowerCase(), role: z.enum(["admin", "teacher"]), staffId: z.string().max(20).optional() }), req.body);
+    const b = parse(z.object({ name: Name, email: z.string().email().toLowerCase(), role: z.enum(["admin", "teacher"]), staffId: z.string().max(20).optional(), password: z.string().min(10, "Use at least 10 characters").max(200).optional() }), req.body);
     if (await Admin.exists({ email: b.email })) throw new HttpError(409, "That email already has an account.");
     if (b.staffId) {
       if (!(await Staff.exists({ id: b.staffId }))) throw new HttpError(400, "That staff member does not exist.");
       if (await Admin.exists({ staffId: b.staffId })) throw new HttpError(409, "This staff member already has a login.");
     }
-    const password = tempPassword();
-    await Admin.create({ ...b, ...hashPassword(password), mustChange: true });
+    const { password: chosen, ...rest } = b;
+    const password = chosen ?? tempPassword();
+    await Admin.create({ ...rest, ...hashPassword(password), mustChange: true });
     await audit(res, "account.create", b.email, { role: b.role });
     res.status(201).json({ email: b.email, tempPassword: password });
   }));

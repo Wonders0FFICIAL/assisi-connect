@@ -7,7 +7,7 @@ import { z } from "zod";
 import { hashPassword } from "./admin";
 import { config } from "./config";
 import { HttpError } from "./errors";
-import { Admin, Attendance, Homework, Leave, Parent, Staff, Student } from "./models";
+import { Admin, Attendance, AuditLog, Homework, Leave, Parent, Staff, Student } from "./models";
 
 const NO_ID = { _id: 0 } as const;
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -29,6 +29,7 @@ export function teacherRouter() {
   const mine = (res: Response): string[] => [...new Set([...(me(res).classes ?? []), ...(me(res).classTeacherOf ? [me(res).classTeacherOf] : [])])];
   const needClass = (res: Response, cls: string) => { if (!mine(res).includes(cls)) throw new HttpError(403, "You don’t teach that class."); };
   const needClassTeacher = (res: Response, cls: string) => { if (me(res).classTeacherOf !== cls) throw new HttpError(403, "Only the class teacher can do this for " + cls + "."); };
+  const audit = (res: Response, action: string, target: string, detail?: unknown) => AuditLog.create({ at: new Date(), admin: (res.locals.account as Row).email, action, target, detail });
   const publicMe = (a: Row, st: Row | null) => ({ email: a.email, name: a.name, mustChange: !!a.mustChange, subject: st?.subject, titles: st?.titles ?? [], classTeacherOf: st?.classTeacherOf ?? null, classes: st?.classes ?? [] });
 
   r.post("/login", rateLimit({ windowMs: 15 * 60_000, limit: 10, keyGenerator: (req) => ipKeyGenerator(req.ip ?? "0.0.0.0"), message: { message: "Too many sign-in attempts. Try again in 15 minutes." } }),
@@ -111,6 +112,7 @@ export function teacherRouter() {
         ? { $set: { status: x.status, ...(had.status !== x.status ? { editedAt: now, editedBy: me(res).id } : {}) } }
         : { $set: { status: x.status, markedBy: me(res).id }, $setOnInsert: { createdAt: now } }, upsert: true } };
     }));
+    await audit(res, "attendance.save", b.class, { date: b.date, absent: b.records.filter((x) => x.status === "absent").length, halfDay: b.records.filter((x) => x.status === "half_day").length, students: b.records.length });
     res.json({ saved: b.records.length });
   }));
 
@@ -132,6 +134,7 @@ export function teacherRouter() {
     needClassTeacher(res, classKey(st));
     if (lv.status !== "pending") throw new HttpError(409, "This request was already " + lv.status + ".");
     await Leave.updateOne({ id: lv.id }, { status: b.status, reviewedBy: me(res).name + " (class teacher)" });
+    await audit(res, "leave." + b.status, lv.id, { student: st.name });
     res.json({ ok: true });
   }));
 
@@ -144,11 +147,13 @@ export function teacherRouter() {
     if (b.due < todayIST()) throw new HttpError(400, "The due date can’t be in the past.");
     const h = { id: "hw-" + crypto.randomBytes(5).toString("hex"), class: b.class, subject: me(res).subject, title: b.title, details: b.details || undefined, assigned: todayIST(), due: b.due, kind: b.kind, postedBy: me(res).id, postedByName: me(res).name };
     await Homework.create(h);
+    await audit(res, "homework.post", h.id, { class: h.class, title: h.title });
     res.status(201).json(h);
   }));
   r.delete("/homework/:id", wrap(async (req, res) => {
     const out = await Homework.deleteOne({ id: req.params.id, postedBy: me(res).id });
     if (!out.deletedCount) throw new HttpError(404, "Homework not found.");
+    await audit(res, "homework.delete", String(req.params.id));
     res.status(204).end();
   }));
 

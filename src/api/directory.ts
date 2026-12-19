@@ -38,20 +38,25 @@ const SPECIAL: Record<string, string[]> = {
 const FIRST = ["Aadhya", "Adithya", "Aiswarya", "Alan", "Amrutha", "Anjana", "Ashwin", "Devika", "Diya", "Gayathri", "Hannah", "Irfan", "Jeevan", "Kavya", "Lakshmi", "Meera", "Navya", "Nihal", "Rizwan", "Sana", "Thomas", "Zoya", "Abel", "Ria", "Sidharth", "Fathima", "Ayana", "Rohan", "Tara", "Arjun"];
 const LAST = ["Nair", "Menon", "Pillai", "Varghese", "Thomas", "Mathew", "Joseph", "Kurian", "Abraham", "Rahman", "Antony", "Das", "Jacob", "Sebastian", "Suresh", "Krishnan"];
 const GRADES = [...Array.from({ length: 12 }, (_, i) => String(i + 1))];
-const OFFSETS = [0, 0, 1, 2, 4, 6, 9, 13, 18, 25, 33, 44, 58, 75];
+const SECTIONS = ["A", "B", "C", "D", "E", "F"];
+const PER_CLASS = 35;
 
 const reserved = new Set(LINKED.map((s) => s.admissionNo));
+const taken = new Set(LINKED.map((s) => `${s.grade}-${s.section}-${s.rollNo}`));
 const classmates: DirStudent[] = [];
-let counter = 4000;
+let counter = 1000;
 for (const g of GRADES) {
-  for (let k = 0; k < OFFSETS.length; k++) {
-    do { counter += 7 + Math.floor(rnd(g, counter) * 9); } while (reserved.has(String(counter)));
-    const adm = String(counter) + (rnd(g, counter + 1) > 0.88 ? "P" : "");
-    const off = k === 1 && Number(g) % 2 === 1 ? 1 : OFFSETS[k]; // vary: not every grade has two birthdays today
-    const first = FIRST[Math.floor(rnd(adm, 1) * FIRST.length)];
-    const last = LAST[Math.floor(rnd(adm, 2) * LAST.length)];
-    const name = SPECIAL[g]?.[k] ?? `${first} ${last}`;
-    classmates.push({ ...dir(adm, name, g, "ABCD"[k % 4], [], 1 + k), bdayOffset: off });
+  for (const sec of SECTIONS) {
+    for (let roll = 1; roll <= PER_CLASS; roll++) {
+      if (taken.has(`${g}-${sec}-${roll}`)) continue;
+      do { counter += 1 + Math.floor(rnd(g + sec, counter) * 3); } while (reserved.has(String(counter)));
+      const adm = String(counter) + (rnd(g, counter + 1) > 0.9 ? "P" : "");
+      const r = rnd(adm, 3); // a few birthdays today and this week, the rest spread over the year
+      const off = r < 0.01 ? 0 : r < 0.025 ? 1 : r < 0.05 ? 2 : 3 + Math.floor(r * 360);
+      const k = (sec === "A" ? roll - 1 : -1);
+      const name = SPECIAL[g]?.[k] ?? `${FIRST[Math.floor(rnd(adm, 1) * FIRST.length)]} ${LAST[Math.floor(rnd(adm, 2) * LAST.length)]}`;
+      classmates.push({ ...dir(adm, name, g, sec, [], roll), bdayOffset: off });
+    }
   }
 }
 export const DIRECTORY: DirStudent[] = [...LINKED, ...classmates];

@@ -201,8 +201,11 @@ export function createApp() {
 
   app.use("/admin/api", adminRouter());
   app.use("/teacher/api", teacherRouter());
-  app.use("/teacher", express.static(path.join(import.meta.dirname, "../teacher")));
-  app.use("/admin", express.static(path.join(import.meta.dirname, "../admin")));
+  // no-cache = the browser always checks for a newer file, so portal updates show up on a normal refresh
+  const fresh = { setHeaders: (res: express.Response) => { res.setHeader("Cache-Control", "no-cache"); } };
+  app.use("/teacher", express.static(path.join(import.meta.dirname, "../teacher"), fresh));
+  app.use("/admin", express.static(path.join(import.meta.dirname, "../admin"), fresh));
+  app.use("/", express.static(path.join(import.meta.dirname, "../site"), { ...fresh, index: "index.html" }));
 
   app.use((_req, res) => { res.status(404).json({ message: "Not found." }); });
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

@@ -21,6 +21,7 @@ const ICONS = { // static, trusted markup only
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', students: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   parents: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', circulars: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
   staff: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-5.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', log: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+  check: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 12l3 3 5-6M8 2v4M16 2v4"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V4M6 10l6-6 6 6M5 20h14"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', pin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/>',
 };
 const icon = (n) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.innerHTML = ICONS[n] || ""; return s; };
@@ -85,7 +86,7 @@ const searchBox = (ph, onInput) => { let t; const i = h("input", { placeholder: 
 const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, empty);
 
 /* ---------- sign in and first password ---------- */
-function brand() { return h("div", { class: "brand" }, h("div", { class: "mark" }, "A"), h("div", {}, h("b", {}, "Assisi Connect"), h("span", {}, "School office"))); }
+function brand() { return h("div", { class: "brand" }, h("img", { class: "mark", src: "/admin/logo.png", alt: "" }), h("div", {}, h("b", {}, "Assisi Connect"), h("span", {}, "School office"))); }
 function loginSide() { return h("div", { class: "login-side" }, brand(), h("div", {}, h("h2", {}, "Everything for the school office, in one place."), h("p", {}, "Students, parents, circulars and the calendar. What you publish here is what parents see in the Assisi Connect app.")), h("p", { style: "font-size:13px" }, "Assisi Vidyaniketan Public School")); }
 function loginView() {
   const err = h("div", { class: "err" }), email = h("input", { type: "email", autocomplete: "username", required: true }), pass = h("input", { type: "password", autocomplete: "current-password", required: true });
@@ -219,13 +220,34 @@ const pages = {
         h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(s.name)), h("div", {}, s.name, h("small", {}, s.degree)))), h("td", {}, s.department, s.department !== s.subject && h("small", { class: "mute", style: "display:block" }, s.subject)),
         h("td", {}, h("div", { class: "tools" }, s.titles.map((t) => h("span", { class: "pill gold" }, t)), s.classTeacherOf && h("span", { class: "pill brand" }, "Class teacher " + s.classTeacherOf))),
         h("td", {}, s.account ? h("span", { class: "status " + (s.account.disabled ? "bad" : "ok") }, s.account.disabled ? "Turned off" : "Has login") : h("span", { class: "status" }, "No login")),
-        h("td", {}, h("div", { class: "acts" }, !s.account && h("button", { class: "btn ghost sm", onclick: () => formDialog("Create login for " + s.name, [{ key: "email", label: "Email", full: true, type: "email" }, { key: "role", label: "Access", type: "select", options: ["teacher", "admin"], hint: "Teachers use the teacher portal (coming soon). Admins use this portal." }],
-          async (v) => { const r = await api("POST", "/accounts", { name: s.name, email: v.email, role: v.role, staffId: s.id }); secretDialog("Login created", r.email, r.tempPassword); load(); }) }, "Create login"))))), "No staff match."));
+        h("td", {}, h("div", { class: "acts" }, !s.account && h("button", { class: "btn ghost sm", onclick: () => formDialog("Create login for " + s.name, [{ key: "email", label: "Email", full: true, type: "email" }, { key: "role", label: "Access", type: "select", options: ["teacher", "admin"], hint: "Teachers use /teacher. Admins use this portal." },
+            { key: "password", label: "Password (optional)", full: true, hint: "Leave empty to generate one, or paste a passphrase of 10 or more characters. They will still choose their own on first sign-in." }],
+          async (v) => { const r = await api("POST", "/accounts", { name: s.name, email: v.email, role: v.role, staffId: s.id, password: v.password || undefined }); secretDialog("Login created", r.email, r.tempPassword); load(); }) }, "Create login"))))), "No staff match."));
     }
     const dsel = h("select", { onchange: (e) => { dept = e.target.value; paint(); } }, h("option", { value: "" }, "All departments"));
     async function load() { all = await api("GET", "/staff"); [...new Set(all.map((x) => x.department))].forEach((d) => dsel.append(h("option", { value: d }, d))); paint(); }
     load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
-    return h("div", {}, pageHead("Staff", "Everyone who teaches or leads at Assisi. Create a login when the teacher portal opens."), panel([searchBox("Search name, subject or title", (v) => { q = v; paint(); }), dsel], box));
+    return h("div", {}, pageHead("Staff", "Everyone who teaches or leads at Assisi. Create a login so they can use the teacher portal."), panel([searchBox("Search name, subject or title", (v) => { q = v; paint(); }), dsel], box));
+  },
+
+  async attendance() {
+    let date = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), onlyOpen = false;
+    const box = h("div", {}, skeleton()), sum = h("div", { class: "summary" });
+    const pill = (cls, t) => h("span", { class: "pill " + cls }, t);
+    async function load() {
+      const rows = await api("GET", "/attendance?date=" + date);
+      const total = rows.reduce((a, r) => ({ s: a.s + r.students, m: a.m + r.marked, p: a.p + r.present, a: a.a + r.absent, h: a.h + r.halfDay, done: a.done + (r.marked ? 1 : 0) }), { s: 0, m: 0, p: 0, a: 0, h: 0, done: 0 });
+      sum.replaceChildren(pill("brand", `${total.done} of ${rows.length} classes marked`), pill("sage", total.p + " present"), pill("red", total.a + " absent"), pill("gold", total.h + " half day"));
+      const list = onlyOpen ? rows.filter((r) => !r.marked) : rows;
+      box.replaceChildren(tableOf(["Class", "Class teacher", "Students", "Attendance", "Present", "Absent", "Half day"], list.map((r) => h("tr", {},
+        h("td", {}, r.class), h("td", {}, r.classTeacher || h("span", { class: "mute" }, "Not set")), h("td", {}, r.students),
+        h("td", {}, r.marked ? h("span", { class: "status ok" }, "Marked") : h("span", { class: "status warn" }, "Not marked")),
+        h("td", {}, r.marked ? r.present : "-"), h("td", {}, r.marked ? r.absent : "-"), h("td", {}, r.marked ? r.halfDay : "-"))), "Nothing to show."));
+    }
+    const di = h("input", { type: "date", value: date, style: "width:auto", onchange: (e) => { date = e.target.value || date; load(); } });
+    const only = h("label", { class: "check", style: "font-size:14px" }, h("input", { type: "checkbox", onchange: (e) => { onlyOpen = e.target.checked; load(); } }), "Only classes not marked");
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    return h("div", {}, pageHead("Attendance", "Marked by each class teacher. To change a student's day, use Students, then Attendance."), panel([di, only, h("div", { class: "sp" }), sum], box));
   },
 
   async logins() {
@@ -250,7 +272,7 @@ const pages = {
       h("td", {}, new Date(r.at).toLocaleString("en-IN")), h("td", {}, r.admin), h("td", {}, h("span", { class: "pill" }, r.action)), h("td", { class: "mute" }, r.target + (r.detail ? " " + JSON.stringify(r.detail) : "")))), "No activity yet.")));
   },
 };
-const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["activity", "Activity log", "log"]]]];
+const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["activity", "Activity log", "log"]]]];
 
 /* ---------- circular composer with live phone preview ---------- */
 function composer(existing, after) {

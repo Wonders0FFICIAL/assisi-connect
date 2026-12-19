@@ -22,7 +22,8 @@ svg.i { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.
 .shell { display:grid; grid-template-columns:272px minmax(0,1fr); min-height:100vh; }
 nav { background:var(--nav); color:var(--nav-ink); padding:22px 14px 18px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; overflow:auto; }
 .brand { display:flex; align-items:center; gap:12px; padding:2px 10px 22px; }
-.brand .mark { width:38px; height:38px; border-radius:8px; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; font-weight:750; font-size:17px; }
+.brand .mark { width:40px; height:40px; object-fit:contain; flex:none; }
+.login-main .brand .mark { width:44px; height:44px; }
 .brand b { display:block; font-size:16px; line-height:1.15; } .brand span { font-size:12.5px; color:var(--mute); }
 nav .brand b { color:var(--nav-hi); } nav .brand span { color:var(--nav-ink); }
 nav .grp { font-size:11.5px; text-transform:uppercase; letter-spacing:.1em; color:#657185; padding:20px 12px 8px; font-weight:600; }
@@ -131,3 +132,4 @@ code { background:var(--soft); padding:1px 6px; border-radius:5px; }
   main { padding:22px 16px 56px; } .form, .two, .composer { grid-template-columns:minmax(0,1fr); } .phone { position:static; }
   .login-wrap { grid-template-columns:minmax(0,1fr); } .login-side { display:none; } .search { width:100%; } .kpi { border-right:0; border-bottom:1px solid var(--line); } .kpi:last-child { border-bottom:0; }
 }
+.summary { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }

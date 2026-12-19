@@ -69,7 +69,7 @@ function formDialog(title, fields, onSave, saveLabel = "Save") {
 }
 
 /* ---------- sign in and first password ---------- */
-function brand() { return h("div", { class: "brand" }, h("div", { class: "mark" }, "A"), h("div", {}, h("b", {}, "Assisi Connect"), h("span", {}, "Teachers"))); }
+function brand() { return h("div", { class: "brand" }, h("img", { class: "mark", src: "/admin/logo.png", alt: "" }), h("div", {}, h("b", {}, "Assisi Connect"), h("span", {}, "Teachers"))); }
 function loginSide() { return h("div", { class: "login-side" }, brand(), h("div", {}, h("h2", {}, "Your classes, attendance and homework in one place."), h("p", {}, "What you record here reaches parents in the Assisi Connect app straight away.")), h("p", { style: "font-size:13px" }, "Assisi Vidyaniketan Public School")); }
 function loginView() {
   const err = h("div", { class: "err" }), email = h("input", { type: "email", autocomplete: "username", required: true }), pass = h("input", { type: "password", autocomplete: "current-password", required: true });
