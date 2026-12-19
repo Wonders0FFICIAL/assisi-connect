@@ -146,6 +146,10 @@ const pages = {
         h("td", {}, `${s.grade}-${s.section}`), h("td", {}, s.house),
         h("td", {}, s.parent ? h("div", {}, s.parent.name, h("div", { class: "mute" }, s.parent.phone)) : h("span", { class: "status bad" }, "No parent")),
         h("td", {}, h("div", { class: "acts" },
+          h("button", { class: "btn ghost sm", onclick: () => formDialog("Change attendance for " + s.name, [
+            { key: "date", label: "Date", type: "date", full: true }, { key: "status", label: "Status", type: "select", options: ["present", "absent", "half_day"], full: true },
+            { key: "reason", label: "Reason", full: true, hint: "Saved in the activity log with your name" }],
+            async (v) => { await api("PATCH", "/attendance", { studentId: s.id, date: v.date, status: v.status, reason: v.reason }); toast("Attendance changed"); }, { date: new Date().toLocaleDateString("en-CA") }, "Change") }, "Attendance"),
           h("button", { class: "btn ghost sm", onclick: () => formDialog("Edit " + s.name, fields(true), async (v) => { await api("PATCH", "/students/" + s.id, { name: v.name, grade: v.grade, section: v.section, rollNo: v.rollNo, house: v.house, dob: v.dob }); toast("Saved"); load(); }, s) }, "Edit"),
           h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Delete " + s.name + "?", "Their data is removed and the parent loses access to this child. This can’t be undone.")) { await api("DELETE", "/students/" + s.id); toast("Deleted"); load(); } }) }, "Delete"))))), "No students match."),
         h("div", { class: "foot" }, `${d.total} students`, h("div", { class: "tools" },

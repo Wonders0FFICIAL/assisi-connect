@@ -81,5 +81,5 @@ Free-tier facts (from Render's docs): the service **sleeps after 15 minutes with
 
 - Real SMS (OTP prints to the log). A provider such as MSG91 plugs in at `server/src/app.ts` in `/auth/otp`.
 - Push notifications, payments, photo uploads.
-- The teacher portal, staff management and fee entry (see `docs/PORTALS.md`). The admin portal v1 exists, see `docs/ADMIN.md`.
+- Marks entry, substitutions and fee entry (see `docs/PORTALS.md`). The admin portal exists (`docs/ADMIN.md`) and so does teacher portal v1 (`docs/TEACHER.md`).
 - The sample homework, marks and dates are copied once when you seed. Re-run the seed with `--reset` to refresh the dates.

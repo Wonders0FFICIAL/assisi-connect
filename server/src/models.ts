@@ -39,3 +39,5 @@ export const Feedback = make("Feedback", { parentId: String, category: String, r
 
 export const Admin = make("Admin", { email: { type: String, unique: true }, name: String, role: { type: String, default: "admin" }, staffId: String, disabled: { type: Boolean, default: false }, mustChange: { type: Boolean, default: false }, salt: String, hash: String, lastLogin: Date });
 export const AuditLog = make("AuditLog", { at: Date, admin: String, action: String, target: String, detail: Mixed }, (s) => s.index({ at: -1 }));
+
+export const Attendance = make("Attendance", { studentId: String, date: String, status: String, markedBy: String, createdAt: Date, editedAt: Date, editedBy: String, reason: String }, (s) => s.index({ studentId: 1, date: 1 }, { unique: true }));
