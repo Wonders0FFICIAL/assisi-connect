@@ -7,7 +7,8 @@ import { z } from "zod";
 import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
 import { HttpError } from "./errors";
-import { Admin, Attendance, AuditLog, Circular, Event, Notification, Parent, Staff, Student, StudentData } from "./models";
+import { rawBody, saveUpload } from "./files";
+import { Admin, Attendance, AuditLog, Circular, Doc, Event, Notification, Resource, Parent, Staff, Student, StudentData } from "./models";
 import { examsFor, feesFor, performanceFor } from "./studentContent";
 
 const NO_ID = { _id: 0 } as const;
@@ -29,6 +30,7 @@ const tempPassword = () => Array.from({ length: 12 }, () => ALPHABET[crypto.rand
 const Name = z.string().trim().min(2, "Enter the full name").max(60).regex(/^[\p{L}][\p{L} .'-]*$/u, "Names can only contain letters");
 const Phone = z.string().transform((s) => s.replace(/\D/g, "").slice(-10)).refine((s) => s.length === 10, "Enter the 10-digit mobile number");
 const Adm = z.string().trim().toUpperCase().regex(/^\d{4}[A-Z]?$/, "Admission number: 4 digits, optionally one letter (7089 or 7089P)");
+const FileUrl = z.string().regex(/^(\/files\/[a-f0-9]{32}\/[^/]+|https?:\/\/\S+)$/, "That attachment link is not valid");
 const Date_ = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date");
 const GRADES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] as const;
 const StudentBody = z.object({
@@ -177,18 +179,22 @@ export function adminRouter() {
     res.json({ ok: true });
   }));
 
+  /* ---------- uploads ---------- */
+  r.post("/files", rawBody, wrap(async (req, res) => { const f = await saveUpload(req, res.locals.admin.email); await audit(res, "file.upload", f.id, { name: f.name, size: f.size }); res.status(201).json(f); }));
+
   /* ---------- circulars (with audience) ---------- */
   const CircularBody = z.object({
     title: z.string().trim().min(3, "Add a title").max(120), summary: z.string().trim().min(3, "Add a short summary").max(240), body: z.string().trim().min(3, "Write the circular text").max(5000),
     category: z.enum(["General", "Academics", "Event", "Transport", "Fees", "Holiday"]), important: z.boolean().default(false), pinned: z.boolean().default(false),
     grades: z.array(z.enum(GRADES)).default([]), // empty = whole school
+    attachment: z.object({ name: z.string().max(100), url: FileUrl, size: z.string().max(20) }).nullable().optional(),
   });
   const paragraphs = (t: string) => t.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   r.get("/circulars", wrap(async (_req, res) => { res.json(await Circular.find({}, NO_ID).sort({ date: -1 }).lean()); }));
   r.post("/circulars", wrap(async (req, res) => {
     const b = parse(CircularBody, req.body);
     const id = "c-" + crypto.randomBytes(5).toString("hex");
-    const c = { id, title: b.title, summary: b.summary, body: paragraphs(b.body), category: b.category, important: b.important, pinned: b.pinned, grades: b.grades, date: addDays(0), postedBy: res.locals.admin.name || "Office" };
+    const c = { id, title: b.title, summary: b.summary, body: paragraphs(b.body), category: b.category, important: b.important, pinned: b.pinned, grades: b.grades, ...(b.attachment ? { attachment: b.attachment } : {}), date: addDays(0), postedBy: res.locals.admin.name || "Office" };
     await Circular.create(c);
     await Notification.create({ id: "n-" + id, kind: "circular", title: "New circular", body: b.title, at: new Date().toISOString(), href: `/circulars/${id}`, read: false, grades: b.grades });
     await audit(res, "circular.create", id, { title: b.title, grades: b.grades });
@@ -196,7 +202,7 @@ export function adminRouter() {
   }));
   r.put("/circulars/:id", wrap(async (req, res) => {
     const b = parse(CircularBody, req.body);
-    const out = await Circular.updateOne({ id: req.params.id }, { title: b.title, summary: b.summary, body: paragraphs(b.body), category: b.category, important: b.important, pinned: b.pinned, grades: b.grades });
+    const out = await Circular.updateOne({ id: req.params.id }, { $set: { title: b.title, summary: b.summary, body: paragraphs(b.body), category: b.category, important: b.important, pinned: b.pinned, grades: b.grades, ...(b.attachment ? { attachment: b.attachment } : {}) }, ...(b.attachment ? {} : { $unset: { attachment: 1 } }) });
     if (!out.matchedCount) throw new HttpError(404, "Circular not found.");
     await Notification.updateOne({ id: "n-" + req.params.id }, { body: b.title, grades: b.grades });
     await audit(res, "circular.update", String(req.params.id), { title: b.title });
@@ -267,6 +273,38 @@ export function adminRouter() {
       by.set(key, row);
     }
     res.json([...by.values()].sort((a, b) => a.grade - b.grade || a.class.localeCompare(b.class)));
+  }));
+
+  /* ---------- library (resources shown in the parent app) ---------- */
+  const ResourceBody = z.object({ title: z.string().trim().min(3, "Add a title").max(100), subject: z.string().trim().min(2).max(40), kind: z.enum(["pdf", "link", "doc", "video"]), url: FileUrl, size: z.string().max(20).optional() });
+  r.get("/resources", wrap(async (_req, res) => { res.json(await Resource.find({}, NO_ID).sort({ subject: 1, title: 1 }).lean()); }));
+  r.post("/resources", wrap(async (req, res) => {
+    const b = parse(ResourceBody, req.body);
+    const id = "rs-" + crypto.randomBytes(5).toString("hex");
+    await Resource.create({ id, ...b });
+    await audit(res, "resource.create", id, { title: b.title });
+    res.status(201).json({ id, ...b });
+  }));
+  r.delete("/resources/:id", wrap(async (req, res) => {
+    const out = await Resource.deleteOne({ id: req.params.id });
+    if (!out.deletedCount) throw new HttpError(404, "Resource not found.");
+    await audit(res, "resource.delete", String(req.params.id));
+    res.status(204).end();
+  }));
+
+  /* ---------- school profile (shown in the parent app's School screen) ---------- */
+  const SchoolBody = z.object({
+    name: z.string().trim().min(3).max(80), tagline: z.string().trim().max(80), address: z.string().trim().max(200), phone: z.string().trim().max(30), email: z.string().trim().email().max(80),
+    website: z.string().trim().url().max(120), timings: z.string().trim().max(80), mapsUrl: z.string().trim().url().max(300),
+    leaders: z.array(z.object({ name: z.string().trim().min(2).max(60), role: z.string().trim().min(2).max(60) })).max(8),
+    facts: z.array(z.object({ label: z.string().trim().min(1).max(30), value: z.string().trim().min(1).max(60) })).max(10),
+  });
+  r.get("/school", wrap(async (_req, res) => { res.json((await Doc.findOne({ key: "school" }).lean())?.data ?? {}); }));
+  r.put("/school", wrap(async (req, res) => {
+    const b = parse(SchoolBody, req.body);
+    await Doc.updateOne({ key: "school" }, { $set: { data: b } }, { upsert: true });
+    await audit(res, "school.update", "school");
+    res.json({ ok: true });
   }));
 
   /* ---------- staff and their logins ---------- */

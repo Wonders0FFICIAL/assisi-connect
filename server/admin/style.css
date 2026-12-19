@@ -133,3 +133,8 @@ code { background:var(--soft); padding:1px 6px; border-radius:5px; }
   .login-wrap { grid-template-columns:minmax(0,1fr); } .login-side { display:none; } .search { width:100%; } .kpi { border-right:0; border-bottom:1px solid var(--line); } .kpi:last-child { border-bottom:0; }
 }
 .summary { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+.filebox { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+.filechip { display:flex; align-items:center; gap:12px; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:var(--soft); }
+.filechip a { font-weight:600; color:var(--brand); word-break:break-all; }
+.pairs { display:grid; gap:8px; } .pairs .row { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; }

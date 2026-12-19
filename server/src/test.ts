@@ -5,7 +5,7 @@
 import mongoose from "mongoose";
 import { createApp } from "./app";
 import { config } from "./config";
-import { Admin, Attendance, Homework, Leave, Staff, Student } from "./models";
+import { Admin, Attendance, FileDoc, Homework, Leave, Mark, Resource, Staff, Student } from "./models";
 import { hashPassword } from "./admin";
 import { seed } from "./seed";
 import { todayIST } from "./teacher";
@@ -17,7 +17,7 @@ if (!mongoose.connection.name.includes("test")) {
 }
 process.argv.push("--reset");
 await seed();
-const server = createApp().listen(0);
+const server = createApp({ requestsPerMinute: 100_000 }).listen(0);
 const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
 let fails = 0;
 const ok = (n: string, c: boolean) => { console.log(c ? "PASS" : "FAIL", n); if (!c) fails++; };
@@ -204,6 +204,69 @@ ok("teacher posts homework", hw.status === 201 && hw.json.subject === ct!.subjec
 ok("parent sees the homework", (await call("GET", `/students/${april}/homework`, undefined, T)).json.some((x: { id: string }) => x.id === hw.json.id));
 ok("other teacher can't delete it", (await call("DELETE", `${TL}/homework/${hw.json.id}`, undefined, OT)).status === 404);
 ok("teacher deletes homework", (await call("DELETE", `${TL}/homework/${hw.json.id}`, undefined, CT)).status === 204);
+
+// uploads, library, school profile
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+const up = (path: string, tok: string, type: string, name: string, body: Buffer) => fetch(base + path, { method: "POST", headers: { "Content-Type": type, "x-file-name": encodeURIComponent(name), Authorization: "Bearer " + tok }, body: new Uint8Array(body) });
+const f1 = await up("/admin/api/files", A, "application/pdf", "Timetable PA1", PDF);
+const f1j = (await f1.json()) as { id: string; name: string; url: string; size: string };
+ok("admin uploads a PDF", f1.status === 201 && f1j.name === "Timetable PA1.pdf" && /^\/files\/[a-f0-9]{32}\//.test(f1j.url) && /KB|MB/.test(f1j.size));
+ok("upload needs a sign-in", (await up("/admin/api/files", "bad", "application/pdf", "x.pdf", PDF)).status === 401);
+ok("wrong file type refused", (await up("/admin/api/files", A, "text/html", "x.html", Buffer.from("<html>"))).status === 400);
+ok("fake PDF refused", (await up("/admin/api/files", A, "application/pdf", "x.pdf", Buffer.from("<html><script>alert(1)</script>"))).status === 400);
+ok("file over 8 MB refused", (await up("/admin/api/files", A, "application/pdf", "big.pdf", Buffer.concat([PDF, Buffer.alloc(9 * 1024 * 1024)]))).status === 413);
+const dl = await fetch(base + f1j.url);
+ok("file opens with the right headers", dl.status === 200 && dl.headers.get("content-type") === "application/pdf" && dl.headers.get("x-content-type-options") === "nosniff" && String(dl.headers.get("content-disposition")).startsWith("inline") && Buffer.from(await dl.arrayBuffer()).equals(PDF));
+ok("unknown file is 404", (await fetch(base + "/files/" + "0".repeat(32) + "/x.pdf")).status === 404);
+
+const attFile = { name: f1j.name, url: f1j.url, size: f1j.size };
+const circ = await call("POST", "/admin/api/circulars", { title: "PA-1 timetable", summary: "Dates for the first unit test", body: "See the attached timetable.", category: "Academics", important: false, pinned: false, grades: [], attachment: attFile }, A);
+ok("circular with an attachment", circ.status === 201 && circ.json.attachment.url === f1j.url);
+const seen = await call("GET", `/circulars/${circ.json.id}`, undefined, T);
+ok("parent gets a full link to the PDF", seen.json.attachment.url === base + f1j.url || /^https?:\/\/[^/]+\/files\//.test(seen.json.attachment.url));
+ok("link also in the list", (await call("GET", "/circulars", undefined, T)).json.find((x: { id: string }) => x.id === circ.json.id)?.attachment?.url?.startsWith("http"));
+ok("bad attachment link refused", (await call("POST", "/admin/api/circulars", { title: "Bad one", summary: "Bad one here", body: "text here", category: "General", attachment: { name: "x", url: "javascript:alert(1)", size: "1 KB" } }, A)).status === 400);
+ok("editing without a file removes it", (await call("PUT", `/admin/api/circulars/${circ.json.id}`, { title: "PA-1 timetable", summary: "Dates for the first unit test", body: "No attachment now.", category: "Academics", important: false, pinned: false, grades: [] }, A)).status === 200 && !(await call("GET", `/circulars/${circ.json.id}`, undefined, T)).json.attachment);
+await call("DELETE", `/admin/api/circulars/${circ.json.id}`, undefined, A);
+
+const rs = await call("POST", "/admin/api/resources", { title: "Class 9 Science worksheet", subject: "Science", kind: "pdf", url: f1j.url, size: f1j.size }, A);
+ok("add a library resource", rs.status === 201);
+ok("link resource needs https", (await call("POST", "/admin/api/resources", { title: "Bad link", subject: "Science", kind: "link", url: "ftp://x" }, A)).status === 400);
+ok("parent sees the resource with a full link", (await call("GET", "/resources", undefined, T)).json.some((x: { id: string; url: string }) => x.id === rs.json.id && x.url.startsWith("http")));
+ok("remove a resource", (await call("DELETE", `/admin/api/resources/${rs.json.id}`, undefined, A)).status === 204 && !(await call("GET", "/resources", undefined, T)).json.some((x: { id: string }) => x.id === rs.json.id));
+const sch = (await call("GET", "/admin/api/school", undefined, A)).json;
+ok("school profile loads", sch.name && Array.isArray(sch.leaders));
+ok("school profile rejects a bad email", (await call("PUT", "/admin/api/school", { ...sch, email: "nope" }, A)).status === 400);
+ok("school profile saves", (await call("PUT", "/admin/api/school", { ...sch, tagline: "Test tagline", leaders: [{ name: "Suma Paul", role: "Principal" }] }, A)).status === 200 && (await call("GET", "/school", undefined, T)).json.tagline === "Test tagline");
+await call("PUT", "/admin/api/school", sch, A);
+
+// teacher uploads and marks
+const tf = await up(`${TL}/files`, CT, "application/pdf", "Worksheet 4.pdf", PDF);
+const tfj = (await tf.json()) as { name: string; url: string; size: string };
+ok("teacher uploads a worksheet", tf.status === 201);
+ok("parent token can't upload", (await up(`${TL}/files`, T, "application/pdf", "x.pdf", PDF)).status === 401);
+const hwa = await call("POST", `${TL}/homework`, { class: cls, title: "Worksheet 4", due: todayIST(2), attachment: tfj }, CT);
+ok("homework with a worksheet", hwa.status === 201 && (await call("GET", `/students/${april}/homework`, undefined, T)).json.find((x: { id: string }) => x.id === hwa.json.id)?.attachment?.url?.startsWith("http"));
+await call("DELETE", `${TL}/homework/${hwa.json.id}`, undefined, CT);
+
+const mk0 = await call("GET", `${TL}/marks?class=${cls}&term=PA-1`, undefined, CT);
+ok("marks sheet loads empty", mk0.status === 200 && mk0.json.subject === ct!.subject && mk0.json.max === null && mk0.json.rows.length === roster.json.length);
+ok("other teacher can't see marks sheet", (await call("GET", `${TL}/marks?class=${cls}&term=PA-1`, undefined, OT)).status === 403);
+const mate = roster.json.find((x: { id: string }) => x.id !== april).id as string;
+const mrec = (a: number | null, b: number | null) => [{ studentId: april, marks: a }, { studentId: mate, marks: b }];
+ok("marks over the maximum refused", (await call("POST", `${TL}/marks`, { class: cls, term: "PA-1", max: 50, records: mrec(51, null) }, CT)).status === 400);
+ok("marks for a stranger refused", (await call("POST", `${TL}/marks`, { class: cls, term: "PA-1", max: 50, records: [{ studentId: "st-nobody", marks: 5 }] }, CT)).status === 400);
+ok("other teacher can't enter marks", (await call("POST", `${TL}/marks`, { class: cls, term: "PA-1", max: 50, records: mrec(40, 30) }, OT)).status === 403);
+ok("teacher enters marks", (await call("POST", `${TL}/marks`, { class: cls, term: "PA-1", max: 50, records: mrec(42, 30) }, CT)).json.saved === 2);
+const pf = (await call("GET", `/students/${april}/performance`, undefined, T)).json;
+const pa1 = pf.terms.find((x: { term: string }) => x.term === "PA-1");
+const sub = pa1?.subjects.find((x: { subject: string }) => x.subject === ct!.subject);
+ok("parent sees the real marks with class average and rank", pf.terms.length === 1 && sub.marks === 42 && sub.max === 50 && sub.classAvg === 36 && pa1.rank === 1 && pa1.classSize === 2);
+ok("marks sheet remembers the maximum", (await call("GET", `${TL}/marks?class=${cls}&term=PA-1`, undefined, CT)).json.max === 50);
+ok("blank clears a mark", (await call("POST", `${TL}/marks`, { class: cls, term: "PA-1", max: 50, records: mrec(null, 30) }, CT)).json.blank === 1 && (await call("GET", `/students/${april}/performance`, undefined, T)).json.terms.length > 1);
+const aud2 = (await call("GET", "/admin/api/audit", undefined, A)).json as { action: string }[];
+ok("marks entry is in the activity log", aud2.some((x) => x.action === "marks.save") && aud2.some((x) => x.action === "file.upload"));
+await Mark.deleteMany({}); await FileDoc.deleteMany({}); await Resource.deleteMany({ id: rs.json.id });
 ok("teacher page served", (await fetch(base + "/teacher/")).status === 200);
 ok("home page links to both portals", await (await fetch(base + "/")).text().then((t) => t.includes("/teacher/") && t.includes("/admin/")));
 ok("portal files are always revalidated", (await fetch(base + "/admin/app.js")).headers.get("cache-control") === "no-cache");

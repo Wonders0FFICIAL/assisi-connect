@@ -10,7 +10,8 @@ import { adminRouter } from "./admin";
 import { teacherRouter } from "./teacher";
 import { config } from "./config";
 import { HttpError } from "./errors";
-import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
+import { absolutize, originOf, serveFile } from "./files";
+import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
 
 const NO_ID = { _id: 0 } as const;
 const normAdm = (s: string) => s.trim().toUpperCase();
@@ -26,15 +27,42 @@ const MISMATCH = "These details don’t match the school’s records. Check the 
 
 type ParentDoc = { id: string; name: string; relation: string; phone: string; studentIds: string[]; linked: string[] };
 
-export function createApp() {
+
+type TermOut = { term: string; rank: number; classSize: number; subjects: { subject: string; marks: number; max: number; classAvg: number }[] };
+/** Builds the report-card terms for one student from the marks teachers entered, with class average and rank. */
+async function realTerms(studentId: string, grade: string, section: string): Promise<TermOut[]> {
+  const mine = (await Mark.find({ studentId }, { _id: 0 }).lean()) as { term: string; subject: string; marks: number; max: number; at: Date }[];
+  if (!mine.length) return [];
+  const mates = ((await Student.find({ grade, section }, { id: 1 }).lean()) as { id: string }[]).map((x) => x.id);
+  const terms = [...new Set(mine.map((m) => m.term))];
+  const all = (await Mark.find({ studentId: { $in: mates }, term: { $in: terms } }, { _id: 0 }).lean()) as { studentId: string; term: string; subject: string; marks: number; max: number }[];
+  return terms.map((term) => {
+    const inTerm = all.filter((m) => m.term === term);
+    const pct = new Map<string, number>();
+    for (const id of new Set(inTerm.map((m) => m.studentId))) {
+      const ms = inTerm.filter((m) => m.studentId === id);
+      pct.set(id, ms.reduce((a, m) => a + m.marks, 0) / ms.reduce((a, m) => a + m.max, 0));
+    }
+    const mineP = pct.get(studentId) ?? 0;
+    const subjects = mine.filter((m) => m.term === term).sort((a, b) => a.subject.localeCompare(b.subject)).map((m) => {
+      const same = inTerm.filter((x) => x.subject === m.subject);
+      const avg = same.reduce((a, x) => a + x.marks / x.max, 0) / same.length;
+      return { subject: m.subject, marks: m.marks, max: m.max, classAvg: Math.round(avg * m.max * 10) / 10 };
+    });
+    return { term, rank: 1 + [...pct.values()].filter((p) => p > mineP).length, classSize: pct.size, subjects };
+  });
+}
+
+export function createApp(opts: { requestsPerMinute?: number } = {}) {
   const app = express();
   app.set("trust proxy", 1);
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(",") }));
   app.use(express.json({ limit: "50kb" }));
-  app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
+  app.use(rateLimit({ windowMs: 60_000, limit: opts.requestsPerMinute ?? 120, standardHeaders: true, legacyHeaders: false }));
 
   app.get("/health", (_req, res) => { res.json({ ok: true }); });
+  app.get("/files/:id/:name", wrap(serveFile));
 
   /* ---------- auth ---------- */
   const otpLimit = rateLimit({ windowMs: 3600_000, limit: 5, keyGenerator: (req) => phone10(String(req.body?.phone ?? "")) || ipKeyGenerator(req.ip ?? "0.0.0.0"), message: { message: "Too many codes requested. Try again in an hour." } });
@@ -124,9 +152,14 @@ export function createApp() {
     if (!row) throw new HttpError(404, "Not available yet.");
     // once the class teacher has marked attendance, the real register replaces the placeholder numbers
     const recs = (await Attendance.find({ studentId: s.id }, { status: 1 }).lean()) as { status: string }[];
-    if (!recs.length) return res.json(row.data);
-    const present = recs.reduce((n, x) => n + (x.status === "present" ? 1 : x.status === "half_day" ? 0.5 : 0), 0);
-    res.json({ ...row.data, attendance: present / recs.length, daysPresent: Math.round(present), daysTotal: recs.length });
+    let out = row.data as Record<string, unknown>;
+    if (recs.length) {
+      const present = recs.reduce((n, x) => n + (x.status === "present" ? 1 : x.status === "half_day" ? 0.5 : 0), 0);
+      out = { ...out, attendance: present / recs.length, daysPresent: Math.round(present), daysTotal: recs.length };
+    }
+    // once teachers have entered marks for this child, those replace the placeholder terms
+    const terms = await realTerms(s.id as string, s.grade as string, s.section as string);
+    res.json(terms.length ? { ...out, terms } : out);
   }));
   app.get("/students/:id/exams", ...kind("exams"));
   app.get("/students/:id/fees", ...kind("fees"));
@@ -134,7 +167,7 @@ export function createApp() {
 
   app.get("/students/:id/homework", ...guard(async (req, res) => {
     const s = await child(req, res);
-    res.json(await Homework.find({ class: `${s.grade}-${s.section}` }, NO_ID).sort({ due: 1 }).lean());
+    res.json(absolutize(await Homework.find({ class: `${s.grade}-${s.section}` }, NO_ID).sort({ due: 1 }).lean(), originOf(req)));
   }));
 
   app.get("/students/:id/birthdays", ...guard(async (req, res) => {
@@ -173,9 +206,9 @@ export function createApp() {
 
   type Finder = { find: (f: object, p: object) => { sort: (s: object) => { lean: () => Promise<unknown> } } };
   const list = (path: string, model: unknown, sort: Record<string, 1 | -1> = {}, filterFor?: (grades: string[]) => object) =>
-    app.get(path, ...guard(async (_req, res) => {
+    app.get(path, ...guard(async (req, res) => {
       const grades = filterFor ? (await Student.find({ id: { $in: me(res).linked } }, { grade: 1 }).lean()).map((s: { grade: string }) => s.grade) : [];
-      res.json(await (model as Finder).find(filterFor ? filterFor(grades) : {}, NO_ID).sort(sort).lean());
+      res.json(absolutize(await (model as Finder).find(filterFor ? filterFor(grades) : {}, NO_ID).sort(sort).lean(), originOf(req)));
     }));
   /** A circular with no grades goes to the whole school; otherwise only parents with a child in one of those grades see it. */
   const audience = (grades: string[]) => ({ $or: [{ grades: { $exists: false } }, { grades: { $size: 0 } }, { grades: { $in: grades } }] });
@@ -189,7 +222,7 @@ export function createApp() {
     const grades = (await Student.find({ id: { $in: me(res).linked } }, { grade: 1 }).lean()).map((s: { grade: string }) => s.grade);
     const c = await Circular.findOne({ id: req.params.id, ...audience(grades) }, NO_ID).lean();
     if (!c) throw new HttpError(404, "Circular not found.");
-    res.json(c);
+    res.json(absolutize(c, originOf(req)));
   }));
   app.get("/school", ...guard(async (_req, res) => res.json((await Doc.findOne({ key: "school" }).lean())?.data)));
 
@@ -210,6 +243,9 @@ export function createApp() {
   app.use((_req, res) => { res.status(404).json({ message: "Not found." }); });
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof HttpError) return res.status(err.status).json({ message: err.message });
+    const type = (err as { type?: string }).type;
+    if (type === "entity.too.large") return res.status(413).json({ message: "That file is too large. The limit is 8 MB." });
+    if (type === "entity.parse.failed") return res.status(400).json({ message: "That request could not be read." });
     console.error(err);
     res.status(500).json({ message: "Something went wrong on our side. Try again." });
   });

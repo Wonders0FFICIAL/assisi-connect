@@ -7,7 +7,8 @@ import { z } from "zod";
 import { hashPassword } from "./admin";
 import { config } from "./config";
 import { HttpError } from "./errors";
-import { Admin, Attendance, AuditLog, Homework, Leave, Parent, Staff, Student } from "./models";
+import { rawBody, saveUpload } from "./files";
+import { Admin, Attendance, AuditLog, Homework, Leave, Mark, Parent, Staff, Student } from "./models";
 
 const NO_ID = { _id: 0 } as const;
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -138,14 +139,18 @@ export function teacherRouter() {
     res.json({ ok: true });
   }));
 
+  /* ---------- uploads ---------- */
+  r.post("/files", rawBody, wrap(async (req, res) => { const f = await saveUpload(req, (res.locals.account as Row).email); await audit(res, "file.upload", f.id, { name: f.name, size: f.size }); res.status(201).json(f); }));
+
   /* ---------- homework ---------- */
-  const HomeworkBody = z.object({ class: z.string(), title: z.string().trim().min(3, "Add a title").max(100), details: z.string().trim().max(500).optional(), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a due date"), kind: z.enum(["homework", "project", "note"]).default("homework") });
+  const HomeworkBody = z.object({ class: z.string(), title: z.string().trim().min(3, "Add a title").max(100), details: z.string().trim().max(500).optional(), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a due date"), kind: z.enum(["homework", "project", "note"]).default("homework"),
+    attachment: z.object({ name: z.string().max(100), url: z.string().regex(/^(\/files\/[a-f0-9]{32}\/[^/]+|https?:\/\/\S+)$/, "That attachment link is not valid"), size: z.string().max(20) }).nullable().optional() });
   r.get("/homework", wrap(async (_req, res) => { res.json(await Homework.find({ postedBy: me(res).id }, NO_ID).sort({ due: -1 }).limit(100).lean()); }));
   r.post("/homework", wrap(async (req, res) => {
     const b = parse(HomeworkBody, req.body);
     needClass(res, b.class);
     if (b.due < todayIST()) throw new HttpError(400, "The due date can’t be in the past.");
-    const h = { id: "hw-" + crypto.randomBytes(5).toString("hex"), class: b.class, subject: me(res).subject, title: b.title, details: b.details || undefined, assigned: todayIST(), due: b.due, kind: b.kind, postedBy: me(res).id, postedByName: me(res).name };
+    const h = { id: "hw-" + crypto.randomBytes(5).toString("hex"), class: b.class, subject: me(res).subject, title: b.title, details: b.details || undefined, assigned: todayIST(), due: b.due, kind: b.kind, ...(b.attachment ? { attachment: b.attachment } : {}), postedBy: me(res).id, postedByName: me(res).name };
     await Homework.create(h);
     await audit(res, "homework.post", h.id, { class: h.class, title: h.title });
     res.status(201).json(h);
@@ -155,6 +160,47 @@ export function teacherRouter() {
     if (!out.deletedCount) throw new HttpError(404, "Homework not found.");
     await audit(res, "homework.delete", String(req.params.id));
     res.status(204).end();
+  }));
+
+  /* ---------- marks (a teacher enters marks for their own subject; no approval step) ---------- */
+  const classStudents = async (cls: string) => {
+    const [grade, section] = cls.split("-");
+    return (await Student.find({ grade, section }, NO_ID).sort({ rollNo: 1 }).lean()) as Row[];
+  };
+  r.get("/marks", wrap(async (req, res) => {
+    const cls = String(req.query.class ?? ""), term = String(req.query.term ?? "").trim();
+    needClass(res, cls);
+    const students = await classStudents(cls);
+    const ids = students.map((x) => x.id as string);
+    const [existing, terms] = await Promise.all([
+      term ? (Mark.find({ studentId: { $in: ids }, term, subject: me(res).subject }, NO_ID).lean() as Promise<Row[]>) : Promise.resolve([] as Row[]),
+      Mark.distinct("term", { studentId: { $in: ids } }) as Promise<string[]>,
+    ]);
+    res.json({ class: cls, term, subject: me(res).subject, max: existing[0]?.max ?? null, terms: terms.sort(), rows: students.map((x) => ({ id: x.id, name: x.name, rollNo: x.rollNo, marks: existing.find((m) => m.studentId === x.id)?.marks ?? null })) });
+  }));
+  const MarksBody = z.object({
+    class: z.string(), term: z.string().trim().min(2, "Name the exam, for example PA-1").max(30).regex(/^[\p{L}\p{N} ./-]+$/u, "Use letters, numbers and spaces only"),
+    max: z.coerce.number().int().min(1, "Enter the maximum marks").max(1000),
+    records: z.array(z.object({ studentId: z.string(), marks: z.number().min(0).nullable() })).min(1).max(100),
+  });
+  r.post("/marks", wrap(async (req, res) => {
+    const b = parse(MarksBody, req.body);
+    needClass(res, b.class);
+    const students = await classStudents(b.class);
+    const byId = new Map(students.map((x) => [x.id as string, x]));
+    for (const rec of b.records) {
+      const st = byId.get(rec.studentId);
+      if (!st) throw new HttpError(400, "A student in the list is not in this class.");
+      if (rec.marks !== null && rec.marks > b.max) throw new HttpError(400, `${st.name}: marks can’t be more than ${b.max}.`);
+    }
+    const subject = me(res).subject as string, now = new Date();
+    const ops = b.records.map((rec) => rec.marks === null
+      ? { deleteOne: { filter: { studentId: rec.studentId, term: b.term, subject } } }
+      : { updateOne: { filter: { studentId: rec.studentId, term: b.term, subject }, update: { $set: { marks: rec.marks, max: b.max, by: me(res).id, at: now } }, upsert: true } });
+    await Mark.bulkWrite(ops);
+    const saved = b.records.filter((x) => x.marks !== null).length;
+    await audit(res, "marks.save", b.class, { term: b.term, subject, max: b.max, saved });
+    res.json({ saved, blank: b.records.length - saved });
   }));
 
   return r;

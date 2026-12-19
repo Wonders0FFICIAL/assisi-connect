@@ -21,6 +21,8 @@ const ICONS = { // static, trusted markup only
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', students: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   parents: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', circulars: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
   staff: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-5.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', log: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  school: '<path d="M3 10l9-6 9 6v2H3zM5 12v7M10 12v7M14 12v7M19 12v7M3 21h18"/>',
   check: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 12l3 3 5-6M8 2v4M16 2v4"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V4M6 10l6-6 6 6M5 20h14"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', pin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/>',
 };
@@ -81,6 +83,34 @@ function secretDialog(title, email, password) {
     h("div", {}, h("label", {}, "Email"), h("div", { class: "secret", style: "font-size:16px" }, email)), h("div", {}, h("label", {}, "Temporary password"), h("div", { class: "secret" }, password)),
     h("div", { class: "tools" }, h("button", { class: "btn", onclick: () => { navigator.clipboard?.writeText(`Email: ${email}\nTemporary password: ${password}`); toast("Copied"); } }, "Copy both"), h("button", { class: "btn ghost", onclick: () => close() }, "Done"))));
 }
+/* ---------- file uploads ---------- */
+const MIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
+async function uploadFile(file) {
+  if (file.size > 8 * 1024 * 1024) throw new Error("That file is over 8 MB.");
+  const type = MIME[(file.name.split(".").pop() || "").toLowerCase()] || file.type;
+  const res = await fetch(API + "/files", { method: "POST", headers: { "Content-Type": type, "x-file-name": encodeURIComponent(file.name), Authorization: "Bearer " + token }, body: file });
+  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch { /* not json */ }
+  if (!res.ok) throw new Error((data && data.message) || "The upload did not work. Try again.");
+  return data;
+}
+/** A small "attach a file" control. get() returns {name, url, size} or null. */
+function filePicker(initial, onChange) {
+  let value = initial || null;
+  const box = h("div", { class: "filebox" }), status = h("div", { class: "hint" });
+  const input = h("input", { type: "file", accept: ".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx", hidden: true });
+  const paint = () => box.replaceChildren(value
+    ? h("div", { class: "filechip" }, h("a", { href: value.url, target: "_blank", rel: "noopener" }, value.name), h("span", { class: "mute" }, value.size), h("button", { type: "button", class: "btn ghost sm", onclick: () => { value = null; paint(); onChange && onChange(null); } }, "Remove"))
+    : h("button", { type: "button", class: "btn ghost sm", onclick: () => input.click() }, "Attach a file"), status);
+  input.addEventListener("change", async () => {
+    const f = input.files[0]; input.value = ""; if (!f) return;
+    status.textContent = "Uploading..."; box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try { const r = await uploadFile(f); value = { name: r.name, url: r.url, size: r.size }; status.textContent = ""; paint(); onChange && onChange(value); }
+    catch (x) { status.textContent = x.message; box.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
+  });
+  paint();
+  return { el: h("div", {}, box, input), get: () => value };
+}
+
 const pageHead = (title, sub, ...tools) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), sub && h("p", {}, sub)), h("div", { class: "tools" }, tools));
 const searchBox = (ph, onInput) => { let t; const i = h("input", { placeholder: ph, oninput: (e) => { clearTimeout(t); t = setTimeout(() => onInput(e.target.value), 250); } }); return h("div", { class: "search" }, icon("search"), i); };
 const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, empty);
@@ -250,6 +280,59 @@ const pages = {
     return h("div", {}, pageHead("Attendance", "Marked by each class teacher. To change a student's day, use Students, then Attendance."), panel([di, only, h("div", { class: "sp" }), sum], box));
   },
 
+  async library() {
+    const list = await api("GET", "/resources");
+    const SUBJECTS = ["General", "English", "Hindi", "Malayalam", "Mathematics", "Social Science", "Science", "Physics", "Chemistry", "Biology", "Computer Science", "Arts", "Crafts", "PE", "Music", "Dance", "Robotics", "Library"];
+    const KIND = { pdf: "PDF", doc: "Document", link: "Link", video: "Video" };
+    const add = () => {
+      const err = h("div", { class: "err" }), title = h("input", { maxlength: 100, placeholder: "e.g. Class 9 Science worksheet 3" });
+      const subject = h("select", {}, SUBJECTS.map((x) => h("option", { value: x }, x)));
+      const type = h("select", {}, h("option", { value: "file" }, "A file I upload"), h("option", { value: "link" }, "A web link"), h("option", { value: "video" }, "A video link"));
+      const pick = filePicker(null), url = h("input", { placeholder: "https://..." });
+      const fileRow = h("div", {}, h("label", {}, "File"), pick.el, h("div", { class: "hint" }, "PDF, image, Word, Excel or PowerPoint, up to 8 MB")), urlRow = h("div", {}, h("label", {}, "Link"), url);
+      const sync = () => { fileRow.hidden = type.value !== "file"; urlRow.hidden = type.value === "file"; }; type.addEventListener("change", sync); sync();
+      const save = h("button", { class: "btn" }, "Add to library");
+      const close = dialog("Add to the library", h("form", { class: "grid", onsubmit: async (e) => {
+        e.preventDefault(); err.textContent = "";
+        const f = pick.get(); const isFile = type.value === "file";
+        if (isFile && !f) { err.textContent = "Attach a file first."; return; }
+        if (!isFile && !/^https?:\/\//.test(url.value.trim())) { err.textContent = "Paste a full link starting with https://"; return; }
+        save.disabled = true;
+        try { await api("POST", "/resources", { title: title.value, subject: subject.value, kind: isFile ? (/\.pdf$/i.test(f.name) ? "pdf" : "doc") : type.value, url: isFile ? f.url : url.value.trim(), size: isFile ? f.size : undefined }); toast("Added. Parents can see it in the app."); close(); render(); }
+        catch (x) { err.textContent = x.message; save.disabled = false; }
+      } }, h("div", {}, h("label", {}, "Title"), title), h("div", { class: "form" }, h("div", {}, h("label", {}, "Subject"), subject), h("div", {}, h("label", {}, "What is it?"), type)), fileRow, urlRow,
+      h("div", { class: "tools" }, save, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err));
+    };
+    const del = (x) => guarded(async () => { if (!(await ask("Remove " + x.title + "?", "Parents will no longer see it in the app."))) return; await api("DELETE", "/resources/" + x.id); toast("Removed"); render(); });
+    return h("div", {}, pageHead("Library", "Study material and documents parents see in the app under Resources", h("button", { class: "btn", onclick: add }, icon("plus"), "Add resource")),
+      panel(null, tableOf(["Title", "Subject", "Type", "Size", ""], list.map((x) => h("tr", {}, h("td", {}, h("a", { href: x.url, target: "_blank", rel: "noopener" }, x.title)), h("td", {}, x.subject), h("td", {}, h("span", { class: "pill" }, KIND[x.kind] || x.kind)), h("td", {}, x.size || ""),
+        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn danger sm", onclick: () => del(x) }, "Remove"))))), "Nothing here yet. Add a worksheet, a syllabus or a useful link.")));
+  },
+
+  async school() {
+    const d = await api("GET", "/school");
+    const field = (key, label, extra = {}) => ({ key, label, input: h("input", { value: d[key] || "", maxlength: 300, ...extra }) });
+    const fields = [field("name", "School name"), field("tagline", "Tagline"), field("address", "Address"), field("phone", "Phone"), field("email", "Email", { type: "email" }), field("website", "Website", { type: "url" }), field("timings", "School hours"), field("mapsUrl", "Google Maps link", { type: "url" })];
+    const pairs = (items, [k1, l1], [k2, l2], max) => {
+      const rowsBox = h("div", { class: "pairs" }), state = items.map((x) => ({ ...x }));
+      const paint = () => rowsBox.replaceChildren(...state.map((row, i) => h("div", { class: "row" },
+        h("input", { value: row[k1] || "", placeholder: l1, oninput: (e) => { row[k1] = e.target.value; } }), h("input", { value: row[k2] || "", placeholder: l2, oninput: (e) => { row[k2] = e.target.value; } }),
+        h("button", { type: "button", class: "btn ghost sm", onclick: () => { state.splice(i, 1); paint(); } }, "Remove"))),
+        state.length < max && h("div", {}, h("button", { type: "button", class: "btn ghost sm", onclick: () => { state.push({}); paint(); } }, "Add a row")));
+      paint(); return { el: rowsBox, get: () => state.filter((x) => (x[k1] || "").trim() && (x[k2] || "").trim()) };
+    };
+    const leaders = pairs(d.leaders || [], ["name", "Name"], ["role", "Role"], 8), facts = pairs(d.facts || [], ["label", "Label, e.g. Board"], ["value", "Value, e.g. CBSE"], 10);
+    const err = h("div", { class: "err" }), save = h("button", { class: "btn" }, "Save changes");
+    const form = h("form", { class: "card", style: "display:grid;gap:18px;padding:24px;max-width:760px", onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = ""; save.disabled = true;
+      const body = Object.fromEntries(fields.map((f) => [f.key, f.input.value])); body.leaders = leaders.get(); body.facts = facts.get();
+      try { await api("PUT", "/school", body); toast("Saved. The app shows this on its School screen."); } catch (x) { err.textContent = x.message; }
+      save.disabled = false;
+    } }, h("div", { class: "form" }, fields.map((f) => h("div", {}, h("label", {}, f.label), f.input))),
+      h("div", {}, h("label", {}, "Leadership shown in the app"), leaders.el), h("div", {}, h("label", {}, "Quick facts"), facts.el), h("div", { class: "tools" }, save), err);
+    return h("div", {}, pageHead("School profile", "The details parents see on the School screen of the app"), form);
+  },
+
   async logins() {
     const box = h("div", {}, skeleton());
     async function load() {
@@ -272,7 +355,7 @@ const pages = {
       h("td", {}, new Date(r.at).toLocaleString("en-IN")), h("td", {}, r.admin), h("td", {}, h("span", { class: "pill" }, r.action)), h("td", { class: "mute" }, r.target + (r.detail ? " " + JSON.stringify(r.detail) : "")))), "No activity yet.")));
   },
 };
-const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["activity", "Activity log", "log"]]]];
+const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
 
 /* ---------- circular composer with live phone preview ---------- */
 function composer(existing, after) {
@@ -283,24 +366,25 @@ function composer(existing, after) {
   const category = h("select", {}, ["General", "Academics", "Event", "Transport", "Fees", "Holiday"].map((o) => h("option", { value: o }, o))); category.value = c.category || "General";
   const imp = h("input", { type: "checkbox" }); imp.checked = !!c.important; const pin = h("input", { type: "checkbox" }); pin.checked = !!c.pinned;
   let grades = new Set(c.grades || []);
+  const attach = filePicker(c.attachment, () => paint());
   const chips = h("div", { class: "chips" });
   const prev = h("div", { class: "pc" }), err = h("div", { class: "err" });
   const paintChips = () => chips.replaceChildren(h("button", { type: "button", class: "chip" + (grades.size === 0 ? " on" : ""), onclick: () => { grades = new Set(); paintChips(); paint(); } }, "Whole school"),
     ...GRADES.map((g) => h("button", { type: "button", class: "chip" + (grades.has(g) ? " on" : ""), onclick: () => { grades.has(g) ? grades.delete(g) : grades.add(g); paintChips(); paint(); } }, "Class " + g)));
   const paint = () => prev.replaceChildren(h("div", { class: "tools" }, h("span", { class: "pill" }, category.value), imp.checked && h("span", { class: "pill red" }, "Important"), pin.checked && h("span", { class: "pill gold" }, "Pinned")),
     h("h4", {}, title.value || "Your title appears here"), h("p", {}, summary.value || "The short summary appears here."),
-    h("div", { class: "body" }, body.value.split(/\n\s*\n/).filter((x) => x.trim()).slice(0, 4).map((x) => h("p", {}, x.trim()))),
+    h("div", { class: "body" }, body.value.split(/\n\s*\n/).filter((x) => x.trim()).slice(0, 4).map((x) => h("p", {}, x.trim()))), attach.get() ? h("div", { class: "pill" }, "Attached: " + attach.get().name) : false,
     h("div", { class: "hint" }, grades.size ? "Sent to parents with a child in Class " + [...grades].sort((a, b) => a - b).join(", ") : "Sent to every parent"));
   for (const el of [title, summary, body, category, imp, pin]) el.addEventListener("input", paint), el.addEventListener("change", paint);
   paintChips(); paint();
   const publish = h("button", { class: "btn" }, existing ? "Save changes" : "Publish now");
   const form = h("form", { class: "composer", onsubmit: async (e) => {
     e.preventDefault(); err.textContent = ""; publish.disabled = true;
-    const payload = { title: title.value, summary: summary.value, body: body.value, category: category.value, important: imp.checked, pinned: pin.checked, grades: [...grades] };
+    const payload = { title: title.value, summary: summary.value, body: body.value, category: category.value, important: imp.checked, pinned: pin.checked, grades: [...grades], attachment: attach.get() };
     try { existing ? await api("PUT", "/circulars/" + existing.id, payload) : await api("POST", "/circulars", payload); toast(existing ? "Saved" : "Published to parents"); close(); (after || window.__reloadCirculars || (() => {}))(); }
     catch (x) { err.textContent = x.message; publish.disabled = false; }
   } },
-    h("div", { class: "grid" }, h("div", {}, h("label", {}, "Title"), title), h("div", {}, h("label", {}, "Short summary"), summary), h("div", {}, h("label", {}, "Full text"), body),
+    h("div", { class: "grid" }, h("div", {}, h("label", {}, "Title"), title), h("div", {}, h("label", {}, "Short summary"), summary), h("div", {}, h("label", {}, "Full text"), body), h("div", {}, h("label", {}, "Attachment (optional)"), attach.el, h("div", { class: "hint" }, "PDF, image, Word, Excel or PowerPoint, up to 8 MB. Parents open it from the circular.")),
       h("div", { class: "form" }, h("div", {}, h("label", {}, "Category"), category), h("div", { class: "grid", style: "gap:8px;align-content:end" }, h("label", { class: "check" }, imp, "Mark as important"), h("label", { class: "check" }, pin, "Pin to the top"))),
       h("div", {}, h("label", {}, "Who should receive it?"), chips), h("div", { class: "tools" }, publish, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err),
     h("div", { class: "phone" }, h("div", { class: "lbl" }, "How parents will see it"), prev));

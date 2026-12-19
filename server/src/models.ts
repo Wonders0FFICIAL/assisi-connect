@@ -41,3 +41,8 @@ export const Admin = make("Admin", { email: { type: String, unique: true }, name
 export const AuditLog = make("AuditLog", { at: Date, admin: String, action: String, target: String, detail: Mixed }, (s) => s.index({ at: -1 }));
 
 export const Attendance = make("Attendance", { studentId: String, date: String, status: String, markedBy: String, createdAt: Date, editedAt: Date, editedBy: String, reason: String }, (s) => s.index({ studentId: 1, date: 1 }, { unique: true }));
+
+/** Uploaded files (circular PDFs, homework sheets, library items). Kept in the database so it needs no extra service. */
+export const FileDoc = make("FileDoc", { id: { type: String, unique: true }, name: String, mime: String, size: Number, data: Buffer, by: String, at: Date });
+/** One mark for one student in one exam and subject. Entered by that subject's teacher. */
+export const Mark = make("Mark", { studentId: String, term: String, subject: String, marks: Number, max: Number, by: String, at: Date }, (s) => s.index({ studentId: 1, term: 1, subject: 1 }, { unique: true }));

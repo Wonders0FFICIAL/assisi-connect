@@ -20,6 +20,7 @@ function h(tag, attrs, ...kids) {
 const ICONS = { // static, trusted markup only
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', check: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 12l3 3 5-6M8 2v4M16 2v4"/>',
   mail: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
 };
 const icon = (n) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.innerHTML = ICONS[n] || ""; return s; };
@@ -28,6 +29,34 @@ const initials = (n) => n.replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/i, "").split(/\s+/).sli
 const fmtDate = (d) => (d ? new Date(d + (d.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
 const todayStr = (off = 0) => new Date(Date.now() + off * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const skeleton = () => h("div", { class: "skelbox" }, [1, 2, 3, 4].map(() => h("div", { class: "skel" })));
+/* ---------- file uploads ---------- */
+const MIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
+async function uploadFile(file) {
+  if (file.size > 8 * 1024 * 1024) throw new Error("That file is over 8 MB.");
+  const type = MIME[(file.name.split(".").pop() || "").toLowerCase()] || file.type;
+  const res = await fetch(API + "/files", { method: "POST", headers: { "Content-Type": type, "x-file-name": encodeURIComponent(file.name), Authorization: "Bearer " + token }, body: file });
+  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch { /* not json */ }
+  if (!res.ok) throw new Error((data && data.message) || "The upload did not work. Try again.");
+  return data;
+}
+/** A small "attach a file" control. get() returns {name, url, size} or null. */
+function filePicker(initial, onChange) {
+  let value = initial || null;
+  const box = h("div", { class: "filebox" }), status = h("div", { class: "hint" });
+  const input = h("input", { type: "file", accept: ".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx", hidden: true });
+  const paint = () => box.replaceChildren(value
+    ? h("div", { class: "filechip" }, h("a", { href: value.url, target: "_blank", rel: "noopener" }, value.name), h("span", { class: "mute" }, value.size), h("button", { type: "button", class: "btn ghost sm", onclick: () => { value = null; paint(); onChange && onChange(null); } }, "Remove"))
+    : h("button", { type: "button", class: "btn ghost sm", onclick: () => input.click() }, "Attach a file"), status);
+  input.addEventListener("change", async () => {
+    const f = input.files[0]; input.value = ""; if (!f) return;
+    status.textContent = "Uploading..."; box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try { const r = await uploadFile(f); value = { name: r.name, url: r.url, size: r.size }; status.textContent = ""; paint(); onChange && onChange(value); }
+    catch (x) { status.textContent = x.message; box.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
+  });
+  paint();
+  return { el: h("div", {}, box, input), get: () => value };
+}
+
 const pageHead = (title, sub, ...tools) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), sub && h("p", {}, sub)), h("div", { class: "tools" }, tools));
 const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, empty);
 const guarded = async (fn) => { try { await fn(); } catch (x) { toast(x.message); } };
@@ -52,6 +81,7 @@ function dialog(title, content) {
 function formDialog(title, fields, onSave, saveLabel = "Save") {
   const err = h("div", { class: "err" }), inputs = {}, form = h("form", { class: "form" });
   for (const f of fields) {
+    if (f.type === "file") { const pick = filePicker(null); inputs[f.key] = { get value() { return pick.get(); } }; form.append(h("div", { class: "full" }, h("label", {}, f.label), pick.el, f.hint && h("div", { class: "hint" }, f.hint))); continue; }
     const input = f.type === "select" ? h("select", {}, f.options.map((o) => h("option", { value: o.value ?? o }, o.label ?? o)))
       : f.type === "textarea" ? h("textarea", { style: "min-height:90px" }) : h("input", { type: f.type || "text", maxlength: f.max, min: f.min, autocomplete: "off" });
     if (f.value != null) input.value = f.value;
@@ -170,13 +200,50 @@ const pages = {
     const add = () => formDialog("Post homework", [
       { key: "class", label: "Class", type: "select", options: classes.map((c) => c.class) }, { key: "kind", label: "Type", type: "select", options: [{ value: "homework", label: "Homework" }, { value: "project", label: "Project" }, { value: "note", label: "Note" }] },
       { key: "title", label: "Title", full: true, max: 100 }, { key: "details", label: "Details (optional)", type: "textarea", full: true, max: 500 },
+      { key: "attachment", label: "Attach a worksheet (optional)", type: "file", hint: "PDF, image, Word, Excel or PowerPoint, up to 8 MB" },
       { key: "due", label: "Due date", type: "date", value: todayStr(1), min: todayStr(), full: true },
     ], async (v) => { await api("POST", "/homework", v); toast("Posted. Parents can see it now."); render(); });
     const del = (hw) => guarded(async () => { await api("DELETE", "/homework/" + hw.id); toast("Deleted"); render(); });
     return h("div", {}, pageHead("Homework", me.subject ? "Posted as " + me.subject : null, h("button", { class: "btn", disabled: !classes.length, onclick: add }, icon("plus"), "Post homework")),
       h("div", { class: "card flush" }, tableOf(["Class", "Title", "Type", "Due", ""], list.map((x) => h("tr", {},
-        h("td", {}, x.class), h("td", {}, x.title, x.details && h("div", { class: "mute" }, x.details)), h("td", {}, h("span", { class: "pill" }, x.kind || "homework")), h("td", {}, fmtDate(x.due)),
+        h("td", {}, x.class), h("td", {}, x.title, x.details && h("div", { class: "mute" }, x.details), x.attachment && h("div", {}, h("a", { href: x.attachment.url, target: "_blank", rel: "noopener" }, x.attachment.name))), h("td", {}, h("span", { class: "pill" }, x.kind || "homework")), h("td", {}, fmtDate(x.due)),
         h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn danger sm", onclick: () => del(x) }, "Delete"))))), "You haven’t posted anything yet.")));
+  },
+
+  async marks() {
+    if (!me.subject || !me.classes.length) return h("div", {}, pageHead("Marks"), h("div", { class: "card empty" }, "Marks are entered by subject teachers for the classes they teach. No classes have been assigned to you yet."));
+    let cls = me.classes[0];
+    const box = h("div", {}), dl = h("datalist", { id: "exams" }), exam = h("input", { list: "exams", placeholder: "Exam, e.g. PA-1", maxlength: 30, style: "width:190px" }), maxIn = h("input", { type: "number", min: 1, max: 1000, placeholder: "Out of", style: "width:110px" });
+    const sel = h("select", { style: "width:auto", onchange: (e) => { cls = e.target.value; maxIn.value = ""; load(); } }, me.classes.map((c) => h("option", { value: c }, "Class " + c)));
+    async function load() {
+      const term = exam.value.trim();
+      box.replaceChildren(skeleton());
+      const d = await api("GET", `/marks?class=${encodeURIComponent(cls)}&term=${encodeURIComponent(term)}`);
+      dl.replaceChildren(...[...new Set(["PA-1", "PA-2", "Half Yearly", "PA-3", "Annual", ...d.terms])].map((x) => h("option", { value: x })));
+      if (d.max && !maxIn.value) maxIn.value = d.max;
+      if (!term) { box.replaceChildren(h("div", { class: "card empty" }, "Choose or type the exam name above to enter marks.")); return; }
+      const vals = new Map(d.rows.map((r) => [r.id, r.marks == null ? "" : String(r.marks)]));
+      const count = h("span", { class: "mute" }), saveBtn = h("button", { class: "btn" }, "Save marks");
+      const upd = () => { count.textContent = [...vals.values()].filter((v) => v !== "").length + " of " + vals.size + " entered. Leave a box empty for absent or not taken."; };
+      const inputs = d.rows.map((r) => h("input", { class: "mk", type: "number", min: 0, step: "0.5", inputmode: "decimal", value: vals.get(r.id), "aria-label": "Marks for " + r.name, oninput: (e) => { vals.set(r.id, e.target.value); upd(); },
+        onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); const n = inputs[inputs.indexOf(e.target) + 1]; if (n) n.focus(); } } }));
+      saveBtn.addEventListener("click", () => guarded(async () => {
+        const max = Number(maxIn.value);
+        if (!max) throw new Error("Enter the maximum marks (Out of) first.");
+        const records = d.rows.map((r) => ({ studentId: r.id, marks: vals.get(r.id) === "" ? null : Number(vals.get(r.id)) }));
+        const over = d.rows.find((r, i) => records[i].marks != null && records[i].marks > max); if (over) throw new Error(over.name + ": marks can’t be more than " + max + ".");
+        saveBtn.disabled = true;
+        try { const r = await api("POST", "/marks", { class: cls, term, max, records }); toast(`Saved ${r.saved} marks. Parents can see them now.`); } finally { saveBtn.disabled = false; }
+      }));
+      box.replaceChildren(h("div", { class: "card flush" }, h("div", { class: "toolbar" }, h("span", { class: "pill brand" }, d.subject), count),
+        tableOf(["Roll", "Student", "Marks"], d.rows.map((r, i) => h("tr", {}, h("td", {}, r.rollNo), h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(r.name)), r.name)), h("td", {}, inputs[i]))), "No students in this class."),
+        h("div", { class: "savebar" }, h("span", { class: "mute" }, "Marks go straight to parents. You can change them any time."), saveBtn)));
+      upd();
+    }
+    exam.addEventListener("change", load);
+    maxIn.addEventListener("change", () => {});
+    await load();
+    return h("div", {}, pageHead("Marks", "You enter marks for " + me.subject, sel, exam, maxIn, dl), box);
   },
 
   async classes() {
@@ -203,7 +270,7 @@ async function render() {
   if (!me) { try { me = await api("GET", "/me"); } catch { return; } }
   if (me.mustChange) { $app.replaceChildren(passwordView(true)); return; }
   if (tab === "password") { $app.replaceChildren(passwordView(false)); return; }
-  const items = [["today", "Today", "home"], ...(me.classTeacherOf ? [["attendance", "Attendance", "check"], ["leaves", "Leave requests", "mail"]] : []), ["homework", "Homework", "book"], ["classes", "My classes", "users"]];
+  const items = [["today", "Today", "home"], ...(me.classTeacherOf ? [["attendance", "Attendance", "check"], ["leaves", "Leave requests", "mail"]] : []), ["homework", "Homework", "book"], ["marks", "Marks", "chart"], ["classes", "My classes", "users"]];
   const main = h("main", {}, skeleton());
   $app.replaceChildren(h("div", { class: "shell" }, h("nav", {}, brand(),
     h("div", { class: "grp" }, "Menu"), items.map(([k, label, ic]) => h("button", { class: "link" + (k === tab ? " on" : ""), onclick: () => go(k) }, icon(ic), label)), h("div", { class: "sp" }),

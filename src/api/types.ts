@@ -102,7 +102,7 @@ export type LeaveReason = "Fever / illness" | "Medical appointment" | "Family fu
 export type LeaveRequest = { id: ID; from: string; to: string; reason: LeaveReason; note?: string; status: "pending" | "approved" | "declined"; createdAt: string; reviewedBy?: string };
 export type NewLeave = { from: string; to: string; reason: LeaveReason; note?: string };
 
-export type HomeworkItem = { id: ID; subject: string; title: string; details?: string; assigned: string; due: string; kind: "homework" | "project" | "note" };
+export type HomeworkItem = { id: ID; subject: string; title: string; details?: string; assigned: string; due: string; kind: "homework" | "project" | "note"; attachment?: { name: string; url: string; size: string } };
 
 export type FeedbackInput = { category: "Bug" | "Idea" | "Praise" | "Other"; rating: number; message: string };
 

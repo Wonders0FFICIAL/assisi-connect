@@ -4,6 +4,27 @@ Status: the admin portal (`docs/ADMIN.md`) and teacher portal v1 (`docs/TEACHER.
 
 Both portals are **websites** (teachers can use them on a phone browser; a teacher mobile app can come later if needed). They talk to the same API as the parent app.
 
+## Build status
+
+| Feature | Status |
+|---|---|
+| Admin: students, parents, CSV import, staff, logins, calendar, circulars with audience, activity log | Done |
+| Admin: attendance overview and override with reason | Done |
+| Admin: file uploads on circulars, resource library, school profile | Done |
+| Teacher: sign in, class lists with parent mobiles | Done |
+| Teacher: daily attendance (48 hour edit window), leave approval by class teacher | Done |
+| Teacher: homework with attachments, marks entry with class average and rank | Done |
+| Parent app: real attendance, marks, homework files, circular PDFs from the server | Done |
+| Teacher leave, HoD approval, substitutions by section heads | Not built (needs a timetable first) |
+| Timetable builder, free teachers per period | Not built |
+| Fee structure, payments, receipts entry | Not built |
+| Transport routes and delay notices editing | Not built |
+| Gallery uploads with moderation | Not built (file storage is ready for it) |
+| Push notifications and emergency broadcast | Not built |
+| Parent-teacher meeting slots, gate pass, consent slips | Not built |
+| Academic year rollover | Not built |
+| Real SMS for parent sign-in | Not built (code prints to the server log) |
+
 ## 0. Decisions already made
 
 | Question | Decision |

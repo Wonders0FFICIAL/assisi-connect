@@ -13,3 +13,4 @@
 .task { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 20px; border:1px solid var(--line); border-radius:10px; background:var(--card); flex-wrap:wrap; }
 .task b { display:block; } .task span { color:var(--mute); font-size:14px; }
 @media (max-width:640px) { .seg button { padding:0 9px; font-size:13.5px; } .att .av { display:none; } .att .table th, .att .table td { padding-left:10px; padding-right:10px; } .table th:first-child, .table td:first-child { padding-left:14px; } .table th:last-child, .table td:last-child { padding-right:14px; } }
+.mk { width:110px; }

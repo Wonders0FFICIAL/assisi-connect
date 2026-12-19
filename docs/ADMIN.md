@@ -23,7 +23,8 @@ If sign-in fails: the page now says why ("Wrong email or password"). Make sure t
 
 - **Staff** page: every teacher and leader at Assisi with their titles. Click **Create login** next to a name, enter their email, and the portal makes a **temporary password** and shows it once. Give it to them. The first time they sign in they must choose their own password.
 - **Logins** page: all accounts, when they last signed in, and buttons to **Reset password** (a new temporary one) and **Turn off / Turn on**. Passwords are never visible to anyone, including you.
-- Access is either `admin` (this portal) or `teacher` (the teacher portal, not built yet). Teacher accounts can already be created, but they can't sign in here.
+- Access is either `admin` (this portal) or `teacher` (the teacher portal at `/teacher`, see `docs/TEACHER.md`). Teacher accounts cannot sign in here.
+- When you create a login you can leave the password empty (the portal makes a temporary one) or paste your own passphrase of 10 or more characters. Either way the person chooses their own password at first sign-in.
 - The server knows the accounts by itself; there is nothing to set up per person.
 
 Parents work the same way: the office adds a student with the parent's mobile number, and that is the parent's login (admission number + mobile + OTP). Nothing else to hand out.
@@ -35,9 +36,12 @@ Parents work the same way: the office adds a student with the parent's mobile nu
 | Dashboard | Counts, students per class, upcoming events, recent activity, quick actions |
 | Students | Search, filter by class, add, edit, delete, and **import many from a CSV** (Excel: Save As, CSV). Rows that fail are listed with the reason. |
 | Parents | Search, edit name, relation or mobile number |
-| Circulars | Write a circular with a **live preview of the parent's view**, choose **who gets it** (whole school or chosen classes), mark important, pin, edit, delete. A notification is created too. Parents only see circulars meant for their children's classes. |
+| Circulars | Write a circular with a **live preview of the parent's view**, choose **who gets it** (whole school or chosen classes), mark important, pin, edit, delete, and **attach a PDF** (or image, Word, Excel, PowerPoint). A notification is created too. Parents only see circulars meant for their children's classes. |
 | Calendar | Add or delete holidays, exams, events and PTMs |
 | Staff | See all staff and create logins |
+| Attendance | Every class for a chosen day: class teacher, marked or not, present, absent, half day. To change a student's day (after the teacher's 48 hours) use **Students**, then **Attendance** on the row. A reason is required and it is logged. |
+| Library | Study material parents see under Resources in the app: upload a file (PDF, image, Word, Excel, PowerPoint, up to 8 MB) or add a web or video link |
+| School profile | Name, address, phone, email, website, hours, map link, leadership and quick facts shown on the app's School screen |
 | Logins | Manage accounts, reset passwords, turn accounts off |
 | Activity log | Who changed what and when (last 100 actions) |
 
