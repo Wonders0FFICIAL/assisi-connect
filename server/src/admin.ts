@@ -7,7 +7,7 @@ import { z } from "zod";
 import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
 import { HttpError } from "./errors";
-import { Admin, AuditLog, Circular, Event, Notification, Parent, Staff, Student, StudentData } from "./models";
+import { Admin, Attendance, AuditLog, Circular, Event, Notification, Parent, Staff, Student, StudentData } from "./models";
 import { examsFor, feesFor, performanceFor } from "./studentContent";
 
 const NO_ID = { _id: 0 } as const;
@@ -233,6 +233,17 @@ export function adminRouter() {
     if (!out.deletedCount) throw new HttpError(404, "Event not found.");
     await audit(res, "event.delete", String(req.params.id));
     res.status(204).end();
+  }));
+
+  /* ---------- attendance override (office only, after the teacher's 48 hours) ---------- */
+  r.patch("/attendance", wrap(async (req, res) => {
+    const b = parse(z.object({ studentId: z.string(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), status: z.enum(["present", "absent", "half_day"]), reason: z.string().trim().min(5, "Write a short reason (at least 5 characters)").max(200) }), req.body);
+    if (!(await Student.exists({ id: b.studentId }))) throw new HttpError(404, "Student not found.");
+    const before = (await Attendance.findOne({ studentId: b.studentId, date: b.date }).lean()) as Row | null;
+    const now = new Date();
+    await Attendance.updateOne({ studentId: b.studentId, date: b.date }, { $set: { status: b.status, editedAt: now, editedBy: res.locals.admin.email, reason: b.reason }, $setOnInsert: { createdAt: now, markedBy: res.locals.admin.email } }, { upsert: true });
+    await audit(res, "attendance.override", b.studentId, { date: b.date, from: before?.status ?? null, to: b.status, reason: b.reason });
+    res.json({ ok: true });
   }));
 
   /* ---------- staff and their logins ---------- */

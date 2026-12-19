@@ -7,9 +7,10 @@ import helmet from "helmet";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { adminRouter } from "./admin";
+import { teacherRouter } from "./teacher";
 import { config } from "./config";
 import { HttpError } from "./errors";
-import { Album, Circular, Doc, Event, Feedback, Homework, Leave, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
+import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
 
 const NO_ID = { _id: 0 } as const;
 const normAdm = (s: string) => s.trim().toUpperCase();
@@ -117,7 +118,16 @@ export function createApp() {
     if (!row) throw new HttpError(404, "Not available yet.");
     res.json(row.data);
   });
-  app.get("/students/:id/performance", ...kind("performance"));
+  app.get("/students/:id/performance", ...guard(async (req, res) => {
+    const s = await child(req, res);
+    const row = await StudentData.findOne({ studentId: s.id, kind: "performance" }, NO_ID).lean();
+    if (!row) throw new HttpError(404, "Not available yet.");
+    // once the class teacher has marked attendance, the real register replaces the placeholder numbers
+    const recs = (await Attendance.find({ studentId: s.id }, { status: 1 }).lean()) as { status: string }[];
+    if (!recs.length) return res.json(row.data);
+    const present = recs.reduce((n, x) => n + (x.status === "present" ? 1 : x.status === "half_day" ? 0.5 : 0), 0);
+    res.json({ ...row.data, attendance: present / recs.length, daysPresent: Math.round(present), daysTotal: recs.length });
+  }));
   app.get("/students/:id/exams", ...kind("exams"));
   app.get("/students/:id/fees", ...kind("fees"));
   app.get("/students/:id/transport", ...guard(async (req, res) => { await child(req, res); res.json((await Doc.findOne({ key: "transport" }).lean())?.data); }));
@@ -190,6 +200,8 @@ export function createApp() {
   }));
 
   app.use("/admin/api", adminRouter());
+  app.use("/teacher/api", teacherRouter());
+  app.use("/teacher", express.static(path.join(import.meta.dirname, "../teacher")));
   app.use("/admin", express.static(path.join(import.meta.dirname, "../admin")));
 
   app.use((_req, res) => { res.status(404).json({ message: "Not found." }); });

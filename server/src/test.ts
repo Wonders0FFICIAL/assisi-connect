@@ -5,9 +5,10 @@
 import mongoose from "mongoose";
 import { createApp } from "./app";
 import { config } from "./config";
-import { Admin } from "./models";
+import { Admin, Attendance, Homework, Leave, Staff, Student } from "./models";
 import { hashPassword } from "./admin";
 import { seed } from "./seed";
+import { todayIST } from "./teacher";
 
 await mongoose.connect(config.mongoUri);
 if (!mongoose.connection.name.includes("test")) {
@@ -72,7 +73,7 @@ ok("feedback validates", (await call("POST", "/feedback", { category: "Idea", ra
 ok("tampered token rejected", (await call("GET", "/students", undefined, T.slice(0, -3) + "abc")).status === 401);
 
 /* ---------- admin portal ---------- */
-await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com"] } });
+await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com"] } });
 await Admin.create({ email: "test-admin@example.com", name: "Test Admin", role: "admin", ...hashPassword("correct horse battery") });
 ok("admin api needs a token", (await call("GET", "/admin/api/dashboard")).status === 401);
 ok("parent token is not an admin token", (await call("GET", "/admin/api/dashboard", undefined, T)).status === 401);
@@ -138,11 +139,79 @@ ok("admin can turn an account off", (await call("PATCH", "/admin/api/accounts/te
 ok("turned-off account is locked out at once", (await call("GET", "/admin/api/dashboard", undefined, TT)).status === 401);
 ok("can't turn off your own account", (await call("PATCH", "/admin/api/accounts/test-admin%40example.com", { disabled: true }, A)).status === 400);
 
+// teacher portal
+const kid = (await Student.findOne({ id: april }).lean()) as { grade: string; section: string };
+const cls = `${kid.grade}-${kid.section}`;
+const ct = (await Staff.findOne({ classTeacherOf: cls }).lean()) as { id: string; name: string; subject: string } | null;
+ok("seeded a class teacher for the child's class", !!ct);
+const other = (await Staff.findOne({ classTeacherOf: { $ne: cls }, id: { $ne: ct?.id } }).lean()) as { id: string; name: string } | null;
+const ctAcc = await call("POST", "/admin/api/accounts", { name: ct!.name, email: "test-ct@example.com", role: "teacher", staffId: ct!.id }, A);
+const otAcc = await call("POST", "/admin/api/accounts", { name: other!.name, email: "test-other@example.com", role: "teacher", staffId: other!.id }, A);
+const TL = "/teacher/api";
+ok("admin login can't be used at teacher sign-in", (await call("POST", `${TL}/login`, { email: "test-admin@example.com", password: "whatever-it-is" })).status === 401);
+const tl1 = await call("POST", `${TL}/login`, { email: "test-ct@example.com", password: ctAcc.json.tempPassword });
+ok("teacher signs in with temp password", tl1.status === 200 && tl1.json.teacher.mustChange === true && tl1.json.teacher.classTeacherOf === cls);
+ok("blocked until password changed", (await call("GET", `${TL}/classes`, undefined, tl1.json.token)).status === 403);
+ok("teacher password changed", (await call("POST", `${TL}/password`, { current: ctAcc.json.tempPassword, next: "teacher-new-password" }, tl1.json.token)).status === 200);
+const CT = (await call("POST", `${TL}/login`, { email: "test-ct@example.com", password: "teacher-new-password" })).json.token as string;
+const OT0 = await call("POST", `${TL}/login`, { email: "test-other@example.com", password: otAcc.json.tempPassword });
+await call("POST", `${TL}/password`, { current: otAcc.json.tempPassword, next: "teacher-new-password" }, OT0.json.token);
+const OT = (await call("POST", `${TL}/login`, { email: "test-other@example.com", password: "teacher-new-password" })).json.token as string;
+ok("teacher token is not an admin token", (await call("GET", "/admin/api/dashboard", undefined, CT)).status === 401);
+ok("teacher token is not a parent token", (await call("GET", "/students", undefined, CT)).status === 401);
+ok("parent token is not a teacher token", (await call("GET", `${TL}/classes`, undefined, T)).status === 401);
+const roster = await call("GET", `${TL}/classes/${cls}/students`, undefined, CT);
+ok("class teacher sees roster with parent phone", roster.status === 200 && roster.json.length > 0 && roster.json.some((x: { parent: { phone: string } | null }) => x.parent?.phone === phone));
+ok("teacher can't open a class they don't teach", (await call("GET", `${TL}/classes/${cls}/students`, undefined, OT)).status === 403);
+
+const today = todayIST();
+const att = await call("GET", `${TL}/attendance?class=${cls}&date=${today}`, undefined, CT);
+ok("attendance sheet loads, not marked yet", att.status === 200 && att.json.marked === false && att.json.rows.length === roster.json.length);
+ok("other teacher can't take attendance", (await call("GET", `${TL}/attendance?class=${cls}&date=${today}`, undefined, OT)).status === 403);
+const recs = (st: string) => att.json.rows.map((x: { id: string }) => ({ studentId: x.id, status: x.id === april ? st : "present" }));
+ok("future date rejected", (await call("POST", `${TL}/attendance`, { class: cls, date: todayIST(1), records: recs("absent") }, CT)).status === 400);
+ok("other teacher can't save attendance", (await call("POST", `${TL}/attendance`, { class: cls, date: today, records: recs("absent") }, OT)).status === 403);
+ok("bad status rejected", (await call("POST", `${TL}/attendance`, { class: cls, date: today, records: [{ studentId: april, status: "late" }] }, CT)).status === 400);
+ok("save attendance", (await call("POST", `${TL}/attendance`, { class: cls, date: today, records: recs("absent") }, CT)).status === 200);
+ok("attendance now marked", (await call("GET", `${TL}/attendance?class=${cls}&date=${today}`, undefined, CT)).json.rows.find((x: { id: string }) => x.id === april).status === "absent");
+ok("class teacher can change within 48 hours", (await call("POST", `${TL}/attendance`, { class: cls, date: today, records: recs("half_day") }, CT)).status === 200);
+const perf = await call("GET", `/students/${april}/performance`, undefined, T);
+ok("parent app attendance comes from real records", perf.status === 200 && perf.json.daysTotal === 1 && perf.json.daysPresent === 0.5);
+await Attendance.updateOne({ studentId: april, date: today }, { createdAt: new Date(Date.now() - 49 * 3600_000) });
+const locked = await call("GET", `${TL}/attendance?class=${cls}&date=${today}`, undefined, CT);
+ok("row locks after 48 hours", locked.json.rows.find((x: { id: string }) => x.id === april).locked === true);
+ok("teacher can't change a locked row", (await call("POST", `${TL}/attendance`, { class: cls, date: today, records: recs("present") }, CT)).status === 403);
+ok("old date outside window rejected", (await call("POST", `${TL}/attendance`, { class: cls, date: todayIST(-5), records: recs("present") }, CT)).status === 403);
+ok("admin override needs a reason", (await call("PATCH", "/admin/api/attendance", { studentId: april, date: today, status: "present", reason: "" }, A)).status === 400);
+ok("admin can override", (await call("PATCH", "/admin/api/attendance", { studentId: april, date: today, status: "present", reason: "Parent showed a medical slip" }, A)).status === 200);
+ok("override is saved and audited", ((await Attendance.findOne({ studentId: april, date: today }).lean()) as { status: string }).status === "present" && (await call("GET", "/admin/api/audit", undefined, A)).json.some((x: { action: string }) => x.action === "attendance.override"));
+
+await Leave.create({ id: "lv-test-1", studentId: april, from: today, to: today, reason: "Family function", note: "", status: "pending", createdAt: today });
+const tlv = await call("GET", `${TL}/leaves`, undefined, CT);
+ok("class teacher sees pending leave", tlv.status === 200 && tlv.json.some((x: { id: string }) => x.id === "lv-test-1"));
+ok("other teacher sees no leave requests", (await call("GET", `${TL}/leaves`, undefined, OT)).json.length === 0);
+ok("other teacher can't decide", (await call("PATCH", `${TL}/leaves/lv-test-1`, { status: "approved" }, OT)).status === 403);
+ok("bad decision rejected", (await call("PATCH", `${TL}/leaves/lv-test-1`, { status: "maybe" }, CT)).status === 400);
+ok("class teacher approves", (await call("PATCH", `${TL}/leaves/lv-test-1`, { status: "approved" }, CT)).status === 200);
+ok("parent sees the decision", (await call("GET", `/students/${april}/leaves`, undefined, T)).json.some((x: { id: string; status: string; reviewedBy: string }) => x.id === "lv-test-1" && x.status === "approved" && x.reviewedBy.includes("class teacher")));
+ok("can't decide twice", (await call("PATCH", `${TL}/leaves/lv-test-1`, { status: "declined" }, CT)).status === 409);
+
+const due = todayIST(3);
+ok("homework needs a class the teacher teaches", (await call("POST", `${TL}/homework`, { class: cls, title: "Chapter 4 questions", due }, OT)).status === 403);
+ok("past due date rejected", (await call("POST", `${TL}/homework`, { class: cls, title: "Chapter 4 questions", due: todayIST(-1) }, CT)).status === 400);
+const hw = await call("POST", `${TL}/homework`, { class: cls, title: "Chapter 4 questions", details: "Exercise 4.2", due }, CT);
+ok("teacher posts homework", hw.status === 201 && hw.json.subject === ct!.subject);
+ok("parent sees the homework", (await call("GET", `/students/${april}/homework`, undefined, T)).json.some((x: { id: string }) => x.id === hw.json.id));
+ok("other teacher can't delete it", (await call("DELETE", `${TL}/homework/${hw.json.id}`, undefined, OT)).status === 404);
+ok("teacher deletes homework", (await call("DELETE", `${TL}/homework/${hw.json.id}`, undefined, CT)).status === 204);
+ok("teacher page served", (await fetch(base + "/teacher/")).status === 200);
+await Homework.deleteMany({ id: hw.json.id }); await Leave.deleteMany({ id: "lv-test-1" }); await Attendance.deleteMany({});
+
 ok("delete student", (await call("DELETE", "/admin/api/students/st-9001x", undefined, A)).status === 204);
 await call("DELETE", "/admin/api/students/st-9003", undefined, A);
 ok("audit log has entries", (await call("GET", "/admin/api/audit", undefined, A)).json.length >= 8);
 ok("admin page served", (await fetch(base + "/admin/")).status === 200);
-await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com"] } });
+await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com"] } });
 
 console.log = log;
 server.close(); await mongoose.disconnect();
