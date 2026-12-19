@@ -73,7 +73,7 @@ ok("feedback validates", (await call("POST", "/feedback", { category: "Idea", ra
 ok("tampered token rejected", (await call("GET", "/students", undefined, T.slice(0, -3) + "abc")).status === 401);
 
 /* ---------- admin portal ---------- */
-await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com"] } });
+await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com", "test-phrase@example.com"] } });
 await Admin.create({ email: "test-admin@example.com", name: "Test Admin", role: "admin", ...hashPassword("correct horse battery") });
 ok("admin api needs a token", (await call("GET", "/admin/api/dashboard")).status === 401);
 ok("parent token is not an admin token", (await call("GET", "/admin/api/dashboard", undefined, T)).status === 401);
@@ -83,7 +83,7 @@ ok("admin login", al.status === 200 && !!al.json.token);
 const A = al.json.token as string;
 ok("admin token is not a parent token", (await call("GET", "/students", undefined, A)).status === 401);
 const dash = (await call("GET", "/admin/api/dashboard", undefined, A)).json;
-ok("dashboard", dash.students === 170 && dash.perClass.length > 0);
+ok("dashboard", dash.students === 2520 && dash.staff === 130 && dash.perClass.length > 0);
 
 const newStudent = { admissionNo: "9001x", name: "Test Pupil", grade: "7", section: "B", rollNo: 5, house: "Red", dob: "2013-05-04", parentName: "Test Parent", relation: "Mother", parentPhone: "98765 00001" };
 ok("create student", (await call("POST", "/admin/api/students", newStudent, A)).status === 201);
@@ -205,13 +205,27 @@ ok("parent sees the homework", (await call("GET", `/students/${april}/homework`,
 ok("other teacher can't delete it", (await call("DELETE", `${TL}/homework/${hw.json.id}`, undefined, OT)).status === 404);
 ok("teacher deletes homework", (await call("DELETE", `${TL}/homework/${hw.json.id}`, undefined, CT)).status === 204);
 ok("teacher page served", (await fetch(base + "/teacher/")).status === 200);
+ok("home page links to both portals", await (await fetch(base + "/")).text().then((t) => t.includes("/teacher/") && t.includes("/admin/")));
+ok("portal files are always revalidated", (await fetch(base + "/admin/app.js")).headers.get("cache-control") === "no-cache");
+const ov = await call("GET", `/admin/api/attendance?date=${today}`, undefined, A);
+const ovRow = ov.json.find((x: { class: string }) => x.class === cls);
+ok("admin sees attendance per class", ov.status === 200 && ov.json.length === 72 && ovRow.classTeacher === ct!.name && ovRow.marked === roster.json.length && ovRow.present + ovRow.absent + ovRow.halfDay === ovRow.marked);
+ok("admin sees classes not yet marked", ov.json.filter((x: { marked: number }) => x.marked === 0).length === 71);
+const aud = (await call("GET", "/admin/api/audit", undefined, A)).json as { action: string; admin: string }[];
+ok("teacher actions are in the activity log", ["attendance.save", "leave.approved", "homework.post", "homework.delete"].every((a) => aud.some((x) => x.action === a && x.admin === "test-ct@example.com")));
+const third = (await call("GET", "/admin/api/staff", undefined, A)).json.find((x: { account: unknown; leadership?: boolean; classes: string[] }) => !x.account && !x.leadership && x.classes.length) as { id: string; name: string };
+const phrase = "correct horse battery staple 42";
+ok("password under 10 characters rejected", (await call("POST", "/admin/api/accounts", { name: third.name, email: "test-phrase@example.com", role: "teacher", staffId: third.id, password: "short" }, A)).status === 400);
+const ph = await call("POST", "/admin/api/accounts", { name: third.name, email: "test-phrase@example.com", role: "teacher", staffId: third.id, password: phrase }, A);
+ok("office can set a passphrase for a new login", ph.status === 201 && ph.json.tempPassword === phrase);
+ok("passphrase with spaces signs in", (await call("POST", `${TL}/login`, { email: "test-phrase@example.com", password: phrase })).status === 200);
 await Homework.deleteMany({ id: hw.json.id }); await Leave.deleteMany({ id: "lv-test-1" }); await Attendance.deleteMany({});
 
 ok("delete student", (await call("DELETE", "/admin/api/students/st-9001x", undefined, A)).status === 204);
 await call("DELETE", "/admin/api/students/st-9003", undefined, A);
 ok("audit log has entries", (await call("GET", "/admin/api/audit", undefined, A)).json.length >= 8);
 ok("admin page served", (await fetch(base + "/admin/")).status === 200);
-await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com"] } });
+await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com", "test-phrase@example.com"] } });
 
 console.log = log;
 server.close(); await mongoose.disconnect();

@@ -1,6 +1,6 @@
 # Teacher and Admin portals: plan
 
-Status: planning only. Nothing here is built yet. The parent app (this repo) is the first piece; the portals come after the real backend exists, because they are where the school enters the data the parent app shows.
+Status: the admin portal (`docs/ADMIN.md`) and teacher portal v1 (`docs/TEACHER.md`) are built. Substitutions, marks entry and teacher leave approval are still to do.
 
 Both portals are **websites** (teachers can use them on a phone browser; a teacher mobile app can come later if needed). They talk to the same API as the parent app.
 
@@ -210,3 +210,10 @@ For safety and trust
 
 1. Teacher leave is approved by the **HoD** (decided). Who approves the HoD's own leave, and the leave of teachers with no HoD (Robotics, Library)?
 2. Done: **every** section head whose grades the teacher teaches is notified (decided). Do two section heads assigning a substitute for the same period need a lock to avoid double booking? (the system will handle this)
+
+## Real school facts (from the printed faculty list)
+
+- Principal: Suma Paul. Vice Principal: Nimmy Augustine, who is also Section Head for the senior secondary stage. Both are administration only.
+- 123 teachers in 13 departments, plus five people the list names by role only (Neethu Fathima, Mereena V. Xavier, Deepa Prasad, Sheeja K. S., Varsha Varghese). Their subjects are not printed.
+- Classes 1 to 12, sections A to F (72 classes), about 35 students each.
+- The sample records use the real names and degrees. Which classes each teacher teaches, and the Physics, Chemistry and Biology split, are placeholders until the timetable is entered.

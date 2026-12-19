@@ -7,7 +7,7 @@ A website for teachers. It runs inside the same server as the API and the admin 
 
 ## Signing in
 
-The school office creates each teacher's login in the admin portal: **Staff**, then **Create login** next to the teacher's name. The portal shows a temporary password once. The teacher signs in at `/teacher` and must choose their own password the first time.
+The school office creates each teacher's login in the admin portal: **Staff**, then **Create login** next to the teacher's name. Leave the password empty and the portal makes a temporary one, or paste a passphrase of your own (10 or more characters, spaces are fine). It is shown once. The teacher signs in at `/teacher` and must choose their own password the first time.
 
 Teacher accounts cannot sign in to the admin portal, and the reverse.
 
@@ -22,6 +22,10 @@ Teacher accounts cannot sign in to the admin portal, and the reverse.
 ## What the office can do
 
 In the admin portal, **Students**, then **Attendance** on a student's row: change any day at any time. A reason is required and the change is saved in the **Activity log**.
+
+## What the office sees
+
+Admin portal, **Attendance**: every class for a chosen day, its class teacher, and whether attendance is marked. **Activity log**: every attendance save, leave decision and homework post by a teacher, with the teacher's email.
 
 ## Connection to the parent app
 
