@@ -8,6 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useAutoUpdate } from "../src/lib/updates";
 import { useSession } from "../src/store/session";
 import { colors } from "../src/theme";
 
@@ -20,6 +21,7 @@ export default function RootLayout() {
   const signedIn = useSession((s) => !!s.token);
   const accountKey = useSession((s) => s.parent?.phone ?? "");
   const ready = fontsLoaded && hydrated;
+  useAutoUpdate();
 
   // Cached query data is per account: drop it on sign-out or when a different number signs in.
   useEffect(() => { queryClient.clear(); }, [accountKey]);

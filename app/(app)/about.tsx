@@ -1,4 +1,4 @@
-import Constants from "expo-constants";
+import { APP_BUILD, updateLabel } from "../../src/lib/updates";
 import { View } from "react-native";
 import { Logo } from "../../src/art/Logo";
 import { colors } from "../../src/theme";
@@ -10,7 +10,8 @@ export default function About() {
       <Card style={{ alignItems: "center", gap: 6, paddingVertical: 30 }}>
         <View style={{ width: 80, height: 80, borderRadius: 27, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" }}><Logo size={50} /></View>
         <T v="title">Assisi Connect</T>
-        <T v="small">Version {Constants.expoConfig?.version ?? "1.0.0"}</T>
+        <T v="small">Version {APP_BUILD}</T>
+        <T v="caption" style={{ opacity: 0.6 }}>{updateLabel()}</T>
       </Card>
       <Card style={{ gap: 10 }}>
         <T v="heading">Made for Assisi families</T>

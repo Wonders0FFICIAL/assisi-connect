@@ -24,9 +24,23 @@ eas build -p android --profile preview
 - When it finishes it prints a link and a QR code. Open that link on the phone, download the `.apk`, and tap it. Android asks to allow installs from this source once. Say yes.
 - To hand it to others: send the build link, or download the `.apk` from the build page and share the file (WhatsApp, Drive, email).
 
-## Updating the app later
+## Updating the app later (no new APK needed)
 
-Run the same command again. The version number goes up by itself (`autoIncrement`), and the new APK installs over the old one with no data lost.
+After the one rebuild below, code changes reach every installed phone by themselves. This is **EAS Update**.
+
+**One time:**
+
+1. Build the APK again: `eas build -p android --profile preview`. `eas.json` now has `"channel": "preview"`. A build without a channel never receives updates, which is why an earlier APK ignored them. Install the new APK over the old one.
+2. At https://expo.dev open **Account settings, Access tokens**, create a token, and copy it.
+3. On GitHub open the repo, **Settings, Secrets and variables, Actions, New repository secret**. Name it `EXPO_TOKEN` and paste the token.
+
+**From then on:** merge a pull request to `main` and a GitHub Action (`.github/workflows/eas-update.yml`) publishes the update to the `preview` channel in a couple of minutes. A phone checks when the app opens and each time you come back to it, downloads the update and restarts itself once. Open the app, wait a few seconds, and if it restarts it is on the new version. Check **About** for the version number, which is raised with every change.
+
+**You only need a new APK when** a native piece changes: a new Expo package with native code, an icon or splash change, a permission, or an Expo SDK upgrade. Raise `version` in `app.json` for that build (for example 1.0.0 to 1.1.0). Updates only go to APKs with the same `version`, so old phones are never sent code they cannot run.
+
+**Publish by hand** if the Action is off: `eas update --branch preview --message "what changed"`.
+
+**Not working?** About shows "Update: installed version" until the first update arrives. Check that the phone is online, that the APK was built after `channel` was added (`eas build:list`), that the update was published to the `preview` branch (`eas update:list`), and that the `version` in `app.json` matches the one the APK was built with.
 
 ## Before a demo
 

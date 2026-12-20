@@ -1,0 +1,29 @@
+# Publishes the app code to every installed APK each time something is merged to main.
+# One-time setup: add a repository secret named EXPO_TOKEN (see docs/APK.md).
+name: Publish app update
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "src/**", "assets/**", "package.json", "package-lock.json", "app.json", "eas.json"]
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Publish to the preview channel
+        env:
+          EXPO_PUBLIC_API_URL: https://assisi.jrofficial.org
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: eas update --branch preview --message "${MESSAGE:-manual run}" --non-interactive
