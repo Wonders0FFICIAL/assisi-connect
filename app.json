@@ -14,7 +14,10 @@
       "resizeMode": "contain",
       "backgroundColor": "#FBF6EE"
     },
-    "ios": { "supportsTablet": true, "bundleIdentifier": "in.ac.assisi.connect" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.ac.assisi.connect"
+    },
     "android": {
       "package": "in.ac.assisi.connect",
       "adaptiveIcon": {
@@ -25,8 +28,34 @@
       },
       "predictiveBackGestureEnabled": true
     },
-    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/favicon.png", "name": "Assisi Connect" },
-    "plugins": ["expo-router", "expo-font"],
-    "experiments": { "typedRoutes": true }
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Assisi Connect"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "7e89fc72-a062-4d0d-86f3-ddcfd7ff78ad"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/7e89fc72-a062-4d0d-86f3-ddcfd7ff78ad"
+    }
   }
 }
