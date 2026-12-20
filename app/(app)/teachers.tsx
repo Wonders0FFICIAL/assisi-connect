@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useStudents, useTeachers } from "../../src/api/hooks";
 import type { Student, Teacher } from "../../src/api/types";
+import { sortFaculty, tier } from "../../src/lib/faculty";
 import { colors, fonts, radius, tones, type Tone } from "../../src/theme";
 import { Card, Chip, Empty, Pill, Screen, SectionTitle, SkeletonList, Stagger, T } from "../../src/ui/primitives";
 
@@ -20,22 +21,22 @@ export default function Teachers() {
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (tq.data ?? [])
+    return sortFaculty(tq.data ?? [])
       .map((t) => ({ t, kids: kids.filter((k) => t.classes.includes(classOf(k))) }))
       .filter((r) => (!mine || r.kids.length > 0 || r.t.leadership) && (dept === "All" || r.t.department === dept) && (!needle || `${r.t.name} ${r.t.subject} ${r.t.department} ${r.t.titles.join(" ")}`.toLowerCase().includes(needle)));
   }, [tq.data, kids, q, mine, dept]);
-  const leaders = rows.filter((r) => r.t.leadership);
-  const teaching = rows.filter((r) => !r.t.leadership && r.kids.length > 0);
-  const others = rows.filter((r) => !r.t.leadership && r.kids.length === 0);
+  const leaders = rows.filter((r) => tier(r.t) < 3);
+  const teaching = rows.filter((r) => tier(r.t) === 3 && r.kids.length > 0);
+  const others = rows.filter((r) => tier(r.t) === 3 && r.kids.length === 0);
   const depts = useMemo(() => ["All", ...Array.from(new Set((tq.data ?? []).filter((t) => !t.leadership).map((t) => t.department)))], [tq.data]);
   let idx = 0;
   const names = kids.map((k) => k.name.split(" ")[0]).join(" & ");
 
   return (
-    <Screen state={tq} title="Teachers" subtitle={tq.data ? `${tq.data.length} staff at Assisi` : undefined} skeleton={<SkeletonList n={5} h={84} />}>
+    <Screen state={tq} title="Faculty" subtitle={tq.data ? `${tq.data.length} staff at Assisi` : undefined} skeleton={<SkeletonList n={5} h={84} />}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.line }}>
         <Ionicons name="search" size={18} color={colors.inkFaint} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search by name, subject or title" placeholderTextColor={colors.inkFaint} accessibilityLabel="Search teachers" style={{ flex: 1, fontFamily: fonts.medium, fontSize: 14.5, color: colors.ink, outlineStyle: "none" } as object} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Search by name, subject or title" placeholderTextColor={colors.inkFaint} accessibilityLabel="Search faculty" style={{ flex: 1, fontFamily: fonts.medium, fontSize: 14.5, color: colors.ink, outlineStyle: "none" } as object} />
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Chip label="All staff" active={!mine} onPress={() => setMine(false)} />
@@ -53,14 +54,19 @@ export default function Teachers() {
         </View>
       )}
 
-      {rows.length === 0 ? <Empty icon="people-outline" title="No teachers found" hint="Try a different name or subject." /> : (
+      {rows.length === 0 ? <Empty icon="people-outline" title="No faculty found" hint="Try a different name or subject." /> : (
         <>
           {teaching.length > 0 && <SectionTitle title={`Teaching ${names || "your child"}`} />}
           {teaching.map((r) => <TeacherCard key={r.t.id} t={r.t} kids={r.kids} i={idx++} />)}
-          {leaders.length > 0 && <SectionTitle title="School leadership" />}
+          {leaders.length > 0 && <SectionTitle title="Leadership and section heads" />}
           {leaders.map((r) => <TeacherCard key={r.t.id} t={r.t} kids={r.kids} i={idx++} />)}
-          {others.length > 0 && !mine && <SectionTitle title={teaching.length ? "Other teachers" : "All teachers"} />}
-          {others.map((r) => <TeacherCard key={r.t.id} t={r.t} kids={r.kids} i={idx++} />)}
+          
+          {others.map((r, n) => (
+            <View key={r.t.id} style={{ gap: 12 }}>
+              {!mine && (n === 0 || others[n - 1].t.department !== r.t.department) && <SectionTitle title={r.t.department} />}
+              <TeacherCard t={r.t} kids={r.kids} i={idx++} />
+            </View>
+          ))}
         </>
       )}
     </Screen>
