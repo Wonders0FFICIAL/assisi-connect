@@ -10,7 +10,8 @@ import { HttpError } from "./errors";
 import { rawBody, saveUpload } from "./files";
 import { Admin, Attendance, AuditLog, Circular, Doc, Event, Notification, Resource, Parent, Staff, Student, StudentData } from "./models";
 import { sortFaculty } from "../../src/lib/faculty";
-import { examsFor, feesFor, performanceFor } from "./studentContent";
+import { examsFor, performanceFor } from "./studentContent";
+import { applyStructureTo, mountOffice } from "./office";
 
 const NO_ID = { _id: 0 } as const;
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
@@ -53,8 +54,8 @@ async function createStudent(b: StudentIn) {
   await StudentData.insertMany([
     { studentId: id, kind: "performance", data: performanceFor(id) },
     { studentId: id, kind: "exams", data: examsFor(id, b.grade, b.section) },
-    { studentId: id, kind: "fees", data: feesFor(b.grade) },
   ]);
+  await applyStructureTo(id, b.grade); // fees appear once the office has set the class fee structure
   return s;
 }
 
@@ -277,7 +278,7 @@ export function adminRouter() {
   }));
 
   /* ---------- library (resources shown in the parent app) ---------- */
-  const ResourceBody = z.object({ title: z.string().trim().min(3, "Add a title").max(100), subject: z.string().trim().min(2).max(40), kind: z.enum(["pdf", "link", "doc", "video"]), url: FileUrl, size: z.string().max(20).optional() });
+  const ResourceBody = z.object({ title: z.string().trim().min(3, "Add a title").max(100), subject: z.string().trim().min(2).max(40), kind: z.enum(["pdf", "link", "doc", "video"]), url: FileUrl, size: z.string().max(20).optional(), grades: z.array(z.enum(GRADES)).max(12).optional() });
   r.get("/resources", wrap(async (_req, res) => { res.json(await Resource.find({}, NO_ID).sort({ subject: 1, title: 1 }).lean()); }));
   r.post("/resources", wrap(async (req, res) => {
     const b = parse(ResourceBody, req.body);
@@ -348,5 +349,6 @@ export function adminRouter() {
   }));
 
   r.get("/audit", wrap(async (_req, res) => { res.json(await AuditLog.find({}, NO_ID).sort({ at: -1 }).limit(100).lean()); }));
+  mountOffice(r, { wrap, parse, audit, esc });
   return r;
 }

@@ -32,7 +32,7 @@ export default function School() {
           </Card>
           <Card onPress={() => router.push("/teachers")} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
             <IconTile name="people-outline" tone="sage" size={48} />
-            <View style={{ flex: 1 }}><T v="heading">Our teachers</T><T v="small">Names, subjects and qualifications</T></View>
+            <View style={{ flex: 1 }}><T v="heading">Our faculty</T><T v="small">Names, subjects and qualifications</T></View>
             <Ionicons name="chevron-forward" size={18} color={colors.inkFaint} />
           </Card>
           <SectionTitle title="Contact" />

@@ -11,6 +11,7 @@ const Mixed = Schema.Types.Mixed;
 export const Student = make("Student", {
   id: { type: String, required: true, unique: true }, admissionNo: { type: String, required: true, unique: true },
   name: String, grade: String, section: String, rollNo: Number, house: String, dob: String, classTeacher: String,
+  routeId: String, stop: String, // school bus route and the stop this student boards at
 }, (s) => s.index({ grade: 1 }));
 
 export const Parent = make("Parent", {
@@ -46,3 +47,6 @@ export const Attendance = make("Attendance", { studentId: String, date: String, 
 export const FileDoc = make("FileDoc", { id: { type: String, unique: true }, name: String, mime: String, size: Number, data: Buffer, by: String, at: Date });
 /** One mark for one student in one exam and subject. Entered by that subject's teacher. */
 export const Mark = make("Mark", { studentId: String, term: String, subject: String, marks: Number, max: Number, by: String, at: Date }, (s) => s.index({ studentId: 1, term: 1, subject: 1 }, { unique: true }));
+
+/** A school bus route. Students are assigned a route and a stop in the admin portal. */
+export const Route = make("Route", { id: { type: String, unique: true }, name: String, busNo: String, status: String, notice: String, attendant: Mixed, stops: Mixed }, (s) => s.set("strict", false));

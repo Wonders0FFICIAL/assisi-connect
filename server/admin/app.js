@@ -22,6 +22,7 @@ const ICONS = { // static, trusted markup only
   parents: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', circulars: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
   staff: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-5.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', log: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
   book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  wallet: '<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-3v3M16 14h2"/>', bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M7 21v-3M17 21v-3M8 15h.01M16 15h.01"/>', image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>',
   school: '<path d="M3 10l9-6 9 6v2H3zM5 12v7M10 12v7M14 12v7M19 12v7M3 21h18"/>',
   check: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 12l3 3 5-6M8 2v4M16 2v4"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V4M6 10l6-6 6 6M5 20h14"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', pin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/>',
@@ -288,7 +289,7 @@ const pages = {
       const err = h("div", { class: "err" }), title = h("input", { maxlength: 100, placeholder: "e.g. Class 9 Science worksheet 3" });
       const subject = h("select", {}, SUBJECTS.map((x) => h("option", { value: x }, x)));
       const type = h("select", {}, h("option", { value: "file" }, "A file I upload"), h("option", { value: "link" }, "A web link"), h("option", { value: "video" }, "A video link"));
-      const pick = filePicker(null), url = h("input", { placeholder: "https://..." });
+      const pick = filePicker(null), url = h("input", { placeholder: "https://..." }), gp = gradePicker([], { allLabel: "Whole school" });
       const fileRow = h("div", {}, h("label", {}, "File"), pick.el, h("div", { class: "hint" }, "PDF, image, Word, Excel or PowerPoint, up to 8 MB")), urlRow = h("div", {}, h("label", {}, "Link"), url);
       const sync = () => { fileRow.hidden = type.value !== "file"; urlRow.hidden = type.value === "file"; }; type.addEventListener("change", sync); sync();
       const save = h("button", { class: "btn" }, "Add to library");
@@ -298,14 +299,14 @@ const pages = {
         if (isFile && !f) { err.textContent = "Attach a file first."; return; }
         if (!isFile && !/^https?:\/\//.test(url.value.trim())) { err.textContent = "Paste a full link starting with https://"; return; }
         save.disabled = true;
-        try { await api("POST", "/resources", { title: title.value, subject: subject.value, kind: isFile ? (/\.pdf$/i.test(f.name) ? "pdf" : "doc") : type.value, url: isFile ? f.url : url.value.trim(), size: isFile ? f.size : undefined }); toast("Added. Parents can see it in the app."); close(); render(); }
+        try { await api("POST", "/resources", { title: title.value, subject: subject.value, kind: isFile ? (/\.pdf$/i.test(f.name) ? "pdf" : "doc") : type.value, url: isFile ? f.url : url.value.trim(), size: isFile ? f.size : undefined, grades: gp.get() }); toast("Added. Parents can see it in the app."); close(); render(); }
         catch (x) { err.textContent = x.message; save.disabled = false; }
-      } }, h("div", {}, h("label", {}, "Title"), title), h("div", { class: "form" }, h("div", {}, h("label", {}, "Subject"), subject), h("div", {}, h("label", {}, "What is it?"), type)), fileRow, urlRow,
+      } }, h("div", {}, h("label", {}, "Title"), title), h("div", { class: "form" }, h("div", {}, h("label", {}, "Subject"), subject), h("div", {}, h("label", {}, "What is it?"), type)), h("div", {}, h("label", {}, "Who is it for?"), gp.el, h("div", { class: "hint" }, "Only parents with a child in the chosen classes see it in the app.")), fileRow, urlRow,
       h("div", { class: "tools" }, save, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err));
     };
     const del = (x) => guarded(async () => { if (!(await ask("Remove " + x.title + "?", "Parents will no longer see it in the app."))) return; await api("DELETE", "/resources/" + x.id); toast("Removed"); render(); });
     return h("div", {}, pageHead("Library", "Study material and documents parents see in the app under Resources", h("button", { class: "btn", onclick: add }, icon("plus"), "Add resource")),
-      panel(null, tableOf(["Title", "Subject", "Type", "Size", ""], list.map((x) => h("tr", {}, h("td", {}, h("a", { href: x.url, target: "_blank", rel: "noopener" }, x.title)), h("td", {}, x.subject), h("td", {}, h("span", { class: "pill" }, KIND[x.kind] || x.kind)), h("td", {}, x.size || ""),
+      panel(null, tableOf(["Title", "Subject", "For", "Type", "Size", ""], list.map((x) => h("tr", {}, h("td", {}, h("a", { href: x.url, target: "_blank", rel: "noopener" }, x.title)), h("td", {}, x.subject), h("td", {}, x.grades && x.grades.length ? h("span", { class: "pill sky" }, "Class " + x.grades.join(", ")) : h("span", { class: "pill sage" }, "Whole school")), h("td", {}, h("span", { class: "pill" }, KIND[x.kind] || x.kind)), h("td", {}, x.size || ""),
         h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn danger sm", onclick: () => del(x) }, "Remove"))))), "Nothing here yet. Add a worksheet, a syllabus or a useful link.")));
   },
 
@@ -354,8 +355,220 @@ const pages = {
     return h("div", {}, pageHead("Activity log", "The last 100 changes, and who made them."), h("div", { class: "card flush" }, tableOf(["When", "Who", "What", "Detail"], list.map((r) => h("tr", {},
       h("td", {}, new Date(r.at).toLocaleString("en-IN")), h("td", {}, r.admin), h("td", {}, h("span", { class: "pill" }, r.action)), h("td", { class: "mute" }, r.target + (r.detail ? " " + JSON.stringify(r.detail) : "")))), "No activity yet.")));
   },
+
+  /* ---------- fees ---------- */
+  async fees() {
+    let q = "", grade = "", page = 1;
+    const box = h("div", {}, skeleton());
+    const STATE = { none: ["", "Not set"], clear: ["sage", "Clear"], pending: ["gold", "Pending"], overdue: ["red", "Overdue"] };
+    async function load() {
+      const d = await api("GET", `/fees?q=${encodeURIComponent(q)}&grade=${grade}&page=${page}`);
+      box.replaceChildren(tableOf(["Student", "Class", "Yearly fee", "Paid", "Balance", "Status", ""], d.rows.map((s) => h("tr", {},
+        h("td", {}, h("div", { class: "person" }, h("div", { class: avClass(s.name) }, initials(s.name)), h("div", {}, s.name, h("small", {}, "Adm. " + s.admissionNo)))),
+        h("td", {}, `${s.grade}-${s.section}`), h("td", {}, s.total ? inr(s.total) : ""), h("td", {}, s.total ? inr(s.paid) : ""), h("td", {}, s.total ? h("b", {}, inr(s.balance)) : ""),
+        h("td", {}, h("span", { class: "pill " + STATE[s.state][0] }, STATE[s.state][1])),
+        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => feeDialog(s.id, load) }, s.total ? "Open" : "Set up"))))), "No students match."),
+        h("div", { class: "foot" }, `${d.total} students`, h("div", { class: "tools" },
+          h("button", { class: "btn ghost sm", disabled: page <= 1, onclick: () => { page--; load(); } }, "Previous"), `Page ${page} of ${Math.max(1, Math.ceil(d.total / 50))}`, h("button", { class: "btn ghost sm", disabled: page * 50 >= d.total, onclick: () => { page++; load(); } }, "Next"))));
+    }
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    const gsel = h("select", { onchange: (e) => { grade = e.target.value; page = 1; load(); } }, h("option", { value: "" }, "All classes"), GRADES.map((g) => h("option", { value: g }, "Class " + g)));
+    return h("div", {}, pageHead("Fees", "Set each class’s fee schedule, then record payments as they come in. Parents see it in the app straight away.",
+      h("button", { class: "btn", onclick: () => guarded(() => feeStructureDialog(load)) }, icon("wallet"), "Class fee structure")),
+      panel([searchBox("Search name or admission number", (v) => { q = v; page = 1; load(); }), gsel], box));
+  },
+
+  /* ---------- bus routes ---------- */
+  async transport() {
+    const list = await api("GET", "/routes");
+    const refresh = () => render();
+    const TONE = { "On time": "sage", Delayed: "gold", "Not running": "red" };
+    return h("div", {}, pageHead("Transport", "Bus routes, stops and the students who ride. Delay notices go straight to the parents on that route.", h("button", { class: "btn", onclick: () => routeDialog(null, refresh) }, icon("plus"), "Add route")),
+      panel(null, tableOf(["Route", "Bus", "Attendant", "Status", "Riders", ""], list.map((x) => h("tr", {},
+        h("td", {}, x.name, h("small", { class: "mute", style: "display:block" }, `${x.stops.length} stops`)), h("td", {}, x.busNo), h("td", {}, x.attendant && x.attendant.name ? x.attendant.name : ""),
+        h("td", {}, h("span", { class: "pill " + (TONE[x.status] || "") }, x.status), x.notice ? h("small", { class: "mute", style: "display:block;max-width:240px" }, x.notice) : false),
+        h("td", {}, x.riders),
+        h("td", {}, h("div", { class: "acts" },
+          h("button", { class: "btn ghost sm", onclick: () => statusDialog(x, refresh) }, "Update status"),
+          h("button", { class: "btn ghost sm", onclick: () => ridersDialog(x, refresh) }, "Riders"),
+          h("button", { class: "btn ghost sm", onclick: () => routeDialog(x, refresh) }, "Edit"),
+          h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Delete " + x.name + "?", x.riders + " students will be taken off this route.")) { await api("DELETE", "/routes/" + x.id); toast("Route deleted"); refresh(); } }) }, "Delete"))))),
+        "No routes yet. Add a route with its stops, then assign students.")));
+  },
+
+  /* ---------- gallery ---------- */
+  async gallery() {
+    const box = h("div", {});
+    const photoUrl = (u) => u;
+    async function showList() {
+      const list = await api("GET", "/albums");
+      box.replaceChildren(pageHead("Gallery", "Photo albums parents see in the app. Photos are resized before upload so they load fast.", h("button", { class: "btn", onclick: () => formDialog("New album", [{ key: "title", label: "Album name", full: true, max: 80 }, { key: "date", label: "Event date", type: "date", full: true }], async (v) => { const a = await api("POST", "/albums", v); toast("Album created"); showAlbum(a.id); }, { date: new Date().toLocaleDateString("en-CA") }, "Create") }, icon("plus"), "New album")),
+        list.length ? h("div", { class: "albums" }, list.map((a) => h("button", { class: "album", onclick: () => showAlbum(a.id) },
+          a.photos && a.photos.length ? h("img", { src: photoUrl(a.photos[0].url), alt: "", loading: "lazy" }) : h("div", { class: "ph", style: `background:linear-gradient(135deg,${(a.hue || ["#C9DDF1", "#5C8DC4"])[0]},${(a.hue || ["#C9DDF1", "#5C8DC4"])[1]})` }),
+          h("b", {}, a.title), h("span", {}, `${a.count} photo${a.count === 1 ? "" : "s"} · ${fmtDate(a.date)}`)))) : h("div", { class: "card empty" }, "No albums yet. Create one for the next school event."));
+    }
+    async function showAlbum(id) {
+      const a = (await api("GET", "/albums")).find((x) => x.id === id);
+      if (!a) return showList();
+      const photos = a.photos || [];
+      const status = h("div", { class: "hint" });
+      const input = h("input", { type: "file", accept: "image/png,image/jpeg", multiple: true, hidden: true, onchange: async () => {
+        const files = [...input.files]; input.value = ""; if (!files.length) return;
+        const done = []; let bad = 0;
+        for (const [i, f] of files.entries()) {
+          status.textContent = `Uploading ${i + 1} of ${files.length}...`;
+          try { const r = await uploadFile(await shrink(f)); done.push({ url: r.url }); } catch { bad++; }
+        }
+        try { for (let i = 0; i < done.length; i += 20) await api("POST", `/albums/${id}/photos`, { photos: done.slice(i, i + 20) }); } catch (x) { toast(x.message); }
+        toast(done.length ? `${done.length} photo${done.length > 1 ? "s" : ""} added${bad ? `, ${bad} skipped` : ""}` : "No photos could be added. Use JPG or PNG files.");
+        showAlbum(id);
+      } });
+      box.replaceChildren(pageHead(a.title, `${photos.length} photo${photos.length === 1 ? "" : "s"} · ${fmtDate(a.date)}`,
+        h("button", { class: "btn ghost", onclick: showList }, "All albums"),
+        h("button", { class: "btn ghost", onclick: () => formDialog("Edit album", [{ key: "title", label: "Album name", full: true, max: 80 }, { key: "date", label: "Event date", type: "date", full: true }], async (v) => { await api("PATCH", "/albums/" + id, v); toast("Saved"); showAlbum(id); }, a) }, "Rename"),
+        h("button", { class: "btn danger", onclick: () => guarded(async () => { if (await ask("Delete this album?", "All its photos disappear from the app. This can’t be undone.")) { await api("DELETE", "/albums/" + id); toast("Album deleted"); showList(); } }) }, "Delete"),
+        h("button", { class: "btn", onclick: () => input.click() }, icon("up"), "Add photos")),
+        input, status,
+        photos.length ? h("div", { class: "pgrid" }, photos.map((p) => h("div", { class: "pic" }, h("a", { href: photoUrl(p.url), target: "_blank", rel: "noopener" }, h("img", { src: photoUrl(p.url), alt: "", loading: "lazy" })),
+          h("button", { class: "x", title: "Remove photo", onclick: () => guarded(async () => { if (await ask("Remove this photo?", "It disappears from the app.", "Remove")) { await api("POST", `/albums/${id}/photos/remove`, { url: p.url }); showAlbum(id); } }) }, "×")))) : h("div", { class: "card empty" }, "No photos yet. Use Add photos to upload from your computer. You can pick many at once."));
+    }
+    await showList();
+    return box;
+  },
 };
-const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
+/* ---------- fees, routes and photo helpers ---------- */
+const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+const MODES = ["Cash", "UPI", "Cheque", "Net Banking", "Card", "Bank transfer"];
+
+/** Pick classes with chips. get() returns the selected class numbers as strings; empty means every class. */
+function gradePicker(initial, { allLabel = "Whole school", onChange } = {}) {
+  let sel = new Set(initial || []); const el = h("div", { class: "chips" });
+  const paint = () => {
+    const all = allLabel ? [h("button", { type: "button", class: "chip" + (sel.size === 0 ? " on" : ""), onclick: () => { sel = new Set(); paint(); onChange && onChange(); } }, allLabel)] : [];
+    el.replaceChildren(...all, ...GRADES.map((g) => h("button", { type: "button", class: "chip" + (sel.has(g) ? " on" : ""), onclick: () => { sel.has(g) ? sel.delete(g) : sel.add(g); paint(); onChange && onChange(); } }, "Class " + g)));
+  };
+  paint();
+  return { el, get: () => [...sel].sort((a, b) => a - b) };
+}
+
+/** Photos are shrunk in the browser (longest side 1600px, JPEG) so an album of 40 stays small and quick in the app. */
+async function shrink(file) {
+  if (!/^image\/(jpeg|png)$/.test(file.type)) throw new Error("Use JPG or PNG");
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+  return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+}
+
+/** One student's fees: instalments, receipts, and a form to record a payment. */
+async function feeDialog(studentId, onChange) {
+  const d = await api("GET", "/fees/" + studentId).catch((x) => { toast(x.message); return null; });
+  if (!d) return;
+  const s = d.summary, bal = s.totalAnnual - s.paid;
+  const err = h("div", { class: "err" });
+  const amount = h("input", { type: "number", min: 1, max: bal || undefined, placeholder: "Amount received", value: bal || "" });
+  const mode = h("select", {}, MODES.map((m) => h("option", { value: m }, m)));
+  const ref = h("input", { maxlength: 40, placeholder: "Leave blank to generate one" });
+  const date = h("input", { type: "date", value: new Date().toLocaleDateString("en-CA") });
+  const save = h("button", { class: "btn" }, "Record payment");
+  const reopen = () => { close(); onChange && onChange(); feeDialog(studentId, onChange); };
+  const PILL = { paid: "sage", due: "gold", overdue: "red", upcoming: "sky" };
+  const body = h("div", { class: "grid" },
+    h("div", { class: "summary" }, h("span", { class: "pill" }, `Class ${d.student.grade}-${d.student.section}`), h("span", { class: "pill brand" }, "Yearly " + inr(s.totalAnnual)), h("span", { class: "pill sage" }, "Paid " + inr(s.paid)), h("span", { class: "pill " + (bal ? "gold" : "sage") }, "Balance " + inr(bal))),
+    s.installments.length ? tableOf(["Instalment", "Due", "Amount", "Status"], s.installments.map((i) => h("tr", {}, h("td", {}, i.title), h("td", {}, fmtDate(i.dueDate)), h("td", {}, inr(i.amount)), h("td", {}, h("span", { class: "pill " + PILL[i.status] }, i.status)))), "") : h("div", { class: "empty" }, "No fee schedule yet. Use Class fee structure on the Fees page, or set one for this student below."),
+    s.receipts.length ? h("div", {}, h("h3", { style: "margin-bottom:8px" }, "Receipts"), tableOf(["Reference", "Date", "Mode", "Amount", ""], s.receipts.map((r) => h("tr", {}, h("td", {}, r.ref), h("td", {}, fmtDate(r.date)), h("td", {}, r.mode), h("td", {}, inr(r.amount)),
+      h("td", {}, h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Remove receipt " + r.ref + "?", "Use this only for a mistaken entry. The parent will see the balance go back up.", "Remove")) { await api("DELETE", `/fees/${studentId}/payments/${r.id}`); toast("Receipt removed"); reopen(); } }) }, "Remove")))), "")) : false,
+    bal > 0 ? h("form", { class: "grid", onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = ""; save.disabled = true;
+      try { await api("POST", `/fees/${studentId}/payments`, { amount: Number(amount.value), mode: mode.value, ref: ref.value || undefined, date: date.value }); toast("Payment recorded"); reopen(); }
+      catch (x) { err.textContent = x.message; save.disabled = false; }
+    } }, h("h3", {}, "Record a payment"), h("div", { class: "form" }, h("div", {}, h("label", {}, "Amount"), amount), h("div", {}, h("label", {}, "Mode"), mode), h("div", {}, h("label", {}, "Reference (optional)"), ref), h("div", {}, h("label", {}, "Date"), date)), h("div", { class: "tools" }, save), err) : false,
+    h("div", { class: "tools" }, h("button", { class: "btn ghost", onclick: () => { close(); planDialog(d, () => { onChange && onChange(); feeDialog(studentId, onChange); }); } }, "Change this student’s schedule"), h("button", { class: "btn ghost", onclick: () => close() }, "Close")));
+  const close = dialog(d.student.name + " · Adm. " + d.student.admissionNo, body, { wide: true });
+}
+
+/** Edit instalment rows. Used for one student (planDialog) and for whole classes (feeStructureDialog). */
+function planRows(initial) {
+  const rows = (initial && initial.length ? initial : [1, 2, 3, 4].map((n) => ({ title: "Term " + n, amount: "", dueDate: "" }))).map((r) => ({ ...r }));
+  const el = h("div", { class: "pairs" });
+  const paint = () => el.replaceChildren(...rows.map((r, i) => h("div", { class: "row plan" },
+    h("input", { value: r.title, placeholder: "Name", maxlength: 40, oninput: (e) => { r.title = e.target.value; } }),
+    h("input", { type: "number", min: 1, value: r.amount, placeholder: "Amount (₹)", oninput: (e) => { r.amount = e.target.value; } }),
+    h("input", { type: "date", value: r.dueDate, oninput: (e) => { r.dueDate = e.target.value; } }),
+    h("button", { type: "button", class: "btn ghost sm", disabled: rows.length <= 1, onclick: () => { rows.splice(i, 1); paint(); } }, "Remove"))),
+    h("div", {}, h("button", { type: "button", class: "btn ghost sm", disabled: rows.length >= 12, onclick: () => { rows.push({ title: "Term " + (rows.length + 1), amount: "", dueDate: "" }); paint(); } }, icon("plus"), "Add instalment")));
+  paint();
+  return { el, get: () => rows.map((r) => ({ title: r.title, amount: Number(r.amount), dueDate: r.dueDate })) };
+}
+function planDialog(d, after) {
+  const pr = planRows(d.plan), err = h("div", { class: "err" }), save = h("button", { class: "btn" }, "Save schedule");
+  const close = dialog("Fee schedule for " + d.student.name, h("form", { class: "grid", onsubmit: async (e) => {
+    e.preventDefault(); err.textContent = ""; save.disabled = true;
+    try { await api("PUT", `/fees/${d.student.id}/plan`, { plan: pr.get() }); toast("Schedule saved"); close(); after(); } catch (x) { err.textContent = x.message; save.disabled = false; }
+  } }, h("p", { class: "mute" }, "This changes only this student, for example after a concession. Payments already recorded stay."), pr.el, h("div", { class: "tools" }, save, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err), { wide: true });
+}
+async function feeStructureDialog(after) {
+  const st = await api("GET", "/fees/structure");
+  const err = h("div", { class: "err" }), save = h("button", { class: "btn" }, "Apply to these classes");
+  const holder = h("div", {});
+  let pr = planRows(null);
+  const swap = (plan) => { pr = planRows(plan); holder.replaceChildren(pr.el); };
+  const picker = gradePicker([], { allLabel: null, onChange: () => { const g = picker.get()[0]; if (g && st[g]) swap(st[g].map((p) => ({ title: p.title, amount: p.amount, dueDate: p.dueDate }))); } });
+  swap(null);
+  const close = dialog("Class fee structure", h("form", { class: "grid", onsubmit: async (e) => {
+    e.preventDefault(); err.textContent = ""; save.disabled = true;
+    try { const r = await api("PUT", "/fees/structure", { grades: picker.get(), plan: pr.get() }); toast(`Applied to ${r.students} students`); close(); after(); } catch (x) { err.textContent = x.message; save.disabled = false; }
+  } }, h("div", {}, h("label", {}, "Classes"), picker.el, h("div", { class: "hint" }, "Pick the classes that pay the same fees. Picking a class that already has a schedule loads it for editing.")),
+  h("div", {}, h("label", {}, "Instalments"), holder), h("p", { class: "mute" }, "This replaces the schedule for every student in these classes. Payments already recorded are kept and counted against the new schedule."),
+  h("div", { class: "tools" }, save, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err), { wide: true });
+}
+
+/** Add or edit a bus route with its stops. */
+function routeDialog(route, after) {
+  const x = route || { name: "", busNo: "", attendant: { name: "", phone: "" }, stops: [{ name: "", time: "" }, { name: "", time: "" }] };
+  const name = h("input", { value: x.name, maxlength: 80, placeholder: "e.g. Route 12, Kakkanad to School" }), bus = h("input", { value: x.busNo, maxlength: 20, placeholder: "KL-07 AB 1234" });
+  const an = h("input", { value: x.attendant?.name || "", maxlength: 60 }), ap = h("input", { value: x.attendant?.phone || "", maxlength: 15, inputmode: "tel", placeholder: "Attendant’s mobile" });
+  const stops = x.stops.map((s) => ({ ...s })), list = h("div", { class: "pairs" });
+  const paint = () => list.replaceChildren(...stops.map((s, i) => h("div", { class: "row stop" },
+    h("input", { value: s.name, placeholder: "Stop " + (i + 1), maxlength: 60, oninput: (e) => { s.name = e.target.value; } }), h("input", { type: "time", value: s.time, oninput: (e) => { s.time = e.target.value; } }),
+    h("button", { type: "button", class: "btn ghost sm", disabled: stops.length <= 2, onclick: () => { stops.splice(i, 1); paint(); } }, "Remove"))),
+    h("div", {}, h("button", { type: "button", class: "btn ghost sm", onclick: () => { stops.push({ name: "", time: "" }); paint(); } }, icon("plus"), "Add stop")));
+  paint();
+  const err = h("div", { class: "err" }), save = h("button", { class: "btn" }, route ? "Save route" : "Add route");
+  const close = dialog(route ? "Edit route" : "Add a route", h("form", { class: "grid", onsubmit: async (e) => {
+    e.preventDefault(); err.textContent = ""; save.disabled = true;
+    const body = { name: name.value, busNo: bus.value, attendant: { name: an.value, phone: ap.value }, stops };
+    try { route ? await api("PUT", "/routes/" + route.id, body) : await api("POST", "/routes", body); toast("Saved"); close(); after(); } catch (y) { err.textContent = y.message; save.disabled = false; }
+  } }, h("div", { class: "form" }, h("div", { class: "full" }, h("label", {}, "Route name"), name), h("div", {}, h("label", {}, "Bus number"), bus), h("div", {}, h("label", {}, "Attendant"), an), h("div", { class: "full" }, h("label", {}, "Attendant mobile"), ap)),
+  h("div", {}, h("label", {}, "Stops, in the order the bus visits them"), list, h("div", { class: "hint" }, "Times are the morning pick-up times.")),
+  h("div", { class: "tools" }, save, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err), { wide: true });
+}
+function statusDialog(route, after) {
+  formDialog("Status of " + route.busNo, [{ key: "status", label: "Status", type: "select", options: ["On time", "Delayed", "Not running"], full: true }, { key: "notice", label: "Note for parents (optional)", full: true, max: 200, hint: "Parents of students on this route get a notification when this changes." }],
+    async (v) => { await api("PATCH", `/routes/${route.id}/status`, v); toast("Updated. Parents on this route were notified."); after(); }, route, "Update");
+}
+async function ridersDialog(route, after) {
+  const riders = await api("GET", `/routes/${route.id}/students`);
+  const err = h("div", { class: "err" }), adm = h("input", { placeholder: "Admission number", maxlength: 5 }), stop = h("select", {}, route.stops.map((s) => h("option", { value: s.name }, s.name)));
+  const reopen = () => { close(); after(); ridersDialog(route, after); };
+  const close = dialog("Riders on " + route.busNo, h("div", { class: "grid" },
+    h("form", { class: "grid", onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = "";
+      try {
+        const f = await api("GET", "/students?q=" + encodeURIComponent(adm.value.trim()));
+        const st = f.rows.find((r) => r.admissionNo.toLowerCase() === adm.value.trim().toLowerCase());
+        if (!st) throw new Error("No student has that admission number.");
+        await api("PUT", `/students/${st.id}/transport`, { routeId: route.id, stop: stop.value }); toast(st.name + " added"); reopen();
+      } catch (x) { err.textContent = x.message; }
+    } }, h("div", { class: "form" }, h("div", {}, h("label", {}, "Add a student"), adm), h("div", {}, h("label", {}, "Boards at"), stop)), h("div", { class: "tools" }, h("button", { class: "btn" }, "Add to route")), err),
+    tableOf(["Student", "Class", "Stop", ""], riders.map((s) => h("tr", {}, h("td", {}, s.name, h("small", { class: "mute", style: "display:block" }, "Adm. " + s.admissionNo)), h("td", {}, `${s.grade}-${s.section}`), h("td", {}, s.stop),
+      h("td", {}, h("button", { class: "btn danger sm", onclick: () => guarded(async () => { await api("PUT", `/students/${s.id}/transport`, { routeId: null }); toast("Removed"); reopen(); }) }, "Remove")))), "No students on this route yet."),
+    h("div", { class: "tools" }, h("button", { class: "btn ghost", onclick: () => close() }, "Close"))), { wide: true });
+}
+
+const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
 
 /* ---------- circular composer with live phone preview ---------- */
 function composer(existing, after) {

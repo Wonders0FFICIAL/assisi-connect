@@ -5,7 +5,7 @@ import { useActiveStudent, useFees } from "../../src/api/hooks";
 import { daysFromToday, fmt, fmtShort, inr } from "../../src/lib/dates";
 import { shareReceipt } from "../../src/lib/receipt";
 import { colors, Tone } from "../../src/theme";
-import { Button, Card, IconTile, Pill, ProgressBar, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
+import { Button, Card, Empty, IconTile, Pill, ProgressBar, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 const STATUS: Record<string, { tone: Tone; label: string }> = {
@@ -35,7 +35,7 @@ export default function Fees() {
   return (
     <Screen state={q} title="Fees">
       <StudentSwitcher />
-      {isLoading || !data ? <SkeletonList n={3} h={96} /> : (
+      {isLoading || !data ? <SkeletonList n={3} h={96} /> : data.installments.length === 0 ? <Empty icon="wallet-outline" title="No fees added yet" hint="The school office has not added the fee schedule for this class. It will appear here once it is added." /> : (
         <>
           <Card style={{ gap: 14, backgroundColor: colors.ink }}>
             <T v="label" style={{ color: "rgba(255,255,255,0.6)" }}>{due ? "NEXT PAYMENT" : "ALL CLEAR"}</T>
@@ -59,7 +59,7 @@ export default function Fees() {
           ))}
 
           <SectionTitle title="Receipts" />
-          {data.receipts.length === 0 && <T v="small">No payments yet. Receipts appear here after you pay.</T>}
+          {data.receipts.length === 0 && <T v="small">No payments yet. Receipts appear here once the school office records your payment.</T>}
           {data.receipts.map((r) => (
             <Card key={r.id} onPress={() => download(r)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
               <IconTile name="receipt-outline" tone="gold" size={44} />

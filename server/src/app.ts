@@ -11,7 +11,9 @@ import { teacherRouter } from "./teacher";
 import { config } from "./config";
 import { HttpError } from "./errors";
 import { absolutize, originOf, serveFile } from "./files";
-import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
+import { buildFees, fromStored } from "./fees";
+import { transportFor } from "./office";
+import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Resource, Route, Staff, Student, StudentData } from "./models";
 
 const NO_ID = { _id: 0 } as const;
 const normAdm = (s: string) => s.trim().toUpperCase();
@@ -162,8 +164,15 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
     res.json(terms.length ? { ...out, terms } : out);
   }));
   app.get("/students/:id/exams", ...kind("exams"));
-  app.get("/students/:id/fees", ...kind("fees"));
-  app.get("/students/:id/transport", ...guard(async (req, res) => { await child(req, res); res.json((await Doc.findOne({ key: "transport" }).lean())?.data); }));
+  app.get("/students/:id/fees", ...guard(async (req, res) => {
+    const s = await child(req, res);
+    res.json(buildFees(fromStored((await StudentData.findOne({ studentId: s.id, kind: "fees" }).lean())?.data)));
+  }));
+  app.get("/students/:id/transport", ...guard(async (req, res) => {
+    const s = (await child(req, res)) as { routeId?: string; stop?: string };
+    const route = s.routeId ? await Route.findOne({ id: s.routeId }, NO_ID).lean() : null;
+    res.json(route ? transportFor(route, s.stop) : null); // null: this child does not use school transport
+  }));
 
   app.get("/students/:id/homework", ...guard(async (req, res) => {
     const s = await child(req, res);
@@ -205,18 +214,20 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
   }));
 
   type Finder = { find: (f: object, p: object) => { sort: (s: object) => { lean: () => Promise<unknown> } } };
-  const list = (path: string, model: unknown, sort: Record<string, 1 | -1> = {}, filterFor?: (grades: string[]) => object) =>
+  const list = (path: string, model: unknown, sort: Record<string, 1 | -1> = {}, filterFor?: (grades: string[], routes: string[]) => object) =>
     app.get(path, ...guard(async (req, res) => {
-      const grades = filterFor ? (await Student.find({ id: { $in: me(res).linked } }, { grade: 1 }).lean()).map((s: { grade: string }) => s.grade) : [];
-      res.json(absolutize(await (model as Finder).find(filterFor ? filterFor(grades) : {}, NO_ID).sort(sort).lean(), originOf(req)));
+      const kids = filterFor ? ((await Student.find({ id: { $in: me(res).linked } }, { grade: 1, routeId: 1 }).lean()) as { grade: string; routeId?: string }[]) : [];
+      const grades = kids.map((s) => s.grade), routes = kids.flatMap((s) => (s.routeId ? [s.routeId] : []));
+      res.json(absolutize(await (model as Finder).find(filterFor ? filterFor(grades, routes) : {}, NO_ID).sort(sort).lean(), originOf(req)));
     }));
   /** A circular with no grades goes to the whole school; otherwise only parents with a child in one of those grades see it. */
   const audience = (grades: string[]) => ({ $or: [{ grades: { $exists: false } }, { grades: { $size: 0 } }, { grades: { $in: grades } }] });
   list("/circulars", Circular, { pinned: -1, date: -1 }, audience);
   list("/events", Event, { date: 1 });
   list("/gallery/albums", Album, { date: -1 });
-  list("/resources", Resource);
-  list("/notifications", Notification, { at: -1 }, audience);
+  list("/resources", Resource, { subject: 1, title: 1 }, audience);
+  // A bus notice (route delayed) only goes to parents whose child rides that route.
+  list("/notifications", Notification, { at: -1 }, (grades, routes) => ({ $and: [audience(grades), { $or: [{ routeId: { $exists: false } }, { routeId: { $in: routes } }] }] }));
   list("/teachers", Staff, { leadership: -1, name: 1 });
   app.get("/circulars/:id", ...guard(async (req, res) => {
     const grades = (await Student.find({ id: { $in: me(res).linked } }, { grade: 1 }).lean()).map((s: { grade: string }) => s.grade);

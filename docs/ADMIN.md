@@ -40,21 +40,26 @@ Parents work the same way: the office adds a student with the parent's mobile nu
 | Calendar | Add or delete holidays, exams, events and PTMs |
 | Staff | See all staff and create logins |
 | Attendance | Every class for a chosen day: class teacher, marked or not, present, absent, half day. To change a student's day (after the teacher's 48 hours) use **Students**, then **Attendance** on the row. A reason is required and it is logged. |
-| Library | Study material parents see under Resources in the app: upload a file (PDF, image, Word, Excel, PowerPoint, up to 8 MB) or add a web or video link |
+| Library | Study material parents see under Resources in the app: upload a file (PDF, image, Word, Excel, PowerPoint, up to 8 MB) or add a web or video link. Choose **who it is for** (whole school or chosen classes); a Class 9 parent never sees Class 8 material |
+| Fees | **Class fee structure**: pick the classes that pay the same fees and enter the instalments (name, amount, due date). **Open** a student to record a payment (amount, mode, reference), remove a mistaken receipt or change that one student's schedule. Paid, due and overdue are worked out automatically from the receipts and due dates. |
+| Transport | Add routes with stops and morning times, **Riders** to put students on a route and stop, **Update status** (On time, Delayed, Not running) with a note. Changing the status notifies only the parents whose child rides that route. |
+| Gallery | Create an album, add many photos at once (JPG or PNG; each is shrunk to 1600 px before upload so the free database lasts), remove photos, rename or delete the album |
 | School profile | Name, address, phone, email, website, hours, map link, leadership and quick facts shown on the app's School screen |
 | Logins | Manage accounts, reset passwords, turn accounts off |
 | Activity log | Who changed what and when (last 100 actions) |
 
 ## Things to know
 
-- **Sample marks.** A new student gets placeholder marks, exams and fees so the parent app has something to show. Real marks and fees come with the teacher portal and the fee module.
+- **Sample marks.** A new student gets placeholder exams so the parent app has something to show. Marks come from teachers. **Fees start empty**: set the class fee structure first and every student in that class gets it, including students added later.
+- **Storage.** Photos and files live in the free MongoDB Atlas database (512 MB). Photos are shrunk to roughly 300 KB each, so a few thousand fit. Delete old albums at year end.
+- **Bus times** are the morning pick-up times. The app marks stops as done or next by the current time in India.
 - **Deleting a student** removes their data and the parent loses access to that child.
 - **Security:** sign-in is limited to 10 tries per 15 minutes, sessions last 8 hours, a turned-off account is locked out immediately, and all text from the server is shown as plain text. Use the portal only over **https** once online (Render does this). Give each person their own login, because the activity log records who did what.
 - If you ever lose every admin login, set `ADMIN_EMAIL` / `ADMIN_PASSWORD` again and run `npm run create-admin` once (it asks in the console and can reset a password).
 
 ## Not built yet
 
-Fee entry, gallery uploads, class and timetable setup, editing staff titles, scheduled circulars, and the teacher portal (see `docs/PORTALS.md`).
+Online fee payment, class and timetable setup, editing staff titles, scheduled circulars, and the teacher portal (see `docs/PORTALS.md`).
 
 ## Status
 

@@ -195,12 +195,12 @@ export const mockApi: Api = {
   teachers: () => wait(TEACHERS),
   resources: () =>
     wait([
-      { id: "rs1", title: "Class 8 Syllabus 2026–27", kind: "pdf", subject: "All subjects", size: "820 KB", url: "https://assisi.ac.in/" },
-      { id: "rs2", title: "Mathematics worksheet – Rational numbers", kind: "pdf", subject: "Mathematics", size: "340 KB", url: "https://assisi.ac.in/" },
-      { id: "rs3", title: "Chemistry lab manual", kind: "doc", subject: "Chemistry", size: "1.1 MB", url: "https://assisi.ac.in/" },
+      { id: "rs1", title: "Class 8 Syllabus 2026-27", kind: "pdf", subject: "General", size: "820 KB", url: "https://assisi.ac.in/", grades: ["8"] },
+      { id: "rs2", title: "Mathematics worksheet: Rational numbers", kind: "pdf", subject: "Mathematics", size: "340 KB", url: "https://assisi.ac.in/", grades: ["8"] },
+      { id: "rs3", title: "Chemistry lab manual", kind: "doc", subject: "Chemistry", size: "1.1 MB", url: "https://assisi.ac.in/", grades: ["9", "10"] },
       { id: "rs9", title: "English grammar practice: tenses", kind: "pdf", subject: "English", size: "260 KB", url: "https://assisi.ac.in/" },
-      { id: "rs4", title: "Hindi vyakaran worksheet", kind: "pdf", subject: "Hindi", size: "190 KB", url: "https://assisi.ac.in/" },
-      { id: "rs5", title: "Khan Academy – Linear equations", kind: "link", subject: "Mathematics", url: "https://www.khanacademy.org/" },
+      { id: "rs4", title: "Hindi vyakaran worksheet", kind: "pdf", subject: "Hindi", size: "190 KB", url: "https://assisi.ac.in/", grades: ["6", "7", "8"] },
+      { id: "rs5", title: "Khan Academy: Linear equations", kind: "link", subject: "Mathematics", url: "https://www.khanacademy.org/", grades: ["8", "9"] },
       { id: "rs6", title: "School uniform guidelines", kind: "pdf", subject: "General", size: "260 KB", url: "https://assisi.ac.in/" },
     ]),
   schoolInfo: () =>

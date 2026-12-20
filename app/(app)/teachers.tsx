@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useStudents, useTeachers } from "../../src/api/hooks";
 import type { Student, Teacher } from "../../src/api/types";
-import { sortFaculty, tier } from "../../src/lib/faculty";
+import { DEPARTMENT_ORDER, sortFaculty, tier } from "../../src/lib/faculty";
 import { colors, fonts, radius, tones, type Tone } from "../../src/theme";
 import { Card, Chip, Empty, Pill, Screen, SectionTitle, SkeletonList, Stagger, T } from "../../src/ui/primitives";
 
@@ -28,7 +28,7 @@ export default function Teachers() {
   const leaders = rows.filter((r) => tier(r.t) < 3);
   const teaching = rows.filter((r) => tier(r.t) === 3 && r.kids.length > 0);
   const others = rows.filter((r) => tier(r.t) === 3 && r.kids.length === 0);
-  const depts = useMemo(() => ["All", ...Array.from(new Set((tq.data ?? []).filter((t) => !t.leadership).map((t) => t.department)))], [tq.data]);
+  const depts = useMemo(() => { const have = new Set((tq.data ?? []).filter((t) => tier(t) === 3).map((t) => t.department)); return ["All", ...DEPARTMENT_ORDER.filter((d) => have.has(d)), ...Array.from(have).filter((d) => !DEPARTMENT_ORDER.includes(d))]; }, [tq.data]);
   let idx = 0;
   const names = kids.map((k) => k.name.split(" ")[0]).join(" & ");
 

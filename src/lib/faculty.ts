@@ -35,3 +35,8 @@ export function facultyCompare(a: Ranked, b: Ranked): number {
 }
 
 export const sortFaculty = <T extends Ranked>(list: T[]): T[] => [...list].sort(facultyCompare);
+
+/** Subject order used for filters and the Resources screen. */
+export const SUBJECT_ORDER = ["English", "Hindi", "Mathematics", "Malayalam", "Social Science", "Science", "Physics", "Chemistry", "Biology", "Music", "Dance", "Arts", "Crafts", "Computer Science", "Robotics", "Library", "Health and Wellness", "Special Education", "PE", "General"];
+export const subjectRank = (s: string) => { const i = SUBJECT_ORDER.indexOf(s); return i === -1 ? SUBJECT_ORDER.length - 1 : i; };
+export const sortSubjects = (list: string[]) => [...list].sort((a, b) => subjectRank(a) - subjectRank(b) || a.localeCompare(b));
