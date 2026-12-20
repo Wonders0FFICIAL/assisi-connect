@@ -17,9 +17,10 @@ Both portals are **websites** (teachers can use them on a phone browser; a teach
 | Parent app: real attendance, marks, homework files, circular PDFs from the server | Done |
 | Teacher leave, HoD approval, substitutions by section heads | Not built (needs a timetable first) |
 | Timetable builder, free teachers per period | Not built |
-| Fee structure, payments, receipts entry | Not built |
-| Transport routes and delay notices editing | Not built |
-| Gallery uploads with moderation | Not built (file storage is ready for it) |
+| Fees: class fee structure, student schedules, payments and receipts entry, shown in the parent app | Done |
+| Transport: routes, stops, riders per stop, delay notices that notify only that route's parents | Done |
+| Gallery: albums with photo uploads (resized in the browser), remove, rename, delete | Done |
+| Library material targeted to chosen classes; parent Resources screen shows only their child's classes | Done |
 | Push notifications and emergency broadcast | Not built |
 | Parent-teacher meeting slots, gate pass, consent slips | Not built |
 | Academic year rollover | Not built |

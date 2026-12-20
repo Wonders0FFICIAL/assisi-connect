@@ -48,12 +48,12 @@ export const albums = () => [
     ];
 
 export const resources = () => [
-      { id: "rs1", title: "Class 8 Syllabus 2026–27", kind: "pdf", subject: "All subjects", size: "820 KB", url: "https://assisi.ac.in/" },
-      { id: "rs2", title: "Mathematics worksheet – Rational numbers", kind: "pdf", subject: "Mathematics", size: "340 KB", url: "https://assisi.ac.in/" },
-      { id: "rs3", title: "Chemistry lab manual", kind: "doc", subject: "Chemistry", size: "1.1 MB", url: "https://assisi.ac.in/" },
+      { id: "rs1", title: "Class 8 Syllabus 2026-27", kind: "pdf", subject: "General", size: "820 KB", url: "https://assisi.ac.in/", grades: ["8"] },
+      { id: "rs2", title: "Mathematics worksheet: Rational numbers", kind: "pdf", subject: "Mathematics", size: "340 KB", url: "https://assisi.ac.in/", grades: ["8"] },
+      { id: "rs3", title: "Chemistry lab manual", kind: "doc", subject: "Chemistry", size: "1.1 MB", url: "https://assisi.ac.in/", grades: ["9", "10"] },
       { id: "rs9", title: "English grammar practice: tenses", kind: "pdf", subject: "English", size: "260 KB", url: "https://assisi.ac.in/" },
-      { id: "rs4", title: "Hindi vyakaran worksheet", kind: "pdf", subject: "Hindi", size: "190 KB", url: "https://assisi.ac.in/" },
-      { id: "rs5", title: "Khan Academy – Linear equations", kind: "link", subject: "Mathematics", url: "https://www.khanacademy.org/" },
+      { id: "rs4", title: "Hindi vyakaran worksheet", kind: "pdf", subject: "Hindi", size: "190 KB", url: "https://assisi.ac.in/", grades: ["6", "7", "8"] },
+      { id: "rs5", title: "Khan Academy: Linear equations", kind: "link", subject: "Mathematics", url: "https://www.khanacademy.org/", grades: ["8", "9"] },
       { id: "rs6", title: "School uniform guidelines", kind: "pdf", subject: "General", size: "260 KB", url: "https://assisi.ac.in/" },
     ];
 
@@ -69,6 +69,12 @@ export const schoolInfo = () => ({
       leaders: [{ name: "Suma Paul", role: "Principal" }, { name: "Nimmy Augustine", role: "Vice Principal" }],
       facts: [{ label: "Board", value: "CBSE" }, { label: "Medium", value: "English" }, { label: "Houses", value: "4" }],
     });
+
+export const sampleRoute = () => ({
+  id: "rt-12", name: "Route 12 · Kakkanad, Infopark, School", busNo: "KL-07 BX 2412", status: "On time", notice: "",
+  attendant: { name: "Mary Jose", phone: "+919876500013" },
+  stops: [{ name: "Kakkanad Junction", time: "06:55" }, { name: "Collectorate", time: "07:02" }, { name: "Infopark Gate 2", time: "07:10" }, { name: "Seaport-Airport Rd", time: "07:22" }, { name: "Assisi Vidyaniketan", time: "07:40" }],
+});
 
 export const transport = () => ({
       route: "Route 12 · Kakkanad – Infopark – School",

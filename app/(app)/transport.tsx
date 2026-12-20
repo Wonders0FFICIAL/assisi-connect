@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useTransport } from "../../src/api/hooks";
 import { openUrl } from "../../src/lib/open";
 import { colors, tones } from "../../src/theme";
-import { Button, Card, IconTile, Pill, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
+import { Button, Card, Empty, IconTile, Pill, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 export default function Transport() {
@@ -12,7 +12,7 @@ export default function Transport() {
   return (
     <Screen state={q} title="Transport">
       <StudentSwitcher />
-      {isLoading || !data ? <SkeletonList n={3} h={88} /> : (
+      {isLoading ? <SkeletonList n={3} h={88} /> : !data ? <Empty icon="bus-outline" title="No school bus" hint="This child is not on a school bus route. Ask the school office if this looks wrong." /> : (
         <>
           <Card style={{ gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
@@ -20,6 +20,7 @@ export default function Transport() {
               <View style={{ flex: 1 }}><T v="heading">{data.busNo}</T><T v="small">{data.route}</T></View>
               <Pill label={data.status.toUpperCase()} tone={data.status === "On time" ? "sage" : "terracotta"} dot />
             </View>
+            {data.notice ? <T v="small" style={{ color: data.status === "On time" ? colors.inkSoft : colors.terracotta }}>{data.notice}</T> : null}
           </Card>
 
           <SectionTitle title="Route" />

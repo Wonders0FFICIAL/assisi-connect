@@ -8,12 +8,13 @@ import { TEACHERS } from "../../src/api/staff";
 import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
 import * as content from "./content";
-import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Resource, Staff, Student, StudentData } from "./models";
+import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Resource, Route, Staff, Student, StudentData } from "./models";
 import { examsFor, feesFor, homeworkFor, performanceFor } from "./studentContent";
+import { fromStored, toStored } from "./fees";
 
 export async function seed() {
   const reset = process.argv.includes("--reset");
-  const models = [Student, Parent, Staff, Otp, Circular, Event, Notification, Resource, Album, Homework, Leave, StudentData, Feedback, Attendance, Mark];
+  const models = [Student, Parent, Staff, Otp, Circular, Event, Notification, Resource, Album, Homework, Leave, StudentData, Feedback, Attendance, Mark, Route];
   if (await Student.estimatedDocumentCount()) {
     if (!reset) throw new Error("The database already has students. Run `npm run seed -- --reset` to empty the Assisi collections and load the sample school again.");
     for (const m of models) await m.deleteMany({});
@@ -36,13 +37,16 @@ export async function seed() {
   await Resource.insertMany(content.resources());
   await Notification.insertMany(content.notifications());
   // school profile and transport are only filled in when missing, so edits made in the admin portal survive a re-seed
-  for (const [key, data] of [["school", content.schoolInfo()], ["transport", content.transport()]] as const) await Doc.updateOne({ key }, { $setOnInsert: { key, data } }, { upsert: true });
+  for (const [key, data] of [["school", content.schoolInfo()]] as const) await Doc.updateOne({ key }, { $setOnInsert: { key, data } }, { upsert: true });
 
   await StudentData.insertMany(students.flatMap((s) => [
     { studentId: s.id, kind: "performance", data: performanceFor(s.id) },
     { studentId: s.id, kind: "exams", data: examsFor(s.id, s.grade, s.section) },
-    { studentId: s.id, kind: "fees", data: feesFor(s.grade) },
   ]));
+  // Only the demo parent's children get sample fees and a bus route; every other student starts empty until the office fills it in.
+  await StudentData.insertMany(own.map((id) => ({ studentId: id, kind: "fees", data: toStored(fromStored(feesFor(students.find((s) => s.id === id)!.grade))) })));
+  await Route.create(content.sampleRoute());
+  await Student.updateMany({ id: { $in: own } }, { $set: { routeId: "rt-12", stop: "Infopark Gate 2" } });
   const classes = Array.from(new Set(students.map((s) => `${s.grade}-${s.section}`)));
   await Homework.insertMany(classes.flatMap((c) => homeworkFor(c).map((h) => ({ ...h, class: c }))));
   await Leave.create({ id: "lv-seed-1", studentId: "st-7089", from: addDays(-20), to: addDays(-19), reason: "Fever / illness", note: "Viral fever, doctor’s rest advised.", status: "approved", createdAt: addDays(-21), reviewedBy: "Class teacher" });

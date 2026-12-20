@@ -15,11 +15,11 @@ Types: `src/api/types.ts`. Dates are `YYYY-MM-DD` (timestamps ISO-8601).
 | GET | `/events` | `CalendarEvent[]` |
 | GET | `/students/:id/performance` | `Performance` |
 | GET | `/students/:id/exams` | `Exams` |
-| GET | `/students/:id/transport` | `Transport` |
-| GET | `/students/:id/fees` | `Fees` |
+| GET | `/students/:id/transport` | `Transport` or `null` when the child is not on a bus route |
+| GET | `/students/:id/fees` | `Fees` (empty until the office sets the class fee structure) |
 | GET | `/gallery/albums` | `Album[]` |
 | GET | `/students/:id/birthdays` | `Birthday[]`, everyone in the same **grade** (all sections) |
-| GET | `/resources` | `Resource[]` |
+| GET | `/resources` | `Resource[]` (only material for the classes of the parent's children, plus whole-school items) |
 | GET | `/school` | `SchoolInfo` |
 | GET | `/notifications` | `AppNotification[]` |
 | POST | `/feedback` `{category, rating, message}` | 204 |

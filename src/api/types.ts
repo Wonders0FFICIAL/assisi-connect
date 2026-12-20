@@ -66,6 +66,8 @@ export type Transport = {
   route: string;
   busNo: string;
   status: "On time" | "Delayed" | "Not running";
+  /** a short note from the office, shown when the bus is delayed or not running */
+  notice?: string;
   attendant: { name: string; phone: string };
   stops: Stop[];
 };
@@ -79,9 +81,9 @@ export type Fees = {
   receipts: { id: ID; date: string; amount: number; mode: string; ref: string }[];
 };
 
-export type Album = { id: ID; title: string; date: string; count: number; hue: [string, string] };
+export type Album = { id: ID; title: string; date: string; count: number; hue: [string, string]; /** real photos once the office has uploaded some */ photos?: { url: string }[] };
 export type Birthday = { id: ID; name: string; grade: string; section: string; /** next birthday */ date: string };
-export type Resource = { id: ID; title: string; kind: "pdf" | "link" | "doc" | "video"; subject: string; size?: string; url: string };
+export type Resource = { id: ID; title: string; kind: "pdf" | "link" | "doc" | "video"; subject: string; size?: string; url: string; /** classes it is meant for; empty or missing means the whole school */ grades?: string[] };
 
 export type SchoolInfo = {
   name: string;
@@ -121,7 +123,8 @@ export interface Api {
   events(): Promise<CalendarEvent[]>;
   performance(studentId: ID): Promise<Performance>;
   exams(studentId: ID): Promise<Exams>;
-  transport(studentId: ID): Promise<Transport>;
+  /** null when this child does not use school transport */
+  transport(studentId: ID): Promise<Transport | null>;
   fees(studentId: ID): Promise<Fees>;
   homework(studentId: ID): Promise<HomeworkItem[]>;
   leaves(studentId: ID): Promise<LeaveRequest[]>;

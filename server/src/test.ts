@@ -5,7 +5,7 @@
 import mongoose from "mongoose";
 import { createApp } from "./app";
 import { config } from "./config";
-import { Admin, Attendance, FileDoc, Homework, Leave, Mark, Resource, Staff, Student } from "./models";
+import { Admin, Attendance, FileDoc, Homework, Leave, Mark, Notification, Resource, Staff, Student } from "./models";
 import { hashPassword } from "./admin";
 import { seed } from "./seed";
 import { todayIST } from "./teacher";
@@ -286,6 +286,54 @@ await Homework.deleteMany({ id: hw.json.id }); await Leave.deleteMany({ id: "lv-
 
 ok("delete student", (await call("DELETE", "/admin/api/students/st-9001x", undefined, A)).status === 204);
 await call("DELETE", "/admin/api/students/st-9003", undefined, A);
+
+/* ---- fees, bus routes, albums, class-targeted library ---- */
+const fDue = new Date(); fDue.setDate(fDue.getDate() - 10); const later = new Date(); later.setDate(later.getDate() + 90);
+const dstr = (d: Date) => d.toISOString().slice(0, 10);
+const plan = [{ title: "Term 1", amount: 10000, dueDate: dstr(fDue) }, { title: "Term 2", amount: 10000, dueDate: dstr(later) }];
+ok("fee plan needs an instalment", (await call("PUT", "/admin/api/fees/structure", { grades: ["9"], plan: [] }, A)).status === 400);
+const fs = await call("PUT", "/admin/api/fees/structure", { grades: ["9"], plan }, A);
+ok("class fee structure applies to its students", fs.status === 200 && fs.json.students >= 1);
+const fp = (await call("GET", `/students/${april}/fees`, undefined, T)).json;
+ok("parent sees the new fees", fp.totalAnnual === 20000 && fp.installments[0].status === "overdue" && fp.installments[1].status === "upcoming");
+ok("payment above the balance is refused", (await call("POST", `/admin/api/fees/${april}/payments`, { amount: 25000, mode: "Cash" }, A)).status === 400);
+ok("unknown payment mode is refused", (await call("POST", `/admin/api/fees/${april}/payments`, { amount: 100, mode: "Gold" }, A)).status === 400);
+const pay = await call("POST", `/admin/api/fees/${april}/payments`, { amount: 10000, mode: "UPI", ref: "TEST-REF-1" }, A);
+ok("office records a payment", pay.status === 201 && pay.json.summary.paid === 10000 && pay.json.receipt.ref === "TEST-REF-1");
+const fp2 = (await call("GET", `/students/${april}/fees`, undefined, T)).json;
+ok("parent sees it as paid with a receipt", fp2.installments[0].status === "paid" && fp2.receipts.length === 1 && fp2.paid === 10000);
+const fl = await call("GET", "/admin/api/fees?grade=9", undefined, A);
+ok("admin fee list shows balance", fl.status === 200 && fl.json.rows.some((x: { id: string; balance: number; state: string }) => x.id === april && x.balance === 10000 && x.state === "pending"));
+ok("remove a mistaken payment", (await call("DELETE", `/admin/api/fees/${april}/payments/${pay.json.receipt.id}`, undefined, A)).status === 200 && (await call("GET", `/students/${april}/fees`, undefined, T)).json.paid === 0);
+const nofee = await call("GET", "/students/st-9002/fees", undefined, T);
+ok("someone else's fees stay hidden", nofee.status === 404);
+
+const rt = await call("POST", "/admin/api/routes", { name: "Route 99 Test", busNo: "KL-01 TEST 1", attendant: { name: "Test Attendant", phone: "9999999999" }, stops: [{ name: "Stop A", time: "06:30" }, { name: "Stop B", time: "07:00" }] }, A);
+ok("create a bus route", rt.status === 201);
+ok("route needs two stops", (await call("POST", "/admin/api/routes", { name: "Route 98", busNo: "KL-01 X", attendant: { name: "", phone: "" }, stops: [{ name: "Only", time: "06:30" }] }, A)).status === 400);
+ok("cannot board at a stop that is not on the route", (await call("PUT", `/admin/api/students/${april}/transport`, { routeId: rt.json.id, stop: "Nowhere" }, A)).status === 400);
+ok("assign a student to a stop", (await call("PUT", `/admin/api/students/${april}/transport`, { routeId: rt.json.id, stop: "Stop B" }, A)).status === 200);
+const tp = (await call("GET", `/students/${april}/transport`, undefined, T)).json;
+ok("parent sees their route with their stop marked", tp.busNo === "KL-01 TEST 1" && tp.stops.find((x: { name: string; mine?: boolean }) => x.name === "Stop B").mine === true);
+ok("delay notice reaches the parent", (await call("PATCH", `/admin/api/routes/${rt.json.id}/status`, { status: "Delayed", notice: "Running 15 minutes late" }, A)).status === 200 && (await call("GET", `/students/${april}/transport`, undefined, T)).json.status === "Delayed" && (await call("GET", "/notifications", undefined, T)).json.some((n: { body: string }) => n.body === "Running 15 minutes late"));
+ok("route list counts riders", (await call("GET", "/admin/api/routes", undefined, A)).json.find((x: { id: string; riders: number }) => x.id === rt.json.id).riders === 1);
+ok("deleting a route frees its students", (await call("DELETE", `/admin/api/routes/${rt.json.id}`, undefined, A)).status === 204 && (await call("GET", `/students/${april}/transport`, undefined, T)).json === null);
+await Notification.deleteMany({ routeId: rt.json.id });
+
+const alb = await call("POST", "/admin/api/albums", { title: "Test album", date: dstr(new Date()) }, A);
+ok("create an album", alb.status === 201);
+ok("album photo link is checked", (await call("POST", `/admin/api/albums/${alb.json.id}/photos`, { photos: [{ url: "https://evil.example/x.jpg" }] }, A)).status === 400);
+ok("add a photo", (await call("POST", `/admin/api/albums/${alb.json.id}/photos`, { photos: [{ url: f1j.url.replace(/^https?:\/\/[^/]+/, "") }] }, A)).status === 201);
+const ga = (await call("GET", "/gallery/albums", undefined, T)).json.find((x: { id: string }) => x.id === alb.json.id);
+ok("parent sees the album with a full photo link", ga.count === 1 && ga.photos[0].url.startsWith("http"));
+ok("remove a photo", (await call("POST", `/admin/api/albums/${alb.json.id}/photos/remove`, { url: f1j.url.replace(/^https?:\/\/[^/]+/, "") }, A)).json.count === 0);
+ok("delete an album", (await call("DELETE", `/admin/api/albums/${alb.json.id}`, undefined, A)).status === 204);
+
+const rc8 = await call("POST", "/admin/api/resources", { title: "Class 8 only sheet", subject: "Hindi", kind: "link", url: "https://example.com/8", grades: ["8"] }, A);
+const rc9 = await call("POST", "/admin/api/resources", { title: "Class 9 only sheet", subject: "Hindi", kind: "link", url: "https://example.com/9", grades: ["9"] }, A);
+const seenRes = (await call("GET", "/resources", undefined, T)).json as { id: string }[];
+ok("a class 9 parent does not see class 8 material", !seenRes.some((x) => x.id === rc8.json.id) && seenRes.some((x) => x.id === rc9.json.id));
+await call("DELETE", `/admin/api/resources/${rc8.json.id}`, undefined, A); await call("DELETE", `/admin/api/resources/${rc9.json.id}`, undefined, A);
 ok("audit log has entries", (await call("GET", "/admin/api/audit", undefined, A)).json.length >= 8);
 ok("admin page served", (await fetch(base + "/admin/")).status === 200);
 await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com", "test-phrase@example.com"] } });
