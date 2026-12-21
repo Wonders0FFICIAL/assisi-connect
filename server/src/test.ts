@@ -340,7 +340,9 @@ const otStaff = (await Admin.findOne({ email: "test-other@example.com" }).lean()
 const nd = new Date(); do { nd.setDate(nd.getDate() + 1); } while (nd.getDay() !== 1); // next Monday
 const monday = nd.toISOString().slice(0, 10);
 const cfgT = await call("GET", "/admin/api/timetable/config", undefined, A);
-ok("timetable config has defaults", cfgT.json.days >= 5 && cfgT.json.periods >= 4);
+ok("timetable is five days, nine periods and a special class", cfgT.json.days === 5 && cfgT.json.periods === 9 && cfgT.json.special === 10 && cfgT.json.times.length === 10);
+ok("special class period is only for classes 9 and above", (await call("PUT", `/admin/api/timetable/class/${cls}/1/10`, { subject: "Maths", staffId: otStaff }, A)).status === 400);
+ok("Saturday is not a school day", (await call("PUT", `/admin/api/timetable/class/${cls}/6/2`, { subject: "Maths", staffId: otStaff }, A)).status === 400);
 ok("period outside the timetable is refused", (await call("PUT", `/admin/api/timetable/class/${cls}/1/99`, { subject: "Maths", staffId: otStaff }, A)).status === 400);
 ok("set a timetable cell", (await call("PUT", `/admin/api/timetable/class/${cls}/1/2`, { subject: "Test Subject", staffId: otStaff }, A)).status === 200);
 const otherCls = cls === "5-A" ? "5-B" : "5-A";
@@ -360,15 +362,18 @@ const board = (await call("GET", `/admin/api/cover?date=${monday}`, undefined, A
 const slot = board.slots.find((x: { classKey: string; period: number }) => x.classKey === cls && x.period === 2);
 ok("cover board lists the absent teacher's period with free teachers", !!slot && slot.cover === null && board.free[2].length > 10 && !board.free[2].some((f: { id: string }) => f.id === otStaff));
 const sub1 = board.free[2][0].id as string;
-const cv1 = await call("POST", "/admin/api/cover", { date: monday, period: 2, classKey: cls, staffId: sub1 }, A);
+const cv1 = await call("POST", "/admin/api/cover", { date: monday, period: 2, classKey: cls, absentStaffId: otStaff, staffId: sub1 }, A);
 ok("assign a substitute", cv1.status === 201);
-ok("period cannot be covered twice", (await call("POST", "/admin/api/cover", { date: monday, period: 2, classKey: cls, staffId: board.free[2][1].id }, A)).status === 409);
-ok("a teacher on leave cannot be the substitute", (await call("POST", "/admin/api/cover", { date: monday, period: 3, classKey: otherCls, staffId: otStaff }, A)).status === 409);
+ok("period cannot be covered twice", (await call("POST", "/admin/api/cover", { date: monday, period: 2, classKey: cls, absentStaffId: otStaff, staffId: board.free[2][1].id }, A)).status === 409);
+ok("a teacher on leave cannot be the substitute", (await call("POST", "/admin/api/cover", { date: monday, period: 3, classKey: otherCls, absentStaffId: otStaff, staffId: otStaff }, A)).status === 409);
 const board2 = (await call("GET", `/admin/api/cover?date=${monday}`, undefined, A)).json;
 ok("board shows the substitute and no longer offers them", board2.slots.find((x: { classKey: string; period: number }) => x.classKey === cls && x.period === 2).cover?.staffId === sub1);
 const meOT = (await call("GET", `${TL}/me`, undefined, OT)).json;
 if (!meOT.sectionHead) ok("only section heads can open cover", (await call("GET", `${TL}/cover?date=${monday}`, undefined, OT)).status === 403);
 ok("remove a substitute", (await call("DELETE", `/admin/api/cover/${cv1.json.id}`, undefined, A)).status === 204);
+const grp = board.free[2][2].id as string;
+ok("a class can have two subjects in one period", (await call("PUT", `/admin/api/timetable/class/${cls}/1/2`, { subject: "Group Subject", staffId: grp }, A)).status === 200 && (await call("GET", `/admin/api/timetable/class/${cls}`, undefined, A)).json.filter((c: { day: number; period: number }) => c.day === 1 && c.period === 2).length === 2);
+ok("remove one subject from a period", (await call("DELETE", `/admin/api/timetable/class/${cls}/1/2?subject=Group%20Subject`, undefined, A)).status === 204 && (await call("GET", `/admin/api/timetable/class/${cls}`, undefined, A)).json.filter((c: { day: number; period: number }) => c.day === 1 && c.period === 2).length === 1);
 const lv2 = await call("POST", `${TL}/my-leaves`, { from: dstr(new Date(Date.now() + 40 * 86400000)), to: dstr(new Date(Date.now() + 41 * 86400000)), reason: "Withdraw me" }, OT);
 ok("withdraw a waiting request", lv2.status === 201 && (await call("DELETE", `${TL}/my-leaves/${lv2.json.id}`, undefined, OT)).status === 204);
 await Period.deleteMany({ staffId: otStaff }); await StaffLeave.deleteMany({ staffId: otStaff }); await Cover.deleteMany({ date: monday }); await StaffNotice.deleteMany({});

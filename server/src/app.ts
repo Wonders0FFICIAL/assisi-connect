@@ -13,7 +13,8 @@ import { HttpError } from "./errors";
 import { absolutize, originOf, serveFile } from "./files";
 import { buildFees, fromStored } from "./fees";
 import { transportFor } from "./office";
-import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Resource, Route, Staff, Student, StudentData } from "./models";
+import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Period, Resource, Route, Staff, Student, StudentData } from "./models";
+import { periodsFor, PERIOD_TIMES, BREAKS } from "../../src/lib/schedule";
 
 const NO_ID = { _id: 0 } as const;
 const normAdm = (s: string) => s.trim().toUpperCase();
@@ -172,6 +173,18 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
     const s = (await child(req, res)) as { routeId?: string; stop?: string };
     const route = s.routeId ? await Route.findOne({ id: s.routeId }, NO_ID).lean() : null;
     res.json(route ? transportFor(route, s.stop) : null); // null: this child does not use school transport
+  }));
+
+  app.get("/students/:id/timetable", ...guard(async (req, res) => {
+    const s = await child(req, res);
+    const key = `${s.grade}-${s.section}`, rows = (await Period.find({ classKey: key }, NO_ID).sort({ day: 1, period: 1 }).lean()) as { day: number; period: number; subject: string; staffId: string }[];
+    const names = new Map(((await Staff.find({ id: { $in: rows.map((r) => r.staffId) } }, NO_ID).lean()) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
+    const last = periodsFor(Number(s.grade));
+    const days = [1, 2, 3, 4, 5].map((day) => ({ day, periods: Array.from({ length: last }, (_, i) => i + 1).map((period) => ({
+      period, start: PERIOD_TIMES[period - 1][0], end: PERIOD_TIMES[period - 1][1],
+      entries: rows.filter((r) => r.day === day && r.period === period).map((r) => ({ subject: r.subject, teacher: names.get(r.staffId) || "" })),
+    })) }));
+    res.json({ classKey: key, ends: PERIOD_TIMES[last - 1][1], breaks: BREAKS, days, entered: rows.length > 0 });
   }));
 
   app.get("/students/:id/homework", ...guard(async (req, res) => {

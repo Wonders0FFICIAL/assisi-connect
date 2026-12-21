@@ -118,6 +118,24 @@ export const mockApi: Api = {
     };
     return wait(out);
   },
+  timetable: (studentId) => {
+    const st = DIRECTORY.find((d) => d.id === studentId);
+    const g = Number(st ? st.grade : 9);
+    const wk = [
+      ["Social Science", "English", "Biology", "Social Science", "Third Language", "Yoga", "English", "Chemistry", "Mathematics"],
+      ["Social Science", "Life Skills", "Second Language", "Second Language", "Science Practical", "Science Practical", "Mathematics", "Library", "English"],
+      ["Social Science", "Physics", "Artificial Intelligence", "Mathematics", "Mathematics", "Chemistry", "Art Education", "Social Science", "Second Language"],
+      ["Social Science", "Social Science", "English", "English", "Physics", "Mathematics", "Second Language", "Second Language", "Games"],
+      ["Social Science", "Mathematics", "Mathematics", "Second Language", "Biology", "English", "Work Experience", "Artificial Intelligence (Lab)", "Social Science"],
+    ];
+    const times = [["08:15", "08:55"], ["08:55", "09:35"], ["09:45", "10:25"], ["10:25", "11:05"], ["11:05", "11:45"], ["11:45", "12:25"], ["12:55", "13:35"], ["13:35", "14:15"], ["14:20", "15:00"], ["15:00", "15:30"]];
+    const last = g >= 9 ? 10 : 9;
+    return wait({
+      classKey: st ? `${st.grade}-${st.section}` : "9-B", ends: times[last - 1][1], entered: true,
+      breaks: [{ after: 2, label: "Break", from: "09:35", to: "09:45" }, { after: 6, label: "Lunch break", from: "12:25", to: "12:55" }, { after: 8, label: "Break", from: "14:15", to: "14:20" }],
+      days: wk.map((row, i) => ({ day: i + 1, periods: Array.from({ length: last }, (_, p) => ({ period: p + 1, start: times[p][0], end: times[p][1], entries: p < 9 ? [{ subject: row[p], teacher: "" }] : [{ subject: "Special class", teacher: "" }] })) })),
+    });
+  },
   transport: () =>
     wait({
       route: "Route 12 · Kakkanad – Infopark – School",

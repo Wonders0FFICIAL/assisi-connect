@@ -20,7 +20,7 @@ Teacher accounts cannot sign in to the admin portal, and the reverse.
 - **Marks**: pick a class, name the exam (PA-1, Half Yearly and so on), enter the maximum, type each student's marks and save. Teachers only enter marks for their own subject and their own classes. No approval is needed: parents see the marks straight away, with the class average and rank worked out automatically. An empty box means absent or not taken.
 - **My classes**: students and the parent's name and mobile number.
 
-- **Timetable**: their own week, from the grid the office enters. Today shows today's periods.
+- **Timetable**: their own week, with period times and breaks, from the grid the office enters. Today shows today's periods.
 - **Leave**: ask for leave. It goes to the **Head of Department** of their department. HoDs, and departments with no HoD (Robotics, Library and similar), send it to the **Vice Principal's office**, which decides in the admin portal under **Staff leave**. HoDs see **Waiting for your decision** on the same page. When leave is approved, every **section head** whose grades the teacher teaches gets a notice.
 - **Cover** (section heads only): pick a date and see that day's periods of teachers on approved leave in your grades, with the teachers who are **free** in each period. Choose one per period. The substitute and the class teacher get a notice, and the substitute sees it as **Cover duty** on Today. Robotics and Library periods are not covered, and the Principal and Vice Principal are never offered.
 - **Notices**: cover duty, leave decisions and colleagues on leave appear on Today.

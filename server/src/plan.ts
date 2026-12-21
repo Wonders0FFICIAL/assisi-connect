@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response, Router } from "express";
 import { z } from "zod";
+import { DAY_NAMES, PERIOD_TIMES, REGULAR_PERIODS, SCHOOL_DAYS, periodsFor } from "../../src/lib/schedule";
 import { HttpError } from "./errors";
 import { Admin, Cover, Doc, Period, Staff, StaffLeave, StaffNotice } from "./models";
 
@@ -13,14 +14,15 @@ const NO_ID = { _id: 0 } as const;
 const rid = (p: string) => p + crypto.randomBytes(5).toString("hex");
 const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date");
 const ClassKey = z.string().regex(/^(1[0-2]|[1-9])-[A-F]$/, "Use a class like 9-B");
-export const DAY_NAMES = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export { DAY_NAMES };
 const NO_COVER_DEPTS = ["Robotics", "Library"]; // these periods are not substituted
 const LEADERS = ["Principal", "Vice Principal"];
 
 export const weekday = (date: string) => new Date(date + "T00:00:00Z").getUTCDay(); // 0 = Sunday
 export const gradeOf = (classKey: string) => Number(classKey.split("-")[0]);
 const isLeader = (s: Row) => (s.titles ?? []).some((t: string) => LEADERS.includes(t));
-export const config = async () => ({ days: 5, periods: 8, ...(((await Doc.findOne({ key: "timetableConfig" }).lean()) as Row | null)?.data ?? {}) }) as { days: number; periods: number };
+/** The school runs Monday to Friday, 9 periods, plus the Special class (period 10) for Class 9 and above. */
+export const config = async () => ({ days: SCHOOL_DAYS, periods: REGULAR_PERIODS, special: REGULAR_PERIODS + 1, times: PERIOD_TIMES });
 
 /** Grades a staff member is section head for, read from their titles ("Classes 3 to 5", "Classes 1 and 2"). */
 export function sectionGrades(s: Row): number[] {
@@ -55,7 +57,7 @@ export async function coverBoard(date: string, grades?: number[]) {
   const covers = (await Cover.find({ date }, NO_ID).lean()) as Row[];
   const slots = cells.filter((c) => absent.has(c.staffId) && !NO_COVER_DEPTS.includes(byId.get(c.staffId)?.department) && (!grades || grades.includes(gradeOf(c.classKey))))
     .sort((a, b) => a.period - b.period || a.classKey.localeCompare(b.classKey)).map((c) => {
-      const cv = covers.find((x) => x.period === c.period && x.classKey === c.classKey);
+      const cv = covers.find((x) => x.period === c.period && x.classKey === c.classKey && x.absentStaffId === c.staffId);
       return { period: c.period, classKey: c.classKey, subject: c.subject, absent: { id: c.staffId, name: byId.get(c.staffId)?.name }, cover: cv ? { id: cv.id, staffId: cv.subStaffId, name: byId.get(cv.subStaffId)?.name } : null };
     });
   const free: Record<number, Row[]> = {};
@@ -67,9 +69,9 @@ export async function coverBoard(date: string, grades?: number[]) {
   return { date, closed: false, slots, free };
 }
 
-async function assignCover(date: string, period: number, classKey: string, subStaffId: string, byName: string, allowedGrades?: number[]) {
+async function assignCover(date: string, period: number, classKey: string, absentStaffId: string, subStaffId: string, byName: string, allowedGrades?: number[]) {
   const board = await coverBoard(date, allowedGrades);
-  const slot = board.slots.find((s) => s.period === period && s.classKey === classKey);
+  const slot = board.slots.find((s) => s.period === period && s.classKey === classKey && s.absent.id === absentStaffId);
   if (!slot) throw new HttpError(400, "That period does not need cover, or it is not in your section.");
   if (slot.cover) throw new HttpError(409, `${slot.cover.name} is already covering this period.`);
   if (!board.free[period]?.some((f) => f.id === subStaffId)) throw new HttpError(409, "That teacher is not free in this period.");
@@ -96,20 +98,15 @@ const LeaveBody = z.object({ from: DateStr, to: DateStr, reason: z.string().trim
 
 export function mountAdminPlan(r: Router, { wrap, parse, audit, esc }: { wrap: Wrap; parse: Parse; audit: Audit; esc: (s: string) => string }) {
   r.get("/timetable/config", wrap(async (_q, res) => { res.json(await config()); }));
-  r.put("/timetable/config", wrap(async (req, res) => {
-    const b = parse(z.object({ days: z.number().int().min(5).max(6), periods: z.number().int().min(4).max(10) }), req.body);
-    await Doc.updateOne({ key: "timetableConfig" }, { $set: { data: b } }, { upsert: true });
-    await audit(res, "timetable.config", "config", b); res.json(b);
-  }));
   r.get("/timetable/class/:key", wrap(async (req, res) => { res.json(await Period.find({ classKey: parse(ClassKey, req.params.key) }, NO_ID).lean()); }));
   r.get("/timetable/staff/:id", wrap(async (req, res) => { res.json(await Period.find({ staffId: req.params.id }, NO_ID).sort({ day: 1, period: 1 }).lean()); }));
   const setCell = async (classKey: string, day: number, period: number, subject: string, staffId: string) => {
     const cfg = await config();
-    if (day < 1 || day > cfg.days || period < 1 || period > cfg.periods) throw new HttpError(400, "That day or period is outside the school timetable.");
+    if (day < 1 || day > cfg.days || period < 1 || period > periodsFor(gradeOf(classKey))) throw new HttpError(400, period > REGULAR_PERIODS ? "Only Class 9 and above have a Special class period." : "That day or period is outside the school timetable.");
     if (!(await Staff.exists({ id: staffId }))) throw new HttpError(400, "That teacher does not exist.");
-    const clash = (await Period.findOne({ staffId, day, period, classKey: { $ne: classKey } }).lean()) as Row | null;
+    const clash = (await Period.findOne({ staffId, day, period, $nor: [{ classKey, subject }] }).lean()) as Row | null;
     if (clash) throw new HttpError(409, `That teacher is already teaching ${clash.classKey} in period ${period} on ${DAY_NAMES[day]}.`);
-    await Period.updateOne({ classKey, day, period }, { $set: { subject, staffId } }, { upsert: true });
+    await Period.updateOne({ classKey, day, period, subject }, { $set: { staffId } }, { upsert: true });
   };
   r.put("/timetable/class/:key/:day/:period", wrap(async (req, res) => {
     const b = parse(z.object({ subject: z.string().trim().min(2).max(40), staffId: z.string().max(20) }), req.body);
@@ -117,7 +114,8 @@ export function mountAdminPlan(r: Router, { wrap, parse, audit, esc }: { wrap: W
     res.json({ ok: true });
   }));
   r.delete("/timetable/class/:key/:day/:period", wrap(async (req, res) => {
-    await Period.deleteOne({ classKey: parse(ClassKey, req.params.key), day: Number(req.params.day), period: Number(req.params.period) }); res.status(204).end();
+    const subject = String(req.query.subject ?? "");
+    await Period.deleteMany({ classKey: parse(ClassKey, req.params.key), day: Number(req.params.day), period: Number(req.params.period), ...(subject ? { subject } : {}) }); res.status(204).end();
   }));
   r.post("/timetable/class/:key/copy-day", wrap(async (req, res) => {
     const b = parse(z.object({ from: z.number().int().min(1).max(6), to: z.array(z.number().int().min(1).max(6)).min(1).max(5) }), req.body);
@@ -163,8 +161,8 @@ export function mountAdminPlan(r: Router, { wrap, parse, audit, esc }: { wrap: W
   }));
   r.get("/cover", wrap(async (req, res) => { res.json(await coverBoard(parse(DateStr, req.query.date))); }));
   r.post("/cover", wrap(async (req, res) => {
-    const b = parse(z.object({ date: DateStr, period: z.number().int().min(1).max(10), classKey: ClassKey, staffId: z.string().max(20) }), req.body);
-    const id = await assignCover(b.date, b.period, b.classKey, b.staffId, "Office");
+    const b = parse(z.object({ date: DateStr, period: z.number().int().min(1).max(10), classKey: ClassKey, absentStaffId: z.string().max(20), staffId: z.string().max(20) }), req.body);
+    const id = await assignCover(b.date, b.period, b.classKey, b.absentStaffId, b.staffId, "Office");
     await audit(res, "cover.assign", id, b); res.status(201).json({ id });
   }));
   r.delete("/cover/:id", wrap(async (req, res) => { await Cover.deleteOne({ id: req.params.id }); await audit(res, "cover.remove", String(req.params.id)); res.status(204).end(); }));
@@ -208,8 +206,8 @@ export function mountTeacherPlan(r: Router, { me, wrap, parse, audit }: { me: (r
   const heads = (res: Response) => { const g = sectionGrades(me(res)); if (!g.length) throw new HttpError(403, "Only section heads arrange cover."); return g; };
   r.get("/cover", wrap(async (req, res) => { res.json(await coverBoard(parse(DateStr, req.query.date), heads(res))); }));
   r.post("/cover", wrap(async (req, res) => {
-    const g = heads(res), b = parse(z.object({ date: DateStr, period: z.number().int().min(1).max(10), classKey: ClassKey, staffId: z.string().max(20) }), req.body);
-    const id = await assignCover(b.date, b.period, b.classKey, b.staffId, me(res).name, g); await audit(res, "cover.assign", id, b); res.status(201).json({ id });
+    const g = heads(res), b = parse(z.object({ date: DateStr, period: z.number().int().min(1).max(10), classKey: ClassKey, absentStaffId: z.string().max(20), staffId: z.string().max(20) }), req.body);
+    const id = await assignCover(b.date, b.period, b.classKey, b.absentStaffId, b.staffId, me(res).name, g); await audit(res, "cover.assign", id, b); res.status(201).json({ id });
   }));
   r.delete("/cover/:id", wrap(async (req, res) => {
     const g = heads(res), cv = (await Cover.findOne({ id: req.params.id }).lean()) as Row | null;

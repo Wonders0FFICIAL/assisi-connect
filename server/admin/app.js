@@ -444,30 +444,45 @@ const pages = {
     let grade = "9", section = "A", staffView = "";
     const box = h("div", {});
     const short = (n) => (n || "").replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/i, "");
+    const clock = (t) => { const [hh, mm] = t.split(":").map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")}`; };
+    const BREAK_AFTER = { 2: "Break 9:35 to 9:45", 6: "Lunch 12:25 to 12:55", 8: "Break 2:15 to 2:20" };
     async function load() {
       box.replaceChildren(skeleton());
       const key = `${grade}-${section}`;
       const cells = staffView ? await api("GET", "/timetable/staff/" + staffView) : await api("GET", "/timetable/class/" + key);
-      const at = (d, p) => cells.find((c) => c.day === d && c.period === p);
+      const top = staffView ? 10 : Number(grade) >= 9 ? cfg.special : cfg.periods;
       const rows = [];
-      for (let p = 1; p <= cfg.periods; p++) rows.push(h("tr", {}, h("th", { class: "per" }, "P" + p), ...Array.from({ length: cfg.days }, (_, i) => {
-        const d = i + 1, c = at(d, p);
-        return h("td", { class: "tt" }, h("button", { class: "ttcell" + (c ? " set" : ""), disabled: !!staffView, onclick: () => cellDialog(key, d, p, c) },
-          c ? [h("b", {}, c.subject), h("span", {}, staffView ? c.classKey : short(byId[c.staffId] && byId[c.staffId].name))] : h("span", { class: "plus" }, staffView ? "" : "+")));
-      })));
+      for (let p = 1; p <= top; p++) {
+        const t = cfg.times[p - 1];
+        rows.push(h("tr", {}, h("th", { class: "per" }, p === cfg.special ? "Special" : "P" + p, h("small", {}, t ? `${clock(t[0])} to ${clock(t[1])}` : "")), ...Array.from({ length: cfg.days }, (_, i) => {
+          const d = i + 1, here = cells.filter((c) => c.day === d && c.period === p);
+          return h("td", { class: "tt" }, h("button", { class: "ttcell" + (here.length ? " set" : ""), disabled: !!staffView, onclick: () => cellDialog(key, d, p, here) },
+            here.length ? here.map((c) => h("div", {}, h("b", {}, c.subject), h("span", {}, staffView ? c.classKey : short(byId[c.staffId] && byId[c.staffId].name)))) : h("span", { class: "plus" }, staffView ? "" : "+")));
+        })));
+        if (BREAK_AFTER[p] && p < top) rows.push(h("tr", { class: "ttbreak" }, h("td", { colspan: cfg.days + 1 }, BREAK_AFTER[p])));
+      }
       box.replaceChildren(h("div", { class: "card flush", style: "overflow:auto" }, h("table", { class: "table ttable" }, h("thead", {}, h("tr", {}, h("th", {}, ""), ...DAYS.slice(0, cfg.days).map((d) => h("th", {}, d)))), h("tbody", {}, rows))));
     }
-    function cellDialog(key, d, p, c) {
-      const subj = h("input", { value: c ? c.subject : "", maxlength: 40, list: "subjects", placeholder: "e.g. Mathematics" });
-      const list = h("datalist", { id: "subjects" }, ["English", "Hindi", "Mathematics", "Malayalam", "Social Science", "Science", "Physics", "Chemistry", "Biology", "Music", "Dance", "Arts", "Crafts", "Computer Science", "Robotics", "Library", "Health and Wellness", "Life Skills", "General Knowledge", "PE"].map((x) => h("option", { value: x })));
+    function cellDialog(key, d, p, here) {
+      const subj = h("input", { maxlength: 40, list: "subjects", placeholder: "e.g. Mathematics" });
+      const list = h("datalist", { id: "subjects" }, ["English", "Hindi", "Mathematics", "Malayalam", "Social Science", "Physics", "Chemistry", "Biology", "Science Practical", "Second Language", "Third Language", "Life Skills", "Work Experience", "Art Education", "Artificial Intelligence", "Artificial Intelligence (Lab)", "Library", "Yoga", "Games", "Music", "Dance", "Robotics", "Special class"].map((x) => h("option", { value: x })));
       const sel = h("select", {}, h("option", { value: "" }, "Choose a teacher"), staff.map((x) => h("option", { value: x.id }, `${x.name} (${x.department})`)));
-      if (c) sel.value = c.staffId;
+      const dbl = h("input", { type: "checkbox" });
       const err = h("div", { class: "err" });
-      const close = dialog(`${key}, ${DAYS[d - 1]} period ${p}`, h("form", { class: "grid", onsubmit: async (e) => {
+      const maxP = Number(key.split("-")[0]) >= 9 ? cfg.special : cfg.periods;
+      const existing = here.map((c) => h("div", { class: "acts", style: "justify-content:space-between" }, h("span", {}, h("b", {}, c.subject), " ", h("span", { class: "mute" }, (byId[c.staffId] || {}).name || "")),
+        h("button", { type: "button", class: "btn danger sm", onclick: () => guarded(async () => { await api("DELETE", `/timetable/class/${key}/${d}/${p}?subject=${encodeURIComponent(c.subject)}`); close(); load(); }) }, "Remove")));
+      const close = dialog(`${key}, ${DAYS[d - 1]}, ${p === cfg.special ? "special class" : "period " + p}`, h("form", { class: "grid", onsubmit: async (e) => {
         e.preventDefault(); err.textContent = "";
-        try { await api("PUT", `/timetable/class/${key}/${d}/${p}`, { subject: subj.value, staffId: sel.value }); close(); load(); } catch (x) { err.textContent = x.message; }
-      } }, h("div", {}, h("label", {}, "Subject"), subj, list), h("div", {}, h("label", {}, "Teacher"), sel),
-        h("div", { class: "tools" }, h("button", { class: "btn" }, "Save"), c ? h("button", { type: "button", class: "btn danger", onclick: () => guarded(async () => { await api("DELETE", `/timetable/class/${key}/${d}/${p}`); close(); load(); }) }, "Clear") : false, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err));
+        try {
+          await api("PUT", `/timetable/class/${key}/${d}/${p}`, { subject: subj.value, staffId: sel.value });
+          if (dbl.checked && p + 1 <= Math.min(cfg.periods, maxP)) await api("PUT", `/timetable/class/${key}/${d}/${p + 1}`, { subject: subj.value, staffId: sel.value });
+          close(); load();
+        } catch (x) { err.textContent = x.message; }
+      } }, existing.length ? h("div", {}, h("label", {}, "In this period"), existing) : false, h("p", { class: "mute" }, existing.length ? "Add another subject, for example when a class splits into language groups." : "Nothing set yet."),
+        h("div", {}, h("label", {}, "Subject"), subj, list), h("div", {}, h("label", {}, "Teacher"), sel),
+        p < cfg.periods ? h("label", { class: "check" }, dbl, "Also put it in the next period (double period)") : false,
+        h("div", { class: "tools" }, h("button", { class: "btn" }, "Add"), h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Close")), err));
     }
     const gsel = h("select", { onchange: (e) => { grade = e.target.value; load(); } }, GRADES.map((g) => h("option", { value: g, selected: g === grade }, "Class " + g)));
     const ssel = h("select", { onchange: (e) => { section = e.target.value; load(); } }, "ABCDEF".split("").map((x) => h("option", { value: x }, "Section " + x)));
@@ -490,14 +505,12 @@ const pages = {
         const col = (n) => head.indexOf(n); if (["class", "day", "period", "subject", "teacher"].some((n) => col(n) < 0)) { out.textContent = "The first row must be: class,day,period,subject,teacher"; return; }
         try { const r = await api("POST", "/timetable/import", { rows: rows.map((x) => ({ class: x[col("class")] || "", day: x[col("day")] || "", period: x[col("period")] || "", subject: x[col("subject")] || "", teacher: x[col("teacher")] || "" })) });
           toast(`${r.done} periods saved`); if (r.errors.length) out.textContent = r.errors.join("\n") + (r.moreErrors ? `\n...and ${r.moreErrors} more` : ""); else close(); load(); } catch (x) { out.textContent = x.message; }
-      } }, h("p", { class: "mute" }, "One row per period. Columns: class (like 9-B), day (Mon to Sat), period (1 to 8), subject, teacher (the full name as in the Staff page). A period that already exists for the same class, day and number is replaced."),
+      } }, h("p", { class: "mute" }, "One row per period. Columns: class (like 9-B), day (Mon to Fri), period (1 to 9, or 10 for the special class of classes 9 to 12), subject, teacher (the full name as in the Staff page). A class can have several subjects in one period (language groups): give each its own row. A row with the same class, day, period and subject is replaced."),
         file, h("div", { class: "tools" }, h("button", { class: "btn" }, "Import"), h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Close")), out), { wide: true });
     };
-    const settings = () => formDialog("Timetable settings", [{ key: "days", label: "School days a week", type: "select", options: ["5", "6"], full: true }, { key: "periods", label: "Periods a day", type: "select", options: ["4", "5", "6", "7", "8", "9", "10"], full: true }],
-      async (v) => { await api("PUT", "/timetable/config", { days: Number(v.days), periods: Number(v.periods) }); toast("Saved"); render(); }, { days: String(cfg.days), periods: String(cfg.periods) });
     await load();
     return h("div", {}, pageHead("Timetable", "Who teaches which class in each period. This is what lets the school find free teachers when someone is on leave.",
-      h("button", { class: "btn ghost", onclick: settings }, "Settings"), h("button", { class: "btn ghost", onclick: importCsv }, icon("up"), "Import CSV"), h("button", { class: "btn", onclick: copyDay }, "Copy a day")),
+      h("button", { class: "btn ghost", onclick: importCsv }, icon("up"), "Import CSV"), h("button", { class: "btn", onclick: copyDay }, "Copy a day")),
       h("div", { class: "toolbar", style: "margin-bottom:14px" }, gsel, ssel, h("div", { class: "sp" }), tsel), box);
   },
 
@@ -530,7 +543,7 @@ const pages = {
       box.replaceChildren(b.slots.length ? h("div", { class: "card flush" }, tableOf(["Period", "Class", "Subject", "Absent teacher", "Covered by"], b.slots.map((s) => h("tr", {},
         h("td", {}, "P" + s.period), h("td", {}, s.classKey), h("td", {}, s.subject), h("td", {}, s.absent.name),
         h("td", {}, s.cover ? h("div", { class: "acts", style: "justify-content:flex-start" }, h("span", { class: "pill sage" }, s.cover.name), h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { await api("DELETE", "/cover/" + s.cover.id); load(); }) }, "Change"))
-          : h("select", { onchange: (e) => guarded(async () => { if (!e.target.value) return; await api("POST", "/cover", { date, period: s.period, classKey: s.classKey, staffId: e.target.value }); toast("Substitute assigned"); load(); }) }, h("option", { value: "" }, `Choose (${(b.free[s.period] || []).length} free)`), (b.free[s.period] || []).map((f) => h("option", { value: f.id }, `${f.name} (${f.department})`)))))), "")) : h("div", { class: "card empty" }, "Nobody is on approved leave with classes on this day."));
+          : h("select", { onchange: (e) => guarded(async () => { if (!e.target.value) return; await api("POST", "/cover", { date, period: s.period, classKey: s.classKey, absentStaffId: s.absent.id, staffId: e.target.value }); toast("Substitute assigned"); load(); }) }, h("option", { value: "" }, `Choose (${(b.free[s.period] || []).length} free)`), (b.free[s.period] || []).map((f) => h("option", { value: f.id }, `${f.name} (${f.department})`)))))), "")) : h("div", { class: "card empty" }, "Nobody is on approved leave with classes on this day."));
     }
     await load();
     return h("div", {}, pageHead("Cover", "Substitutes for teachers on leave. Section heads do this from their own portal; the office can too. Robotics and Library periods are not covered.",
@@ -538,7 +551,7 @@ const pages = {
   },
 };
 /* ---------- fees, routes and photo helpers ---------- */
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const MODES = ["Cash", "UPI", "Cheque", "Net Banking", "Card", "Bank transfer"];
 

@@ -123,7 +123,7 @@ function passwordView(forced) {
 }
 
 /* ---------- pages ---------- */
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const STATUS = [["present", "Present"], ["absent", "Absent"], ["half_day", "Half day"]];
 const pages = {
   async today() {
@@ -203,9 +203,18 @@ const pages = {
 
   async timetable() {
     const d = await api("GET", "/timetable");
-    const at = (day, p) => d.cells.find((c) => c.day === day && c.period === p);
+    const clock = (t) => { const [hh, mm] = t.split(":").map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")}`; };
+    const BREAK_AFTER = { 2: "Break 9:35 to 9:45", 6: "Lunch 12:25 to 12:55", 8: "Break 2:15 to 2:20" };
+    const top = d.cells.some((c) => c.period === d.config.special) ? d.config.special : d.config.periods;
     const rows = [];
-    for (let p = 1; p <= d.config.periods; p++) rows.push(h("tr", {}, h("th", { class: "per" }, "P" + p), ...Array.from({ length: d.config.days }, (_, i) => { const c = at(i + 1, p); return h("td", { class: "tt" }, h("div", { class: "ttcell" + (c ? " set" : "") }, c ? [h("b", {}, c.classKey), h("span", {}, c.subject)] : h("span", { class: "plus" }, ""))); })));
+    for (let p = 1; p <= top; p++) {
+      const t = d.config.times && d.config.times[p - 1];
+      rows.push(h("tr", {}, h("th", { class: "per" }, p === d.config.special ? "Special" : "P" + p, h("small", {}, t ? `${clock(t[0])} to ${clock(t[1])}` : "")), ...Array.from({ length: d.config.days }, (_, i) => {
+        const here = d.cells.filter((c) => c.day === i + 1 && c.period === p);
+        return h("td", { class: "tt" }, h("div", { class: "ttcell" + (here.length ? " set" : "") }, here.length ? here.map((c) => h("div", {}, h("b", {}, c.classKey), h("span", {}, c.subject))) : h("span", { class: "plus" }, "")));
+      })));
+      if (BREAK_AFTER[p] && p < top) rows.push(h("tr", { class: "ttbreak" }, h("td", { colspan: d.config.days + 1 }, BREAK_AFTER[p])));
+    }
     return h("div", {}, pageHead("My timetable", d.cells.length ? d.cells.length + " periods a week" : "The office has not entered your timetable yet."),
       h("div", { class: "card flush", style: "overflow:auto" }, h("table", { class: "table ttable" }, h("thead", {}, h("tr", {}, h("th", {}, ""), ...DAYS.slice(0, d.config.days).map((x) => h("th", {}, x)))), h("tbody", {}, rows))));
   },
@@ -240,7 +249,7 @@ const pages = {
       box.replaceChildren(b.slots.length ? h("div", { class: "card flush" }, tableOf(["Period", "Class", "Subject", "Absent teacher", "Covered by"], b.slots.map((s) => h("tr", {},
         h("td", {}, "P" + s.period), h("td", {}, s.classKey), h("td", {}, s.subject), h("td", {}, s.absent.name),
         h("td", {}, s.cover ? h("div", { class: "acts", style: "justify-content:flex-start" }, h("span", { class: "pill sage" }, s.cover.name), h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { await api("DELETE", "/cover/" + s.cover.id); load(); }) }, "Change"))
-          : h("select", { onchange: (e) => guarded(async () => { if (!e.target.value) return; await api("POST", "/cover", { date, period: s.period, classKey: s.classKey, staffId: e.target.value }); toast("Substitute assigned and told"); load(); }) }, h("option", { value: "" }, `Choose (${(b.free[s.period] || []).length} free)`), (b.free[s.period] || []).map((f) => h("option", { value: f.id }, `${f.name} (${f.department})`)))))), "")) : h("div", { class: "card empty" }, "No teacher in your section is on approved leave with classes on this day."));
+          : h("select", { onchange: (e) => guarded(async () => { if (!e.target.value) return; await api("POST", "/cover", { date, period: s.period, classKey: s.classKey, absentStaffId: s.absent.id, staffId: e.target.value }); toast("Substitute assigned and told"); load(); }) }, h("option", { value: "" }, `Choose (${(b.free[s.period] || []).length} free)`), (b.free[s.period] || []).map((f) => h("option", { value: f.id }, `${f.name} (${f.department})`)))))), "")) : h("div", { class: "card empty" }, "No teacher in your section is on approved leave with classes on this day."));
     }
     await load();
     return h("div", {}, pageHead("Cover", "Periods of teachers on leave in your classes. Pick a free teacher for each period; they are told straight away. Robotics and Library are not covered.",
