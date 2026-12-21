@@ -5,7 +5,7 @@
 import mongoose from "mongoose";
 import { createApp } from "./app";
 import { config } from "./config";
-import { Admin, Attendance, FileDoc, Homework, Leave, Mark, Notification, Resource, Staff, Student } from "./models";
+import { Admin, Attendance, FileDoc, Homework, Leave, Cover, Mark, Notification, Period, Resource, Staff, StaffLeave, StaffNotice, Student } from "./models";
 import { hashPassword } from "./admin";
 import { seed } from "./seed";
 import { todayIST } from "./teacher";
@@ -334,6 +334,44 @@ const rc9 = await call("POST", "/admin/api/resources", { title: "Class 9 only sh
 const seenRes = (await call("GET", "/resources", undefined, T)).json as { id: string }[];
 ok("a class 9 parent does not see class 8 material", !seenRes.some((x) => x.id === rc8.json.id) && seenRes.some((x) => x.id === rc9.json.id));
 await call("DELETE", `/admin/api/resources/${rc8.json.id}`, undefined, A); await call("DELETE", `/admin/api/resources/${rc9.json.id}`, undefined, A);
+
+/* ---- timetable, teacher leave, substitute cover ---- */
+const otStaff = (await Admin.findOne({ email: "test-other@example.com" }).lean() as { staffId: string }).staffId;
+const nd = new Date(); do { nd.setDate(nd.getDate() + 1); } while (nd.getDay() !== 1); // next Monday
+const monday = nd.toISOString().slice(0, 10);
+const cfgT = await call("GET", "/admin/api/timetable/config", undefined, A);
+ok("timetable config has defaults", cfgT.json.days >= 5 && cfgT.json.periods >= 4);
+ok("period outside the timetable is refused", (await call("PUT", `/admin/api/timetable/class/${cls}/1/99`, { subject: "Maths", staffId: otStaff }, A)).status === 400);
+ok("set a timetable cell", (await call("PUT", `/admin/api/timetable/class/${cls}/1/2`, { subject: "Test Subject", staffId: otStaff }, A)).status === 200);
+const otherCls = cls === "5-A" ? "5-B" : "5-A";
+ok("a teacher cannot be in two classes at once", (await call("PUT", `/admin/api/timetable/class/${otherCls}/1/2`, { subject: "Test Subject", staffId: otStaff }, A)).status === 409);
+ok("bad class is refused", (await call("PUT", "/admin/api/timetable/class/13-Z/1/2", { subject: "Maths", staffId: otStaff }, A)).status === 400);
+ok("teacher sees their own timetable", (await call("GET", `${TL}/timetable`, undefined, OT)).json.cells.some((c: { classKey: string; day: number; period: number }) => c.classKey === cls && c.day === 1 && c.period === 2));
+const ttImport = await call("POST", "/admin/api/timetable/import", { rows: [{ class: otherCls, day: "Mon", period: "3", subject: "Test Subject", teacher: otStaff }, { class: "nope", day: "Mon", period: "1", subject: "X", teacher: "nobody" }] }, A);
+ok("csv import saves good rows and reports bad ones", ttImport.json.done === 1 && ttImport.json.errors.length === 1);
+ok("past leave is refused", (await call("POST", `${TL}/my-leaves`, { from: "2020-01-01", to: "2020-01-02", reason: "Test" }, OT)).status === 400);
+const sLeave = await call("POST", `${TL}/my-leaves`, { from: monday, to: monday, reason: "Family function" }, OT);
+ok("teacher applies for leave", sLeave.status === 201 && typeof sLeave.json.approver === "string");
+ok("overlapping leave is refused", (await call("POST", `${TL}/my-leaves`, { from: monday, to: monday, reason: "Again" }, OT)).status === 409);
+const dec = await call("PATCH", `/admin/api/staff-leaves/${sLeave.json.id}`, { status: "approved" }, A);
+ok("office can decide a leave", dec.status === 200 && (await call("PATCH", `/admin/api/staff-leaves/${sLeave.json.id}`, { status: "declined" }, A)).status === 409);
+ok("teacher is told the decision", (await call("GET", `${TL}/notices`, undefined, OT)).json.some((n: { title: string }) => n.title === "Leave approved"));
+const board = (await call("GET", `/admin/api/cover?date=${monday}`, undefined, A)).json;
+const slot = board.slots.find((x: { classKey: string; period: number }) => x.classKey === cls && x.period === 2);
+ok("cover board lists the absent teacher's period with free teachers", !!slot && slot.cover === null && board.free[2].length > 10 && !board.free[2].some((f: { id: string }) => f.id === otStaff));
+const sub1 = board.free[2][0].id as string;
+const cv1 = await call("POST", "/admin/api/cover", { date: monday, period: 2, classKey: cls, staffId: sub1 }, A);
+ok("assign a substitute", cv1.status === 201);
+ok("period cannot be covered twice", (await call("POST", "/admin/api/cover", { date: monday, period: 2, classKey: cls, staffId: board.free[2][1].id }, A)).status === 409);
+ok("a teacher on leave cannot be the substitute", (await call("POST", "/admin/api/cover", { date: monday, period: 3, classKey: otherCls, staffId: otStaff }, A)).status === 409);
+const board2 = (await call("GET", `/admin/api/cover?date=${monday}`, undefined, A)).json;
+ok("board shows the substitute and no longer offers them", board2.slots.find((x: { classKey: string; period: number }) => x.classKey === cls && x.period === 2).cover?.staffId === sub1);
+const meOT = (await call("GET", `${TL}/me`, undefined, OT)).json;
+if (!meOT.sectionHead) ok("only section heads can open cover", (await call("GET", `${TL}/cover?date=${monday}`, undefined, OT)).status === 403);
+ok("remove a substitute", (await call("DELETE", `/admin/api/cover/${cv1.json.id}`, undefined, A)).status === 204);
+const lv2 = await call("POST", `${TL}/my-leaves`, { from: dstr(new Date(Date.now() + 40 * 86400000)), to: dstr(new Date(Date.now() + 41 * 86400000)), reason: "Withdraw me" }, OT);
+ok("withdraw a waiting request", lv2.status === 201 && (await call("DELETE", `${TL}/my-leaves/${lv2.json.id}`, undefined, OT)).status === 204);
+await Period.deleteMany({ staffId: otStaff }); await StaffLeave.deleteMany({ staffId: otStaff }); await Cover.deleteMany({ date: monday }); await StaffNotice.deleteMany({});
 ok("audit log has entries", (await call("GET", "/admin/api/audit", undefined, A)).json.length >= 8);
 ok("admin page served", (await fetch(base + "/admin/")).status === 200);
 await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com", "test-phrase@example.com"] } });

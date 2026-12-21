@@ -15,8 +15,9 @@ Both portals are **websites** (teachers can use them on a phone browser; a teach
 | Teacher: daily attendance (48 hour edit window), leave approval by class teacher | Done |
 | Teacher: homework with attachments, marks entry with class average and rank | Done |
 | Parent app: real attendance, marks, homework files, circular PDFs from the server | Done |
-| Teacher leave, HoD approval, substitutions by section heads | Not built (needs a timetable first) |
-| Timetable builder, free teachers per period | Not built |
+| Timetable: grid per class, copy a day, CSV import, one teacher cannot be in two classes at once, teacher view | Done |
+| Teacher leave routed to the HoD (or the Vice Principal's office), approval, notices to section heads | Done |
+| Cover: free teachers per period, substitute per period by section heads or the office, substitute and class teacher notified | Done |
 | Fees: class fee structure, student schedules, payments and receipts entry, shown in the parent app | Done |
 | Transport: routes, stops, riders per stop, delay notices that notify only that route's parents | Done |
 | Gallery: albums with photo uploads (resized in the browser), remove, rename, delete | Done |

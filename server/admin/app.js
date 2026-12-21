@@ -22,6 +22,7 @@ const ICONS = { // static, trusted markup only
   parents: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', circulars: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
   staff: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-5.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', log: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
   book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>', swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>', plane: '<path d="M10 14L21 3M21 3l-6 18-4-8-8-4z"/>',
   wallet: '<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-3v3M16 14h2"/>', bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M7 21v-3M17 21v-3M8 15h.01M16 15h.01"/>', image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>',
   school: '<path d="M3 10l9-6 9 6v2H3zM5 12v7M10 12v7M14 12v7M19 12v7M3 21h18"/>',
   check: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 12l3 3 5-6M8 2v4M16 2v4"/>',
@@ -435,8 +436,109 @@ const pages = {
     await showList();
     return box;
   },
+
+  /* ---------- timetable ---------- */
+  async timetable() {
+    const [cfg, staff] = await Promise.all([api("GET", "/timetable/config"), api("GET", "/staff")]);
+    const byId = Object.fromEntries(staff.map((x) => [x.id, x]));
+    let grade = "9", section = "A", staffView = "";
+    const box = h("div", {});
+    const short = (n) => (n || "").replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/i, "");
+    async function load() {
+      box.replaceChildren(skeleton());
+      const key = `${grade}-${section}`;
+      const cells = staffView ? await api("GET", "/timetable/staff/" + staffView) : await api("GET", "/timetable/class/" + key);
+      const at = (d, p) => cells.find((c) => c.day === d && c.period === p);
+      const rows = [];
+      for (let p = 1; p <= cfg.periods; p++) rows.push(h("tr", {}, h("th", { class: "per" }, "P" + p), ...Array.from({ length: cfg.days }, (_, i) => {
+        const d = i + 1, c = at(d, p);
+        return h("td", { class: "tt" }, h("button", { class: "ttcell" + (c ? " set" : ""), disabled: !!staffView, onclick: () => cellDialog(key, d, p, c) },
+          c ? [h("b", {}, c.subject), h("span", {}, staffView ? c.classKey : short(byId[c.staffId] && byId[c.staffId].name))] : h("span", { class: "plus" }, staffView ? "" : "+")));
+      })));
+      box.replaceChildren(h("div", { class: "card flush", style: "overflow:auto" }, h("table", { class: "table ttable" }, h("thead", {}, h("tr", {}, h("th", {}, ""), ...DAYS.slice(0, cfg.days).map((d) => h("th", {}, d)))), h("tbody", {}, rows))));
+    }
+    function cellDialog(key, d, p, c) {
+      const subj = h("input", { value: c ? c.subject : "", maxlength: 40, list: "subjects", placeholder: "e.g. Mathematics" });
+      const list = h("datalist", { id: "subjects" }, ["English", "Hindi", "Mathematics", "Malayalam", "Social Science", "Science", "Physics", "Chemistry", "Biology", "Music", "Dance", "Arts", "Crafts", "Computer Science", "Robotics", "Library", "Health and Wellness", "Life Skills", "General Knowledge", "PE"].map((x) => h("option", { value: x })));
+      const sel = h("select", {}, h("option", { value: "" }, "Choose a teacher"), staff.map((x) => h("option", { value: x.id }, `${x.name} (${x.department})`)));
+      if (c) sel.value = c.staffId;
+      const err = h("div", { class: "err" });
+      const close = dialog(`${key}, ${DAYS[d - 1]} period ${p}`, h("form", { class: "grid", onsubmit: async (e) => {
+        e.preventDefault(); err.textContent = "";
+        try { await api("PUT", `/timetable/class/${key}/${d}/${p}`, { subject: subj.value, staffId: sel.value }); close(); load(); } catch (x) { err.textContent = x.message; }
+      } }, h("div", {}, h("label", {}, "Subject"), subj, list), h("div", {}, h("label", {}, "Teacher"), sel),
+        h("div", { class: "tools" }, h("button", { class: "btn" }, "Save"), c ? h("button", { type: "button", class: "btn danger", onclick: () => guarded(async () => { await api("DELETE", `/timetable/class/${key}/${d}/${p}`); close(); load(); }) }, "Clear") : false, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err));
+    }
+    const gsel = h("select", { onchange: (e) => { grade = e.target.value; load(); } }, GRADES.map((g) => h("option", { value: g, selected: g === grade }, "Class " + g)));
+    const ssel = h("select", { onchange: (e) => { section = e.target.value; load(); } }, "ABCDEF".split("").map((x) => h("option", { value: x }, "Section " + x)));
+    const tsel = h("select", { onchange: (e) => { staffView = e.target.value; gsel.disabled = ssel.disabled = !!staffView; load(); } }, h("option", { value: "" }, "View a teacher instead"), staff.map((x) => h("option", { value: x.id }, x.name)));
+    const copyDay = () => {
+      const from = h("select", {}, DAYS.slice(0, cfg.days).map((d, i) => h("option", { value: i + 1 }, d)));
+      const to = DAYS.slice(0, cfg.days).map((d, i) => ({ d, i: i + 1, box: h("input", { type: "checkbox" }) }));
+      const err = h("div", { class: "err" });
+      const close = dialog("Copy a day", h("form", { class: "grid", onsubmit: async (e) => {
+        e.preventDefault(); err.textContent = "";
+        try { const r = await api("POST", `/timetable/class/${grade}-${section}/copy-day`, { from: Number(from.value), to: to.filter((x) => x.box.checked).map((x) => x.i) }); toast(`${r.done} periods copied` + (r.skipped.length ? `, ${r.skipped.length} skipped` : "")); close(); load(); } catch (x) { err.textContent = x.message; }
+      } }, h("p", { class: "mute" }, "Copies every period of one day onto other days of this class. Periods where the teacher is already busy elsewhere are skipped."), h("div", {}, h("label", {}, "Copy from"), from),
+        h("div", {}, h("label", {}, "Copy onto"), h("div", { class: "chips" }, to.map((x) => h("label", { class: "check" }, x.box, x.d)))), h("div", { class: "tools" }, h("button", { class: "btn" }, "Copy"), h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err));
+    };
+    const importCsv = () => {
+      const file = h("input", { type: "file", accept: ".csv,text/csv" }), out = h("div", { class: "err", style: "white-space:pre-wrap" });
+      const close = dialog("Import timetable from CSV", h("form", { class: "grid", onsubmit: async (e) => {
+        e.preventDefault(); out.textContent = ""; const f = file.files[0]; if (!f) { out.textContent = "Choose a file first."; return; }
+        const rows = csvRows(await f.text()); const head = (rows.shift() || []).map((x) => x.trim().toLowerCase());
+        const col = (n) => head.indexOf(n); if (["class", "day", "period", "subject", "teacher"].some((n) => col(n) < 0)) { out.textContent = "The first row must be: class,day,period,subject,teacher"; return; }
+        try { const r = await api("POST", "/timetable/import", { rows: rows.map((x) => ({ class: x[col("class")] || "", day: x[col("day")] || "", period: x[col("period")] || "", subject: x[col("subject")] || "", teacher: x[col("teacher")] || "" })) });
+          toast(`${r.done} periods saved`); if (r.errors.length) out.textContent = r.errors.join("\n") + (r.moreErrors ? `\n...and ${r.moreErrors} more` : ""); else close(); load(); } catch (x) { out.textContent = x.message; }
+      } }, h("p", { class: "mute" }, "One row per period. Columns: class (like 9-B), day (Mon to Sat), period (1 to 8), subject, teacher (the full name as in the Staff page). A period that already exists for the same class, day and number is replaced."),
+        file, h("div", { class: "tools" }, h("button", { class: "btn" }, "Import"), h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Close")), out), { wide: true });
+    };
+    const settings = () => formDialog("Timetable settings", [{ key: "days", label: "School days a week", type: "select", options: ["5", "6"], full: true }, { key: "periods", label: "Periods a day", type: "select", options: ["4", "5", "6", "7", "8", "9", "10"], full: true }],
+      async (v) => { await api("PUT", "/timetable/config", { days: Number(v.days), periods: Number(v.periods) }); toast("Saved"); render(); }, { days: String(cfg.days), periods: String(cfg.periods) });
+    await load();
+    return h("div", {}, pageHead("Timetable", "Who teaches which class in each period. This is what lets the school find free teachers when someone is on leave.",
+      h("button", { class: "btn ghost", onclick: settings }, "Settings"), h("button", { class: "btn ghost", onclick: importCsv }, icon("up"), "Import CSV"), h("button", { class: "btn", onclick: copyDay }, "Copy a day")),
+      h("div", { class: "toolbar", style: "margin-bottom:14px" }, gsel, ssel, h("div", { class: "sp" }), tsel), box);
+  },
+
+  /* ---------- staff leave ---------- */
+  async staffleave() {
+    let status = "pending";
+    const box = h("div", {});
+    async function load() {
+      box.replaceChildren(skeleton());
+      const list = await api("GET", "/staff-leaves?status=" + status);
+      box.replaceChildren(tableOf(["Teacher", "Dates", "Reason", "Goes to", ""], list.map((l) => h("tr", {},
+        h("td", {}, l.staff.name, h("small", { class: "mute", style: "display:block" }, l.staff.department)),
+        h("td", {}, fmtDate(l.from), l.to !== l.from ? " to " + fmtDate(l.to) : ""), h("td", {}, l.reason), h("td", {}, l.approver === "admin" ? "Vice Principal's office" : "HoD"),
+        h("td", {}, l.status === "pending" ? h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => decide(l, "declined") }, "Decline"), h("button", { class: "btn sm", onclick: () => decide(l, "approved") }, "Approve")) : h("span", { class: "pill " + (l.status === "approved" ? "sage" : "red") }, l.status)))), "Nothing here."));
+    }
+    const decide = (l, s) => guarded(async () => { await api("PATCH", "/staff-leaves/" + l.id, { status: s }); toast(s === "approved" ? "Approved. Section heads were told." : "Declined"); load(); });
+    await load();
+    return h("div", {}, pageHead("Staff leave", "Leave asked for by teachers. HoDs decide for their department; requests from HoDs and departments without one wait here for the Vice Principal's office.",
+      h("select", { style: "width:auto", onchange: (e) => { status = e.target.value; load(); } }, h("option", { value: "pending" }, "Waiting"), h("option", { value: "all" }, "Everything"))), h("div", { class: "card flush" }, box));
+  },
+
+  /* ---------- substitute cover ---------- */
+  async cover() {
+    let date = new Date().toLocaleDateString("en-CA");
+    const box = h("div", {});
+    async function load() {
+      box.replaceChildren(skeleton());
+      const b = await api("GET", "/cover?date=" + date);
+      if (b.closed) return box.replaceChildren(h("div", { class: "card empty" }, "No classes on this day."));
+      box.replaceChildren(b.slots.length ? h("div", { class: "card flush" }, tableOf(["Period", "Class", "Subject", "Absent teacher", "Covered by"], b.slots.map((s) => h("tr", {},
+        h("td", {}, "P" + s.period), h("td", {}, s.classKey), h("td", {}, s.subject), h("td", {}, s.absent.name),
+        h("td", {}, s.cover ? h("div", { class: "acts", style: "justify-content:flex-start" }, h("span", { class: "pill sage" }, s.cover.name), h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { await api("DELETE", "/cover/" + s.cover.id); load(); }) }, "Change"))
+          : h("select", { onchange: (e) => guarded(async () => { if (!e.target.value) return; await api("POST", "/cover", { date, period: s.period, classKey: s.classKey, staffId: e.target.value }); toast("Substitute assigned"); load(); }) }, h("option", { value: "" }, `Choose (${(b.free[s.period] || []).length} free)`), (b.free[s.period] || []).map((f) => h("option", { value: f.id }, `${f.name} (${f.department})`)))))), "")) : h("div", { class: "card empty" }, "Nobody is on approved leave with classes on this day."));
+    }
+    await load();
+    return h("div", {}, pageHead("Cover", "Substitutes for teachers on leave. Section heads do this from their own portal; the office can too. Robotics and Library periods are not covered.",
+      h("input", { type: "date", value: date, style: "width:auto", onchange: (e) => { date = e.target.value; load(); } })), box);
+  },
 };
 /* ---------- fees, routes and photo helpers ---------- */
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const MODES = ["Cash", "UPI", "Cheque", "Net Banking", "Card", "Bank transfer"];
 
@@ -568,7 +670,7 @@ async function ridersDialog(route, after) {
     h("div", { class: "tools" }, h("button", { class: "btn ghost", onclick: () => close() }, "Close"))), { wide: true });
 }
 
-const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
+const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["timetable", "Timetable", "table"], ["cover", "Cover", "swap"], ["staffleave", "Staff leave", "plane"], ["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
 
 /* ---------- circular composer with live phone preview ---------- */
 function composer(existing, after) {
@@ -606,7 +708,7 @@ function composer(existing, after) {
 
 /* ---------- CSV import ---------- */
 const CSV_COLS = ["admissionNo", "name", "grade", "section", "rollNo", "house", "dob", "parentName", "relation", "parentPhone"];
-function parseCSV(text) {
+function csvRows(text) {
   const rows = []; let row = [], cell = "", q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -616,6 +718,10 @@ function parseCSV(text) {
     else cell += ch;
   }
   row.push(cell); if (row.some((x) => x.trim())) rows.push(row);
+  return rows;
+}
+function parseCSV(text) {
+  const rows = csvRows(text);
   const head = (rows.shift() || []).map((x) => x.trim().toLowerCase().replace(/[^a-z]/g, ""));
   const idx = CSV_COLS.map((c) => head.indexOf(c.toLowerCase()));
   return { missing: CSV_COLS.filter((_, i) => idx[i] < 0), data: rows.map((r) => Object.fromEntries(CSV_COLS.map((c, i) => [c, (r[idx[i]] || "").trim()]))) };

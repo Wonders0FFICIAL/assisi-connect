@@ -50,3 +50,12 @@ export const Mark = make("Mark", { studentId: String, term: String, subject: Str
 
 /** A school bus route. Students are assigned a route and a stop in the admin portal. */
 export const Route = make("Route", { id: { type: String, unique: true }, name: String, busNo: String, status: String, notice: String, attendant: Mixed, stops: Mixed }, (s) => s.set("strict", false));
+
+/** Timetable cell: which teacher teaches what to a class in a period of a weekday (1 = Monday). */
+export const Period = make("Period", { classKey: String, day: Number, period: Number, subject: String, staffId: String }, (s) => { s.index({ classKey: 1, day: 1, period: 1 }, { unique: true }); s.index({ staffId: 1, day: 1, period: 1 }); });
+/** A teacher's own leave. approver is a staff id (the HoD) or "admin" (the vice principal's office). */
+export const StaffLeave = make("StaffLeave", { id: { type: String, unique: true }, staffId: String, from: String, to: String, reason: String, status: { type: String, default: "pending" }, approver: String, decidedBy: String, decidedAt: Date, createdAt: Date });
+/** A substitute teacher for one period of one class on one date. */
+export const Cover = make("Cover", { id: { type: String, unique: true }, date: String, period: Number, classKey: String, absentStaffId: String, subStaffId: String, by: String, at: Date }, (s) => { s.index({ date: 1, period: 1, classKey: 1 }, { unique: true }); s.index({ subStaffId: 1, date: 1 }); });
+/** Notices for staff (cover duty, leave decisions, teachers on leave in your section). */
+export const StaffNotice = make("StaffNotice", { id: { type: String, unique: true }, staffId: String, title: String, body: String, at: Date, read: { type: Boolean, default: false } }, (s) => s.index({ staffId: 1, at: -1 }));
