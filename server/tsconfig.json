@@ -4,5 +4,5 @@
     "strict": true, "noEmit": true, "esModuleInterop": true, "skipLibCheck": true,
     "types": ["node"], "resolveJsonModule": true
   },
-  "include": ["src", "../src/api/directory.ts", "../src/api/staff.ts", "../src/api/types.ts", "../src/lib/dates.ts", "../src/lib/faculty.ts"]
+  "include": ["src", "../src/api/directory.ts", "../src/api/staff.ts", "../src/api/types.ts", "../src/lib/dates.ts", "../src/lib/faculty.ts", "../src/lib/schedule.ts"]
 }

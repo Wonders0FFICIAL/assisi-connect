@@ -35,6 +35,7 @@ export function createHttpApi(baseUrl: string, getToken: () => string | null): A
     performance: (s) => req(`/students/${s}/performance`),
     exams: (s) => req(`/students/${s}/exams`),
     transport: (s) => req(`/students/${s}/transport`),
+    timetable: (s) => req(`/students/${s}/timetable`),
     fees: (s) => req(`/students/${s}/fees`),
     homework: (s) => req(`/students/${s}/homework`),
     leaves: (s) => req(`/students/${s}/leaves`),

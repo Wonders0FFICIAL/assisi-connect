@@ -8,6 +8,7 @@ import { hashPassword } from "./admin";
 import { config } from "./config";
 import { HttpError } from "./errors";
 import { rawBody, saveUpload } from "./files";
+import { mountTeacherPlan, sectionGrades } from "./plan";
 import { Admin, Attendance, AuditLog, Homework, Leave, Mark, Parent, Staff, Student } from "./models";
 
 const NO_ID = { _id: 0 } as const;
@@ -31,7 +32,7 @@ export function teacherRouter() {
   const needClass = (res: Response, cls: string) => { if (!mine(res).includes(cls)) throw new HttpError(403, "You don’t teach that class."); };
   const needClassTeacher = (res: Response, cls: string) => { if (me(res).classTeacherOf !== cls) throw new HttpError(403, "Only the class teacher can do this for " + cls + "."); };
   const audit = (res: Response, action: string, target: string, detail?: unknown) => AuditLog.create({ at: new Date(), admin: (res.locals.account as Row).email, action, target, detail });
-  const publicMe = (a: Row, st: Row | null) => ({ email: a.email, name: a.name, mustChange: !!a.mustChange, subject: st?.subject, titles: st?.titles ?? [], classTeacherOf: st?.classTeacherOf ?? null, classes: st?.classes ?? [] });
+  const publicMe = (a: Row, st: Row | null) => ({ email: a.email, name: a.name, mustChange: !!a.mustChange, subject: st?.subject, titles: st?.titles ?? [], classTeacherOf: st?.classTeacherOf ?? null, classes: st?.classes ?? [], sectionHead: !!st && sectionGrades(st).length > 0, hod: !!st && (st.titles ?? []).some((t: string) => /^Head of /i.test(t)) });
 
   r.post("/login", rateLimit({ windowMs: 15 * 60_000, limit: 10, keyGenerator: (req) => ipKeyGenerator(req.ip ?? "0.0.0.0"), message: { message: "Too many sign-in attempts. Try again in 15 minutes." } }),
     wrap(async (req, res) => {
@@ -203,5 +204,6 @@ export function teacherRouter() {
     res.json({ saved, blank: b.records.length - saved });
   }));
 
+  mountTeacherPlan(r, { me, wrap, parse, audit });
   return r;
 }

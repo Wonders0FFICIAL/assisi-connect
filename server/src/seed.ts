@@ -8,13 +8,14 @@ import { TEACHERS } from "../../src/api/staff";
 import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
 import * as content from "./content";
-import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Resource, Route, Staff, Student, StudentData } from "./models";
+import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Period, Resource, Route, Staff, Student, StudentData } from "./models";
 import { examsFor, feesFor, homeworkFor, performanceFor } from "./studentContent";
 import { fromStored, toStored } from "./fees";
+import { buildTimetable } from "./timetableSeed";
 
 export async function seed() {
   const reset = process.argv.includes("--reset");
-  const models = [Student, Parent, Staff, Otp, Circular, Event, Notification, Resource, Album, Homework, Leave, StudentData, Feedback, Attendance, Mark, Route];
+  const models = [Student, Parent, Staff, Otp, Circular, Event, Notification, Resource, Album, Homework, Leave, StudentData, Feedback, Attendance, Mark, Route, Period];
   if (await Student.estimatedDocumentCount()) {
     if (!reset) throw new Error("The database already has students. Run `npm run seed -- --reset` to empty the Assisi collections and load the sample school again.");
     for (const m of models) await m.deleteMany({});
@@ -30,6 +31,7 @@ export async function seed() {
   const own = DIRECTORY.filter((d) => d.phones.length > 0).map((d) => d.id);
   await Parent.create({ id: "p-" + config.seedPhone, name: SAMPLE_PARENT.name, relation: SAMPLE_PARENT.relation, phone: config.seedPhone, studentIds: own, linked: own });
   await Staff.insertMany(TEACHERS);
+  await Period.insertMany(buildTimetable(TEACHERS));
 
   await Circular.insertMany(content.circulars());
   await Event.insertMany(content.events());

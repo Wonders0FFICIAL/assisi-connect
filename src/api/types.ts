@@ -61,6 +61,9 @@ export type Performance = { attendance: number; daysPresent: number; daysTotal: 
 export type Exam = { id: ID; title: string; subject: string; date: string; time: string; room: string; syllabus: string };
 export type Exams = { upcoming: Exam[]; results: { id: ID; title: string; date: string; percent: number; grade: string }[] };
 
+export type TimetablePeriod = { period: number; start: string; end: string; entries: { subject: string; teacher: string }[] };
+export type Timetable = { classKey: string; ends: string; entered: boolean; breaks: { after: number; label: string; from: string; to: string }[]; days: { day: number; periods: TimetablePeriod[] }[] };
+
 export type Stop = { name: string; time: string; state: "done" | "next" | "upcoming"; mine?: boolean };
 export type Transport = {
   route: string;
@@ -126,6 +129,7 @@ export interface Api {
   /** null when this child does not use school transport */
   transport(studentId: ID): Promise<Transport | null>;
   fees(studentId: ID): Promise<Fees>;
+  timetable(studentId: ID): Promise<Timetable>;
   homework(studentId: ID): Promise<HomeworkItem[]>;
   leaves(studentId: ID): Promise<LeaveRequest[]>;
   applyLeave(studentId: ID, input: NewLeave): Promise<LeaveRequest>;

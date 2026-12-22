@@ -6,6 +6,7 @@ export type Module = { id: string; label: string; href: string; icon: IconName; 
 /** Every section of the app. Home grid + Search are driven from this single list. */
 export const MODULES: Module[] = [
   { id: "circulars", label: "Circulars", href: "/circulars", icon: "megaphone-outline", tone: "gold", keywords: "notice announcement news" },
+  { id: "timetable", label: "Timetable", href: "/timetable", icon: "grid-outline", tone: "plum", keywords: "periods schedule classes subjects teacher special class" },
   { id: "homework", label: "Homework", href: "/homework", icon: "book-outline", tone: "sage", keywords: "diary assignment tasks due" },
   { id: "leave", label: "Leave", href: "/leave", icon: "walk-outline", tone: "rose", keywords: "absence apply sick holiday request" },
   { id: "calendar", label: "Calendar", href: "/calendar", icon: "calendar-outline", tone: "sage", keywords: "events holidays dates" },

@@ -20,6 +20,7 @@ function h(tag, attrs, ...kids) {
 const ICONS = { // static, trusted markup only
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', check: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 12l3 3 5-6M8 2v4M16 2v4"/>',
   mail: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>', swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>', plane: '<path d="M10 14L21 3M21 3l-6 18-4-8-8-4z"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
 };
@@ -122,13 +123,18 @@ function passwordView(forced) {
 }
 
 /* ---------- pages ---------- */
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const STATUS = [["present", "Present"], ["absent", "Absent"], ["half_day", "Half day"]];
 const pages = {
   async today() {
+    const [notices, duties, tt] = await Promise.all([api("GET", "/notices"), api("GET", "/duties"), api("GET", "/timetable")]);
     const [classes, leaves, att] = await Promise.all([api("GET", "/classes"), me.classTeacherOf ? api("GET", "/leaves?status=pending") : [], me.classTeacherOf ? api("GET", "/attendance?class=" + me.classTeacherOf) : null]);
     const day = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const task = (title, note, label, tabKey, done) => h("div", { class: "task" }, h("div", {}, h("b", {}, title), h("span", {}, note)), done ? h("span", { class: "pill sage" }, "Done") : h("button", { class: "btn", onclick: () => go(tabKey) }, label));
     return h("div", {}, pageHead("Hello, " + me.name.replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/i, "").split(" ")[0], day),
+      duties.length ? h("div", { class: "card", style: "margin-bottom:16px" }, h("h3", { style: "margin-bottom:8px" }, "Cover duty"), duties.map((c) => h("div", { class: "task" }, h("div", {}, h("b", {}, `${fmtDate(c.date)}, period ${c.period}, class ${c.classKey}`), h("span", {}, "Covering for " + (c.absentName || "a colleague")))))) : false,
+      tt.cells.some((c) => c.day === ((new Date().getDay() + 6) % 7) + 1) ? h("div", { class: "card", style: "margin-bottom:16px" }, h("h3", { style: "margin-bottom:8px" }, "Today's periods"), h("div", { class: "chips" }, tt.cells.filter((c) => c.day === ((new Date().getDay() + 6) % 7) + 1).sort((a, b) => a.period - b.period).map((c) => h("span", { class: "pill brand" }, `P${c.period} ${c.classKey} ${c.subject}`)))) : false,
+      notices.some((n) => !n.read) ? h("div", { class: "card", style: "margin-bottom:16px" }, h("div", { class: "toolbar" }, h("h3", {}, "Notices"), h("div", { class: "sp" }), h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { await api("POST", "/notices/read"); render(); }) }, "Mark as read")), notices.filter((n) => !n.read).map((n) => h("div", { class: "task" }, h("div", {}, h("b", {}, n.title), h("span", {}, n.body))))) : false,
       h("div", { class: "tasks" },
         me.classTeacherOf && task("Attendance for " + me.classTeacherOf, att.marked ? "Today’s attendance is saved." : "Not marked yet today.", "Mark attendance", "attendance", att.marked),
         me.classTeacherOf && task("Leave requests", leaves.length ? leaves.length + " waiting for your decision" : "Nothing waiting.", "Review", "leaves", !leaves.length),
@@ -193,6 +199,61 @@ const pages = {
     const filter = h("select", { style: "width:auto", onchange: (e) => { status = e.target.value; load(); } }, h("option", { value: "pending" }, "Waiting for me"), h("option", { value: "all" }, "All requests"));
     await load();
     return h("div", {}, pageHead("Leave requests", "Requests from parents of class " + me.classTeacherOf, filter), h("div", { class: "card flush" }, box));
+  },
+
+  async timetable() {
+    const d = await api("GET", "/timetable");
+    const clock = (t) => { const [hh, mm] = t.split(":").map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")}`; };
+    const BREAK_AFTER = { 2: "Break 9:35 to 9:45", 6: "Lunch 12:25 to 12:55", 8: "Break 2:15 to 2:20" };
+    const top = d.cells.some((c) => c.period === d.config.special) ? d.config.special : d.config.periods;
+    const rows = [];
+    for (let p = 1; p <= top; p++) {
+      const t = d.config.times && d.config.times[p - 1];
+      rows.push(h("tr", {}, h("th", { class: "per" }, p === d.config.special ? "Special" : "P" + p, h("small", {}, t ? `${clock(t[0])} to ${clock(t[1])}` : "")), ...Array.from({ length: d.config.days }, (_, i) => {
+        const here = d.cells.filter((c) => c.day === i + 1 && c.period === p);
+        return h("td", { class: "tt" }, h("div", { class: "ttcell" + (here.length ? " set" : "") }, here.length ? here.map((c) => h("div", {}, h("b", {}, c.classKey), h("span", {}, c.subject))) : h("span", { class: "plus" }, "")));
+      })));
+      if (BREAK_AFTER[p] && p < top) rows.push(h("tr", { class: "ttbreak" }, h("td", { colspan: d.config.days + 1 }, BREAK_AFTER[p])));
+    }
+    return h("div", {}, pageHead("My timetable", d.cells.length ? d.cells.length + " periods a week" : "The office has not entered your timetable yet."),
+      h("div", { class: "card flush", style: "overflow:auto" }, h("table", { class: "table ttable" }, h("thead", {}, h("tr", {}, h("th", {}, ""), ...DAYS.slice(0, d.config.days).map((x) => h("th", {}, x)))), h("tbody", {}, rows))));
+  },
+
+  async myleave() {
+    const box = h("div", {});
+    async function load() {
+      const [mine, inbox] = await Promise.all([api("GET", "/my-leaves"), me.hod ? api("GET", "/staff-leaves?status=pending") : []]);
+      const pill = { pending: "gold", approved: "sage", declined: "red" };
+      const decide = (l, s) => guarded(async () => { await api("PATCH", "/staff-leaves/" + l.id, { status: s }); toast(s === "approved" ? "Approved. Section heads were told." : "Declined"); load(); });
+      box.replaceChildren(
+        inbox.length || me.hod ? h("div", { class: "card flush", style: "margin-bottom:20px" }, h("div", { class: "toolbar" }, h("h3", {}, "Waiting for your decision")),
+          tableOf(["Teacher", "Dates", "Reason", ""], inbox.map((l) => h("tr", {}, h("td", {}, l.staff.name, h("small", { class: "mute", style: "display:block" }, l.staff.department)), h("td", {}, fmtDate(l.from), l.to !== l.from ? " to " + fmtDate(l.to) : ""), h("td", {}, l.reason),
+            h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => decide(l, "declined") }, "Decline"), h("button", { class: "btn sm", onclick: () => decide(l, "approved") }, "Approve"))))), "No requests are waiting.")) : false,
+        h("div", { class: "card flush" }, h("div", { class: "toolbar" }, h("h3", {}, "My leave")),
+          tableOf(["Dates", "Reason", "Status", ""], mine.map((l) => h("tr", {}, h("td", {}, fmtDate(l.from), l.to !== l.from ? " to " + fmtDate(l.to) : ""), h("td", {}, l.reason), h("td", {}, h("span", { class: "pill " + pill[l.status] }, l.status), l.decidedBy ? h("small", { class: "mute", style: "display:block" }, l.decidedBy) : false),
+            h("td", {}, l.status === "pending" ? h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { await api("DELETE", "/my-leaves/" + l.id); toast("Withdrawn"); load(); }) }, "Withdraw") : false))), "You have not asked for leave.")));
+    }
+    const apply = () => formDialog("Ask for leave", [{ key: "from", label: "First day", type: "date", min: todayStr(), value: todayStr(1), full: true }, { key: "to", label: "Last day", type: "date", min: todayStr(), value: todayStr(1), full: true }, { key: "reason", label: "Reason", full: true, max: 200 }],
+      async (v) => { const r = await api("POST", "/my-leaves", v); toast(r.approver === "admin" ? "Sent to the Vice Principal's office" : "Sent to your HoD"); load(); }, "Send request");
+    await load();
+    return h("div", {}, pageHead("Leave", "Your leave goes to your Head of Department. If you are the HoD, or your department has none, it goes to the Vice Principal's office.", h("button", { class: "btn", onclick: apply }, icon("plus"), "Ask for leave")), box);
+  },
+
+  async cover() {
+    let date = todayStr();
+    const box = h("div", {});
+    async function load() {
+      box.replaceChildren(skeleton());
+      const b = await api("GET", "/cover?date=" + date);
+      if (b.closed) return box.replaceChildren(h("div", { class: "card empty" }, "No classes on this day."));
+      box.replaceChildren(b.slots.length ? h("div", { class: "card flush" }, tableOf(["Period", "Class", "Subject", "Absent teacher", "Covered by"], b.slots.map((s) => h("tr", {},
+        h("td", {}, "P" + s.period), h("td", {}, s.classKey), h("td", {}, s.subject), h("td", {}, s.absent.name),
+        h("td", {}, s.cover ? h("div", { class: "acts", style: "justify-content:flex-start" }, h("span", { class: "pill sage" }, s.cover.name), h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { await api("DELETE", "/cover/" + s.cover.id); load(); }) }, "Change"))
+          : h("select", { onchange: (e) => guarded(async () => { if (!e.target.value) return; await api("POST", "/cover", { date, period: s.period, classKey: s.classKey, absentStaffId: s.absent.id, staffId: e.target.value }); toast("Substitute assigned and told"); load(); }) }, h("option", { value: "" }, `Choose (${(b.free[s.period] || []).length} free)`), (b.free[s.period] || []).map((f) => h("option", { value: f.id }, `${f.name} (${f.department})`)))))), "")) : h("div", { class: "card empty" }, "No teacher in your section is on approved leave with classes on this day."));
+    }
+    await load();
+    return h("div", {}, pageHead("Cover", "Periods of teachers on leave in your classes. Pick a free teacher for each period; they are told straight away. Robotics and Library are not covered.",
+      h("input", { type: "date", value: date, style: "width:auto", onchange: (e) => { date = e.target.value; load(); } })), box);
   },
 
   async homework() {
@@ -270,7 +331,7 @@ async function render() {
   if (!me) { try { me = await api("GET", "/me"); } catch { return; } }
   if (me.mustChange) { $app.replaceChildren(passwordView(true)); return; }
   if (tab === "password") { $app.replaceChildren(passwordView(false)); return; }
-  const items = [["today", "Today", "home"], ...(me.classTeacherOf ? [["attendance", "Attendance", "check"], ["leaves", "Leave requests", "mail"]] : []), ["homework", "Homework", "book"], ["marks", "Marks", "chart"], ["classes", "My classes", "users"]];
+  const items = [["today", "Today", "home"], ...(me.classTeacherOf ? [["attendance", "Attendance", "check"], ["leaves", "Leave requests", "mail"]] : []), ["timetable", "Timetable", "table"], ["myleave", "Leave", "plane"], ...(me.sectionHead ? [["cover", "Cover", "swap"]] : []), ["homework", "Homework", "book"], ["marks", "Marks", "chart"], ["classes", "My classes", "users"]];
   const main = h("main", {}, skeleton());
   $app.replaceChildren(h("div", { class: "shell" }, h("nav", {}, brand(),
     h("div", { class: "grp" }, "Menu"), items.map(([k, label, ic]) => h("button", { class: "link" + (k === tab ? " on" : ""), onclick: () => go(k) }, icon(ic), label)), h("div", { class: "sp" }),
