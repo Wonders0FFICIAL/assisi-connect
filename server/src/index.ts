@@ -3,6 +3,7 @@ import { hashPassword } from "./admin";
 import { createApp } from "./app";
 import { config } from "./config";
 import { Admin } from "./models";
+import { loadMissingTimetables } from "./timetableSeed";
 
 await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10_000 });
 console.log(`Connected to MongoDB database "${mongoose.connection.name}"`);
@@ -14,4 +15,8 @@ if (config.adminEmail && config.adminPassword.length >= 12) {
 } else if (!(await Admin.estimatedDocumentCount())) {
   console.warn("No admin accounts yet. Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters) in .env and restart.");
 }
+try {
+  const added = await loadMissingTimetables();
+  if (added.length) console.log(`Timetables loaded for ${added.join(", ")}.`);
+} catch (e) { console.warn("Could not load the class timetables:", (e as Error).message); }
 createApp().listen(config.port, () => console.log(`Assisi Connect API listening on port ${config.port}`));
