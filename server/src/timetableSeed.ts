@@ -39,8 +39,8 @@ const DEPT = (subject: string): string =>
   : /^Artificial/.test(subject) ? "Computer Science" : subject === LIB ? "Library" : "Physical Education";
 
 export type Cell = { classKey: string; day: number; period: number; subject: string; staffId: string };
-export function buildTimetable(staff: Staff[]): Cell[] {
-  const busy = new Set<string>(), load = new Map<string, number>(), out: Cell[] = [];
+export function buildTimetable(staff: Staff[], only?: string[], taken: { staffId: string; day: number; period: number }[] = []): Cell[] {
+  const busy = new Set<string>(taken.map((t) => `${t.staffId}|${t.day}|${t.period}`)), load = new Map<string, number>(), out: Cell[] = [];
   const pick = (dept: string, classKey: string, day: number, period: number) => {
     const free = staff.filter((s) => s.department === dept && !busy.has(`${s.id}|${day}|${period}`));
     free.sort((a, b) => Number(b.classes.includes(classKey)) - Number(a.classes.includes(classKey)) || (load.get(a.id) ?? 0) - (load.get(b.id) ?? 0));
@@ -53,8 +53,24 @@ export function buildTimetable(staff: Staff[]): Cell[] {
   };
   // A class keeps one teacher per subject through the week where it can, which looks like a real timetable.
   for (const [classKey, week] of Object.entries(TIMETABLES)) {
+    if (only && !only.includes(classKey)) continue;
     week.forEach((row, d) => row.forEach((subject, p) => put(classKey, d + 1, p + 1, subject)));
     (SPECIAL[classKey] ?? []).forEach((subject, d) => put(classKey, d + 1, 10, subject));
   }
   return out;
+}
+
+/** Runs at every server start on the live database. A class that has no periods yet gets its printed timetable; a class the office has already
+ *  started or edited is never touched, so nothing is overwritten and nobody has to reseed or recreate logins. */
+export async function loadMissingTimetables(): Promise<string[]> {
+  const { Period, Staff: StaffModel } = await import("./models");
+  const have = new Set((await Period.distinct("classKey")) as string[]);
+  const missing = Object.keys(TIMETABLES).filter((k) => !have.has(k));
+  if (!missing.length) return [];
+  const staff = (await StaffModel.find({}, { _id: 0 }).lean()) as unknown as Staff[];
+  if (!staff.length) return [];
+  const taken = (await Period.find({}, { _id: 0, staffId: 1, day: 1, period: 1 }).lean()) as unknown as { staffId: string; day: number; period: number }[];
+  const cells = buildTimetable(staff, missing, taken);
+  if (cells.length) await Period.insertMany(cells, { ordered: false });
+  return missing;
 }

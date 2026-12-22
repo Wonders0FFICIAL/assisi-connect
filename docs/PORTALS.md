@@ -17,7 +17,7 @@ Both portals are **websites** (teachers can use them on a phone browser; a teach
 | Parent app: real attendance, marks, homework files, circular PDFs from the server | Done |
 | Timetable: real school day (Mon to Fri, 9 periods with times and breaks, Special class for 9+), several subjects per period, double periods, copy a day, CSV import, one teacher cannot be in two classes at once, teacher view | Done |
 | Timetable in the parent app (per child, today highlighted) | Done |
-| Timetables of 9A, 9B and 9C loaded from the printed copies (teachers are placeholders) | Done |
+| Timetables of 9A, 9B and 9C loaded from the printed copies on every server start if a class has none (live data is never overwritten, no reseed needed; teachers are placeholders) | Done |
 | Teacher leave routed to the HoD (or the Vice Principal's office), approval, notices to section heads | Done |
 | Cover: free teachers per period, substitute per period by section heads or the office, substitute and class teacher notified | Done |
 | Fees: class fee structure, student schedules, payments and receipts entry, shown in the parent app | Done |
