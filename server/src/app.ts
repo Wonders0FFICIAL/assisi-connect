@@ -13,6 +13,7 @@ import { HttpError } from "./errors";
 import { absolutize, originOf, serveFile } from "./files";
 import { buildFees, fromStored } from "./fees";
 import { transportFor } from "./office";
+import { mountParentRequests } from "./requests";
 import { Album, Alert, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Period, Resource, Route, Staff, Student, StudentData } from "./models";
 import { periodsFor, PERIOD_TIMES, BREAKS } from "../../src/lib/schedule";
 
@@ -158,7 +159,7 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
     let out = row.data as Record<string, unknown>;
     if (recs.length) {
       const present = recs.reduce((n, x) => n + (x.status === "present" ? 1 : x.status === "half_day" ? 0.5 : 0), 0);
-      out = { ...out, attendance: present / recs.length, daysPresent: Math.round(present), daysTotal: recs.length };
+      out = { ...out, attendance: present / recs.length, daysPresent: present, daysTotal: recs.length };
     }
     // once teachers have entered marks for this child, those replace the placeholder terms
     const terms = await realTerms(s.id as string, s.grade as string, s.section as string);
@@ -225,6 +226,8 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
     const { studentId: _s, ...out } = lv;
     res.status(201).json(out);
   }));
+
+  mountParentRequests(app, { guard, child, parse, parentName: (res) => me(res).name || "Parent" });
 
   type Finder = { find: (f: object, p: object) => { sort: (s: object) => { lean: () => Promise<unknown> } } };
   const list = (path: string, model: unknown, sort: Record<string, 1 | -1> = {}, filterFor?: (grades: string[], routes: string[]) => object) =>

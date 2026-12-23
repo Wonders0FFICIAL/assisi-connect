@@ -13,6 +13,7 @@ import { sortFaculty } from "../../src/lib/faculty";
 import { examsFor, performanceFor } from "./studentContent";
 import { applyStructureTo, mountOffice } from "./office";
 import { mountAdminPlan } from "./plan";
+import { mountAdminRequests } from "./requests";
 
 const NO_ID = { _id: 0 } as const;
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
@@ -373,5 +374,6 @@ export function adminRouter() {
   r.get("/audit", wrap(async (_req, res) => { res.json(await AuditLog.find({}, NO_ID).sort({ at: -1 }).limit(100).lean()); }));
   mountOffice(r, { wrap, parse, audit, esc });
   mountAdminPlan(r, { wrap, parse, audit, esc });
+  mountAdminRequests(r, { wrap, parse, audit });
   return r;
 }
