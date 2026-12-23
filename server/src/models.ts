@@ -30,6 +30,7 @@ export const Otp = make("Otp", { phone: { type: String, index: true }, codeHash:
 export const Circular = make("Circular", { id: { type: String, unique: true }, date: String, pinned: Boolean, grades: [String] }, (s) => s.set("strict", false));
 export const Event = make("Event", { id: String, date: String }, (s) => s.set("strict", false));
 export const Notification = make("Notification", { id: String, at: String, grades: [String] }, (s) => s.set("strict", false));
+export const Alert = make("Alert", { id: { type: String, unique: true }, at: String, until: { type: String, index: true } }, (s) => s.set("strict", false));
 export const Resource = make("Resource", { id: String }, (s) => s.set("strict", false));
 export const Album = make("Album", { id: String, date: String }, (s) => s.set("strict", false));
 export const Homework = make("Homework", { id: String, class: { type: String, index: true }, due: String }, (s) => s.set("strict", false));

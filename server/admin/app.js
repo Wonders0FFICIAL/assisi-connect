@@ -18,6 +18,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const ICONS = { // static, trusted markup only
+  bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', students: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   parents: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', circulars: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
@@ -236,6 +237,24 @@ const pages = {
     load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
     window.__reloadCirculars = load;
     return h("div", {}, pageHead("Circulars", "Publish notices to parents. They appear in the app right away, and a notification is created.", h("button", { class: "btn", onclick: () => composer(null, load) }, icon("plus"), "New circular")), panel(null, box));
+  },
+
+  async alerts() {
+    const box = h("div", {}, skeleton());
+    const left = (until) => { const m = Math.max(0, Math.round((new Date(until) - Date.now()) / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""} left` : `${m} min left`; };
+    async function load() {
+      const list = await api("GET", "/alerts");
+      box.replaceChildren(tableOf(["Sent", "Alert", "Status", ""], list.map((a) => h("tr", {},
+        h("td", {}, new Date(a.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })),
+        h("td", {}, h("b", {}, a.title), h("div", { class: "mute" }, a.body)),
+        h("td", {}, a.live ? h("span", { class: "pill " + (a.level === "urgent" ? "red" : "sky") }, (a.level === "urgent" ? "Urgent, " : "Notice, ") + left(a.until)) : h("span", { class: "pill" }, "Ended")),
+        h("td", {}, a.live && h("div", { class: "acts" }, h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("End this alert now?", "Parents stop seeing the banner straight away.", "End alert")) { await api("DELETE", "/alerts/" + a.id); toast("Alert ended"); load(); } }) }, "End now"))))), "No alerts have been sent."));
+    }
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    return h("div", {}, pageHead("Emergency alerts", "A short banner shown at the top of every parent’s app until it expires. Use it for closures, early dismissal and urgent notices.", h("button", { class: "btn", onclick: () => formDialog("Send an alert", [
+      { key: "level", label: "Type", type: "select", options: ["urgent", "info"] }, { key: "hours", label: "Show for (hours)", type: "number", inputmode: "numeric", hint: "Between 1 and 72. You can end it earlier." },
+      { key: "title", label: "Headline", full: true, max: 80, hint: "For example: School closed tomorrow" }, { key: "body", label: "Message", type: "textarea", full: true, max: 300 }],
+      async (v) => { v.hours = Number(v.hours) || 12; await api("POST", "/alerts", v); toast("Alert sent to parents"); load(); }, { level: "urgent", hours: 12 }, "Send to all parents") }, icon("plus"), "New alert")), panel(null, box));
   },
 
   async calendar() {
@@ -695,7 +714,7 @@ async function ridersDialog(route, after) {
     h("div", { class: "tools" }, h("button", { class: "btn ghost", onclick: () => close() }, "Close"))), { wide: true });
 }
 
-const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["timetable", "Timetable", "table"], ["cover", "Cover", "swap"], ["staffleave", "Staff leave", "plane"], ["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
+const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["timetable", "Timetable", "table"], ["cover", "Cover", "swap"], ["staffleave", "Staff leave", "plane"], ["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"], ["alerts", "Alerts", "bell"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
 
 /* ---------- circular composer with live phone preview ---------- */
 function composer(existing, after) {

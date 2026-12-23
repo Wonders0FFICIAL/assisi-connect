@@ -7,6 +7,7 @@ const STALE = 60_000;
 export const useStudents = () => useQuery({ queryKey: ["students"], queryFn: api.students, staleTime: STALE });
 export const useCirculars = () => useQuery({ queryKey: ["circulars"], queryFn: api.circulars, staleTime: STALE });
 export const useCircular = (id: string) => useQuery({ queryKey: ["circular", id], queryFn: () => api.circular(id), staleTime: STALE });
+export const useAlerts = () => useQuery({ queryKey: ["alerts"], queryFn: api.alerts, staleTime: 30_000, refetchInterval: 60_000 });
 export const useEvents = () => useQuery({ queryKey: ["events"], queryFn: api.events, staleTime: STALE });
 export const useAlbums = () => useQuery({ queryKey: ["albums"], queryFn: api.albums, staleTime: STALE });
 export const useTeachers = () => useQuery({ queryKey: ["teachers"], queryFn: api.teachers, staleTime: STALE * 30 });

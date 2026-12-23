@@ -24,7 +24,8 @@ Both portals are **websites** (teachers can use them on a phone browser; a teach
 | Transport: routes, stops, riders per stop, delay notices that notify only that route's parents | Done |
 | Gallery: albums with photo uploads (resized in the browser), remove, rename, delete | Done |
 | Library material targeted to chosen classes; parent Resources screen shows only their child's classes | Done |
-| Push notifications and emergency broadcast | Not built |
+| Emergency alerts: admin sends an urgent or info banner with an expiry, shown at the top of every parent's Home until it expires or the office ends it | Done |
+| Push notifications to the phone (needs a native module, Firebase and a new APK) | Not built |
 | Parent-teacher meeting slots, gate pass, consent slips | Not built |
 | Academic year rollover | Not built |
 | Real SMS for parent sign-in | Not built (code prints to the server log) |

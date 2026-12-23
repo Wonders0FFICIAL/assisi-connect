@@ -118,6 +118,7 @@ export const mockApi: Api = {
     };
     return wait(out);
   },
+  alerts: () => wait([]),
   timetable: (studentId) => {
     const st = DIRECTORY.find((d) => d.id === studentId);
     const g = Number(st ? st.grade : 9);

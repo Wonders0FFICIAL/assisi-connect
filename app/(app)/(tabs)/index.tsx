@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useActiveStudent, useBirthdays, useCirculars, useEvents, useExams, useFees, useNotifications, usePerformance } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
 import { useRefresh } from "../../../src/lib/refresh";
+import { AlertBanner } from "../../../src/ui/AlertBanner";
 import { BannerCarousel, type Banner } from "../../../src/ui/Banners";
 import { daysFromToday, inDays, fmtShort, inr, relative, today, dayName, parse } from "../../../src/lib/dates";
 import { MODULES } from "../../../src/modules";
@@ -51,6 +52,7 @@ export default function Home() {
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} colors={[colors.gold]} />} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 130 + insets.bottom, gap: space.xl }}>
+      <AlertBanner />
       {/* Header */}
       <View style={[styles.pad, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
         <View style={styles.logo}><Logo size={30} /></View>

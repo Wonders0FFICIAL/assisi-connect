@@ -32,6 +32,7 @@ export function createHttpApi(baseUrl: string, getToken: () => string | null): A
     circulars: () => req("/circulars"),
     circular: (id) => req(`/circulars/${encodeURIComponent(id)}`),
     events: () => req("/events"),
+    alerts: () => req("/alerts"),
     performance: (s) => req(`/students/${s}/performance`),
     exams: (s) => req(`/students/${s}/exams`),
     transport: (s) => req(`/students/${s}/transport`),

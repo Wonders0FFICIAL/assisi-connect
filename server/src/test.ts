@@ -115,6 +115,14 @@ ok("class 9 parent now sees it", (await call("GET", `/circulars/${cc.json.id}`, 
 ok("delete circular", (await call("DELETE", `/admin/api/circulars/${cc.json.id}`, undefined, A)).status === 204);
 const ev = await call("POST", "/admin/api/events", { title: "Test event", date: "2030-05-01", type: "event" }, A);
 ok("create and delete event", ev.status === 201 && (await call("DELETE", `/admin/api/events/${ev.json.id}`, undefined, A)).status === 204);
+const alrt = await call("POST", "/admin/api/alerts", { title: "School closed tomorrow", body: "Heavy rain warning. School stays closed on Thursday.", level: "urgent", hours: 6 }, A);
+ok("alert created", alrt.status === 201 && alrt.json.level === "urgent");
+ok("alert needs a headline", (await call("POST", "/admin/api/alerts", { title: "x", body: "short body here" }, A)).status === 400);
+ok("alert cannot run longer than 72 hours", (await call("POST", "/admin/api/alerts", { title: "Long one", body: "Too long a run", hours: 100 }, A)).status === 400);
+ok("parents see the live alert", (await call("GET", "/alerts", undefined, T)).json.some((a: { id: string }) => a.id === alrt.json.id));
+ok("alert endpoint needs a parent sign-in", (await call("GET", "/alerts")).status === 401);
+ok("end alert", (await call("DELETE", `/admin/api/alerts/${alrt.json.id}`, undefined, A)).status === 204);
+ok("ended alert disappears for parents", !(await call("GET", "/alerts", undefined, T)).json.some((a: { id: string }) => a.id === alrt.json.id));
 
 // accounts
 const staffList = (await call("GET", "/admin/api/staff", undefined, A)).json;

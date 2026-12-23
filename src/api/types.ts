@@ -62,6 +62,7 @@ export type Exam = { id: ID; title: string; subject: string; date: string; time:
 export type Exams = { upcoming: Exam[]; results: { id: ID; title: string; date: string; percent: number; grade: string }[] };
 
 export type TimetablePeriod = { period: number; start: string; end: string; entries: { subject: string; teacher: string }[] };
+export type SchoolAlert = { id: ID; title: string; body: string; level: "urgent" | "info"; at: string; until: string };
 export type Timetable = { classKey: string; ends: string; entered: boolean; breaks: { after: number; label: string; from: string; to: string }[]; days: { day: number; periods: TimetablePeriod[] }[] };
 
 export type Stop = { name: string; time: string; state: "done" | "next" | "upcoming"; mine?: boolean };
@@ -130,6 +131,7 @@ export interface Api {
   transport(studentId: ID): Promise<Transport | null>;
   fees(studentId: ID): Promise<Fees>;
   timetable(studentId: ID): Promise<Timetable>;
+  alerts(): Promise<SchoolAlert[]>;
   homework(studentId: ID): Promise<HomeworkItem[]>;
   leaves(studentId: ID): Promise<LeaveRequest[]>;
   applyLeave(studentId: ID, input: NewLeave): Promise<LeaveRequest>;

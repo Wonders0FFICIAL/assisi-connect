@@ -67,3 +67,7 @@ Online fee payment, class and timetable setup, editing staff titles, scheduled c
 ## Status
 
 The page was tested in a headless browser with fake data (sign in, forced password change, dashboard, composer with audience, CSV import, login reset, at desktop and phone width and in dark mode). The server side is written and type-checked, and `npm test` has about 50 admin checks, but they need a real database, so run them on your computer (step 5 of `docs/BACKEND_SETUP.md`).
+
+## Emergency alerts
+
+**Alerts** (under Communication) sends a short banner to every parent's app: closures, early dismissal, urgent notices. Choose Urgent (red) or Notice (blue), write a headline and message, and set how many hours it shows (1 to 72). It disappears by itself, or use **End now**. The app checks for new alerts every minute while it is open. It is an in-app banner, not a phone push notification.

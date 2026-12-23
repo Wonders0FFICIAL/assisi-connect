@@ -13,7 +13,7 @@ import { HttpError } from "./errors";
 import { absolutize, originOf, serveFile } from "./files";
 import { buildFees, fromStored } from "./fees";
 import { transportFor } from "./office";
-import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Period, Resource, Route, Staff, Student, StudentData } from "./models";
+import { Album, Alert, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Period, Resource, Route, Staff, Student, StudentData } from "./models";
 import { periodsFor, PERIOD_TIMES, BREAKS } from "../../src/lib/schedule";
 
 const NO_ID = { _id: 0 } as const;
@@ -237,6 +237,9 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
   const audience = (grades: string[]) => ({ $or: [{ grades: { $exists: false } }, { grades: { $size: 0 } }, { grades: { $in: grades } }] });
   list("/circulars", Circular, { pinned: -1, date: -1 }, audience);
   list("/events", Event, { date: 1 });
+  app.get("/alerts", ...guard(async (_req, res) => {
+    res.json(await Alert.find({ until: { $gt: new Date().toISOString() } }, { _id: 0, id: 1, title: 1, body: 1, level: 1, at: 1, until: 1 }).sort({ at: -1 }).limit(3).lean());
+  }));
   list("/gallery/albums", Album, { date: -1 });
   list("/resources", Resource, { subject: 1, title: 1 }, audience);
   // A bus notice (route delayed) only goes to parents whose child rides that route.
