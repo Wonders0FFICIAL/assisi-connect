@@ -18,6 +18,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const ICONS = { // static, trusted markup only
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', students: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   parents: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', circulars: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
   staff: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-5.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', log: '<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
@@ -29,7 +30,14 @@ const ICONS = { // static, trusted markup only
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V4M6 10l6-6 6 6M5 20h14"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', pin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/>',
 };
 const icon = (n) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.innerHTML = ICONS[n] || ""; return s; };
-const toast = (msg) => { const t = h("div", { class: "toast" }, msg); document.body.append(t); setTimeout(() => t.remove(), 2800); };
+const toast = (msg) => {
+  document.querySelectorAll(".toast").forEach((x) => x.remove());
+  const t = h("div", { class: "toast", role: "status" }, msg); document.body.append(t);
+  setTimeout(() => t.classList.add("out"), 2500); setTimeout(() => t.remove(), 2800);
+};
+const plural = (n, one, many = one + "s") => `${Number(n).toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+const VERBS = { create: "added", update: "updated", delete: "deleted", import: "imported", publish: "published", approve: "approved", decline: "declined", override: "overridden", login: "signed in", reset: "reset" };
+const humanAction = (a) => { const [what, verb] = String(a).split("."); if (!verb) return a; return what.charAt(0).toUpperCase() + what.slice(1).replace(/[-_]/g, " ") + " " + (VERBS[verb] || verb.replace(/[-_]/g, " ")); };
 const avClass = (n) => "av c" + ([...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 5);
 const initials = (n) => n.replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/i, "").split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 const fmtDate = (d) => (d ? new Date(d + (d.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
@@ -50,8 +58,12 @@ function signOut() { token = ""; me = null; sessionStorage.removeItem("admintoke
 
 function dialog(title, content, { wide = false } = {}) {
   const overlay = h("div", { class: "modal" + (wide ? " wide" : ""), onmousedown: (e) => { if (e.target === overlay) close(); } }, h("div", { class: "card" }, h("h2", {}, title), content));
-  const close = () => overlay.remove();
+  overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
+  const onKey = (e) => { if (e.key === "Escape" && overlay.isConnected && overlay === [...document.querySelectorAll(".modal")].pop()) close(); };
+  const close = () => { document.removeEventListener("keydown", onKey); overlay.remove(); };
+  document.addEventListener("keydown", onKey);
   document.body.append(overlay);
+  const first = overlay.querySelector("input:not([type=hidden]):not([type=checkbox]), select, textarea"); if (first) setTimeout(() => first.focus({ preventScroll: true }), 30);
   return close;
 }
 const ask = (title, message, okLabel = "Delete") => new Promise((resolve) => {
@@ -115,7 +127,7 @@ function filePicker(initial, onChange) {
 
 const pageHead = (title, sub, ...tools) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), sub && h("p", {}, sub)), h("div", { class: "tools" }, tools));
 const searchBox = (ph, onInput) => { let t; const i = h("input", { placeholder: ph, oninput: (e) => { clearTimeout(t); t = setTimeout(() => onInput(e.target.value), 250); } }); return h("div", { class: "search" }, icon("search"), i); };
-const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, empty);
+const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, icon("inbox"), h("p", {}, empty));
 
 /* ---------- sign in and first password ---------- */
 function brand() { return h("div", { class: "brand" }, h("img", { class: "mark", src: "/admin/logo.png", alt: "" }), h("div", {}, h("b", {}, "Assisi Connect"), h("span", {}, "School office"))); }
@@ -158,7 +170,7 @@ const pages = {
           h("div", { class: "card" }, h("h3", {}, "Shortcuts"), h("div", { style: "height:10px" }),
             [["Add a student", go("students", () => {})], ["Add a calendar event", go("calendar", () => {})], ["Create a staff login", go("staff", () => {})]].map(([l, fn]) => h("button", { class: "linkrow", onclick: fn }, l, icon("plus")))))),
       h("div", { class: "card flush", style: "margin-top:20px" }, h("div", { class: "toolbar" }, h("h3", {}, "Recent activity"), h("div", { class: "sp" }), h("button", { class: "btn ghost sm", onclick: go("activity", () => {}) }, "View all")),
-        tableOf(["When", "Who", "Action"], d.recent.map((a) => h("tr", {}, h("td", { class: "mute" }, ago(a.at)), h("td", {}, a.admin), h("td", {}, h("span", { class: "pill" }, a.action)))), "No activity yet.")));
+        tableOf(["When", "Who", "Action"], d.recent.map((a) => h("tr", {}, h("td", { class: "mute" }, ago(a.at)), h("td", {}, a.admin), h("td", {}, h("span", { class: "pill" }, humanAction(a.action))))), "No activity yet.")));
   },
 
   async students() {
@@ -185,7 +197,7 @@ const pages = {
             async (v) => { await api("PATCH", "/attendance", { studentId: s.id, date: v.date, status: v.status, reason: v.reason }); toast("Attendance changed"); }, { date: new Date().toLocaleDateString("en-CA") }, "Change") }, "Attendance"),
           h("button", { class: "btn ghost sm", onclick: () => formDialog("Edit " + s.name, fields(true), async (v) => { await api("PATCH", "/students/" + s.id, { name: v.name, grade: v.grade, section: v.section, rollNo: v.rollNo, house: v.house, dob: v.dob }); toast("Saved"); load(); }, s) }, "Edit"),
           h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Delete " + s.name + "?", "Their data is removed and the parent loses access to this child. This can’t be undone.")) { await api("DELETE", "/students/" + s.id); toast("Deleted"); load(); } }) }, "Delete"))))), "No students match."),
-        h("div", { class: "foot" }, `${d.total} students`, h("div", { class: "tools" },
+        h("div", { class: "foot" }, plural(d.total, "student"), h("div", { class: "tools" },
           h("button", { class: "btn ghost sm", disabled: page <= 1, onclick: () => { page--; load(); } }, "Previous"), `Page ${page} of ${Math.max(1, Math.ceil(d.total / 50))}`, h("button", { class: "btn ghost sm", disabled: page * 50 >= d.total, onclick: () => { page++; load(); } }, "Next"))));
     }
     load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
@@ -354,7 +366,7 @@ const pages = {
   async activity() {
     const list = await api("GET", "/audit");
     return h("div", {}, pageHead("Activity log", "The last 100 changes, and who made them."), h("div", { class: "card flush" }, tableOf(["When", "Who", "What", "Detail"], list.map((r) => h("tr", {},
-      h("td", {}, new Date(r.at).toLocaleString("en-IN")), h("td", {}, r.admin), h("td", {}, h("span", { class: "pill" }, r.action)), h("td", { class: "mute" }, r.target + (r.detail ? " " + JSON.stringify(r.detail) : "")))), "No activity yet.")));
+      h("td", {}, new Date(r.at).toLocaleString("en-IN")), h("td", {}, r.admin), h("td", {}, h("span", { class: "pill" }, humanAction(r.action))), h("td", { class: "mute" }, r.target + (r.detail ? " " + JSON.stringify(r.detail) : "")))), "No activity yet.")));
   },
 
   /* ---------- fees ---------- */
@@ -369,7 +381,7 @@ const pages = {
         h("td", {}, `${s.grade}-${s.section}`), h("td", {}, s.total ? inr(s.total) : ""), h("td", {}, s.total ? inr(s.paid) : ""), h("td", {}, s.total ? h("b", {}, inr(s.balance)) : ""),
         h("td", {}, h("span", { class: "pill " + STATE[s.state][0] }, STATE[s.state][1])),
         h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => feeDialog(s.id, load) }, s.total ? "Open" : "Set up"))))), "No students match."),
-        h("div", { class: "foot" }, `${d.total} students`, h("div", { class: "tools" },
+        h("div", { class: "foot" }, plural(d.total, "student"), h("div", { class: "tools" },
           h("button", { class: "btn ghost sm", disabled: page <= 1, onclick: () => { page--; load(); } }, "Previous"), `Page ${page} of ${Math.max(1, Math.ceil(d.total / 50))}`, h("button", { class: "btn ghost sm", disabled: page * 50 >= d.total, onclick: () => { page++; load(); } }, "Next"))));
     }
     load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
@@ -634,7 +646,7 @@ async function feeStructureDialog(after) {
   swap(null);
   const close = dialog("Class fee structure", h("form", { class: "grid", onsubmit: async (e) => {
     e.preventDefault(); err.textContent = ""; save.disabled = true;
-    try { const r = await api("PUT", "/fees/structure", { grades: picker.get(), plan: pr.get() }); toast(`Applied to ${r.students} students`); close(); after(); } catch (x) { err.textContent = x.message; save.disabled = false; }
+    try { const r = await api("PUT", "/fees/structure", { grades: picker.get(), plan: pr.get() }); toast(`Applied to ${plural(r.students, "student")}`); close(); after(); } catch (x) { err.textContent = x.message; save.disabled = false; }
   } }, h("div", {}, h("label", {}, "Classes"), picker.el, h("div", { class: "hint" }, "Pick the classes that pay the same fees. Picking a class that already has a schedule loads it for editing.")),
   h("div", {}, h("label", {}, "Instalments"), holder), h("p", { class: "mute" }, "This replaces the schedule for every student in these classes. Payments already recorded are kept and counted against the new schedule."),
   h("div", { class: "tools" }, save, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel")), err), { wide: true });
@@ -768,7 +780,7 @@ async function render() {
   if (me.mustChange) { $app.replaceChildren(passwordView(true)); return; }
   if (tab === "password") { $app.replaceChildren(passwordView(false)); return; }
   const main = h("main", {}, skeleton());
-  $app.replaceChildren(h("div", { class: "shell" }, h("nav", {}, brand(),
+  $app.replaceChildren(h("div", { class: "shell" }, h("nav", {}, brand(), h("button", { class: "menu", "aria-label": "Menu", onclick: (e) => e.currentTarget.closest("nav").classList.toggle("open") }, icon("menu")),
     NAV.map(([group, items]) => [h("div", { class: "grp" }, group), items.map(([k, label, ic]) => h("button", { class: "link" + (k === tab ? " on" : ""), onclick: () => { tab = k; render(); } }, icon(ic), label))]), h("div", { class: "sp" }),
     h("div", { class: "who" }, h("b", {}, me.name), h("span", {}, me.email), h("div", { class: "tools" }, h("button", { class: "btn ghost sm", onclick: () => { tab = "password"; render(); } }, "Password"), h("button", { class: "btn ghost sm", onclick: signOut }, icon("out"), "Sign out")))), main));
   try { main.replaceChildren(await pages[tab]()); } catch (x) { if (token) main.replaceChildren(h("div", { class: "card err" }, x.message)); }

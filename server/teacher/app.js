@@ -18,6 +18,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const ICONS = { // static, trusted markup only
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', check: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 12l3 3 5-6M8 2v4M16 2v4"/>',
   mail: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>', swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>', plane: '<path d="M10 14L21 3M21 3l-6 18-4-8-8-4z"/>',
@@ -25,7 +26,14 @@ const ICONS = { // static, trusted markup only
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
 };
 const icon = (n) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.innerHTML = ICONS[n] || ""; return s; };
-const toast = (msg) => { const t = h("div", { class: "toast" }, msg); document.body.append(t); setTimeout(() => t.remove(), 2800); };
+const toast = (msg) => {
+  document.querySelectorAll(".toast").forEach((x) => x.remove());
+  const t = h("div", { class: "toast", role: "status" }, msg); document.body.append(t);
+  setTimeout(() => t.classList.add("out"), 2500); setTimeout(() => t.remove(), 2800);
+};
+const plural = (n, one, many = one + "s") => `${Number(n).toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+const VERBS = { create: "added", update: "updated", delete: "deleted", import: "imported", publish: "published", approve: "approved", decline: "declined", override: "overridden", login: "signed in", reset: "reset" };
+const humanAction = (a) => { const [what, verb] = String(a).split("."); if (!verb) return a; return what.charAt(0).toUpperCase() + what.slice(1).replace(/[-_]/g, " ") + " " + (VERBS[verb] || verb.replace(/[-_]/g, " ")); };
 const initials = (n) => n.replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/i, "").split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 const fmtDate = (d) => (d ? new Date(d + (d.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
 const todayStr = (off = 0) => new Date(Date.now() + off * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -59,7 +67,7 @@ function filePicker(initial, onChange) {
 }
 
 const pageHead = (title, sub, ...tools) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), sub && h("p", {}, sub)), h("div", { class: "tools" }, tools));
-const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, empty);
+const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, icon("inbox"), h("p", {}, empty));
 const guarded = async (fn) => { try { await fn(); } catch (x) { toast(x.message); } };
 const go = (t) => { tab = t; render(); };
 
@@ -75,8 +83,12 @@ function signOut() { token = ""; me = null; sessionStorage.removeItem("teacherto
 
 function dialog(title, content) {
   const overlay = h("div", { class: "modal", onmousedown: (e) => { if (e.target === overlay) close(); } }, h("div", { class: "card" }, h("h2", {}, title), content));
-  const close = () => overlay.remove();
+  overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
+  const onKey = (e) => { if (e.key === "Escape" && overlay.isConnected && overlay === [...document.querySelectorAll(".modal")].pop()) close(); };
+  const close = () => { document.removeEventListener("keydown", onKey); overlay.remove(); };
+  document.addEventListener("keydown", onKey);
   document.body.append(overlay);
+  const first = overlay.querySelector("input:not([type=hidden]):not([type=checkbox]), select, textarea"); if (first) setTimeout(() => first.focus({ preventScroll: true }), 30);
   return close;
 }
 function formDialog(title, fields, onSave, saveLabel = "Save") {
@@ -166,7 +178,7 @@ const pages = {
       });
       saveBtn.addEventListener("click", () => guarded(async () => {
         saveBtn.disabled = true;
-        try { const r = await api("POST", "/attendance", { class: d.class, date, records: d.rows.map((x) => ({ studentId: x.id, status: state.get(x.id) })) }); toast(`Saved for ${r.saved} students`); await load(); }
+        try { const r = await api("POST", "/attendance", { class: d.class, date, records: d.rows.map((x) => ({ studentId: x.id, status: state.get(x.id) })) }); toast(`Saved for ${plural(r.saved, "student")}`); await load(); }
         catch (x) { saveBtn.disabled = false; throw x; }
       }));
       body.replaceChildren(h("div", { class: "card flush" },
@@ -333,7 +345,7 @@ async function render() {
   if (tab === "password") { $app.replaceChildren(passwordView(false)); return; }
   const items = [["today", "Today", "home"], ...(me.classTeacherOf ? [["attendance", "Attendance", "check"], ["leaves", "Leave requests", "mail"]] : []), ["timetable", "Timetable", "table"], ["myleave", "Leave", "plane"], ...(me.sectionHead ? [["cover", "Cover", "swap"]] : []), ["homework", "Homework", "book"], ["marks", "Marks", "chart"], ["classes", "My classes", "users"]];
   const main = h("main", {}, skeleton());
-  $app.replaceChildren(h("div", { class: "shell" }, h("nav", {}, brand(),
+  $app.replaceChildren(h("div", { class: "shell" }, h("nav", {}, brand(), h("button", { class: "menu", "aria-label": "Menu", onclick: (e) => e.currentTarget.closest("nav").classList.toggle("open") }, icon("menu")),
     h("div", { class: "grp" }, "Menu"), items.map(([k, label, ic]) => h("button", { class: "link" + (k === tab ? " on" : ""), onclick: () => go(k) }, icon(ic), label)), h("div", { class: "sp" }),
     h("div", { class: "who" }, h("b", {}, me.name), h("span", {}, me.email), h("div", { class: "tools" }, h("button", { class: "btn ghost sm", onclick: () => go("password") }, "Password"), h("button", { class: "btn ghost sm", onclick: signOut }, icon("out"), "Sign out")))), main));
   try { main.replaceChildren(await pages[tab]()); } catch (x) { if (token) main.replaceChildren(h("div", { class: "card err" }, x.message)); }
