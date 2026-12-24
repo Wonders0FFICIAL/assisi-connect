@@ -30,6 +30,11 @@ export const Otp = make("Otp", { phone: { type: String, index: true }, codeHash:
 export const Circular = make("Circular", { id: { type: String, unique: true }, date: String, pinned: Boolean, grades: [String] }, (s) => s.set("strict", false));
 export const Event = make("Event", { id: String, date: String }, (s) => s.set("strict", false));
 export const Notification = make("Notification", { id: String, at: String, grades: [String] }, (s) => s.set("strict", false));
+export const Alert = make("Alert", { id: { type: String, unique: true }, at: String, until: { type: String, index: true } }, (s) => s.set("strict", false));
+export const Meeting = make("Meeting", { id: { type: String, unique: true }, staffId: { type: String, index: true }, classKey: { type: String, index: true }, date: String, start: String, end: String, studentId: { type: String, default: null }, note: String, bookedAt: String }, (s) => s.index({ staffId: 1, date: 1, start: 1 }, { unique: true }));
+export const GatePass = make("GatePass", { id: { type: String, unique: true }, studentId: { type: String, index: true }, classKey: { type: String, index: true }, date: { type: String, index: true }, time: String, pickupBy: String, relation: String, reason: String, status: String, code: String, decidedBy: String, decidedAt: String, collectedAt: String, createdAt: String });
+export const Consent = make("Consent", { id: { type: String, unique: true }, title: String, body: String, eventDate: String, deadline: String, grades: [String], createdAt: String });
+export const ConsentReply = make("ConsentReply", { consentId: { type: String, index: true }, studentId: String, answer: String, by: String, at: String }, (s) => s.index({ consentId: 1, studentId: 1 }, { unique: true }));
 export const Resource = make("Resource", { id: String }, (s) => s.set("strict", false));
 export const Album = make("Album", { id: String, date: String }, (s) => s.set("strict", false));
 export const Homework = make("Homework", { id: String, class: { type: String, index: true }, due: String }, (s) => s.set("strict", false));

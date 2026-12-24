@@ -18,6 +18,8 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const ICONS = { // static, trusted markup only
+  key: '<circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l3 3"/>',
+  people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M15.5 15.5A5 5 0 0 1 21 20"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', check: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 12l3 3 5-6M8 2v4M16 2v4"/>',
   mail: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
@@ -192,6 +194,48 @@ const pages = {
     return h("div", {}, pageHead("Attendance", "Class " + me.classTeacherOf, h("div", {}, dateInput)), body);
   },
 
+  async meetings() {
+    if (!me.classTeacherOf) return h("div", {}, pageHead("Parent meetings"), h("div", { class: "card empty" }, "Parents book meetings with the class teacher."));
+    const box = h("div", { class: "stack" }, skeleton());
+    const clock = (t) => { const [hh, mm] = t.split(":").map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "am" : "pm"}`; };
+    async function load() {
+      const list = await api("GET", "/meetings");
+      box.replaceChildren(tableOf(["Date", "Time", "Booked by", ""], list.map((m) => h("tr", {},
+        h("td", {}, fmtDate(m.date)), h("td", {}, `${clock(m.start)} to ${clock(m.end)}`),
+        h("td", {}, m.student ? h("div", {}, h("b", {}, m.student.name), m.note && h("div", { class: "mute" }, m.note)) : h("span", { class: "pill" }, "Open")),
+        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { if (m.student && !confirm(`${m.student.name}'s family booked this time. Remove it anyway? Please tell them yourself.`)) return; await api("DELETE", "/meetings/" + m.id); toast("Removed"); await load(); }) }, "Remove"))))), "No meeting times yet. Add the times you are free and parents can book them."));
+    }
+    const date = h("input", { type: "date", required: true }), from = h("input", { type: "time", value: "14:00", required: true }), to = h("input", { type: "time", value: "15:00", required: true });
+    const minutes = h("select", {}, ["10", "15", "20", "30"].map((x) => h("option", { value: x }, x + " minutes"))); minutes.value = "15";
+    const err = h("div", { class: "err" });
+    const form = h("form", { class: "card", onsubmit: async (e) => { e.preventDefault(); err.textContent = ""; try { const r = await api("POST", "/meetings", { date: date.value, from: from.value, to: to.value, minutes: Number(minutes.value) }); toast(`Added ${r.added} meeting ${r.added === 1 ? "time" : "times"}`); await load(); } catch (x) { err.textContent = x.message; } } },
+      h("h3", {}, "Add meeting times"), h("div", { class: "slotform" }, ...[["Date", date], ["From", from], ["To", to], ["Each meeting", minutes]].map(([l, el]) => h("div", {}, h("label", {}, l), el)), h("button", { class: "btn" }, "Add")), err);
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    return h("div", {}, pageHead("Parent meetings", "Times parents of class " + me.classTeacherOf + " can book with you"), form, h("div", { class: "card flush", style: "margin-top:20px" }, box));
+  },
+
+  async gatepasses() {
+    if (!me.classTeacherOf) return h("div", {}, pageHead("Gate passes"), h("div", { class: "card empty" }, "Gate pass requests go to each class teacher."));
+    let status = "pending";
+    const box = h("div", { class: "stack" });
+    const PILL = { pending: ["gold", "Waiting"], approved: ["sage", "Approved"], declined: ["red", "Declined"], cancelled: ["", "Cancelled"], collected: ["brand", "Collected"] };
+    async function load() {
+      box.replaceChildren(skeleton());
+      const list = await api("GET", "/gatepasses?status=" + status);
+      box.replaceChildren(tableOf(["Student", "When", "Collected by", ""], list.map((p) => h("tr", {},
+        h("td", {}, h("div", { class: "person" }, h("div", { class: "av" }, initials(p.student ? p.student.name : "?")), h("div", {}, p.student ? p.student.name : "Unknown", h("small", {}, p.reason)))),
+        h("td", {}, fmtDate(p.date), h("div", { class: "mute" }, p.time)),
+        h("td", {}, p.pickupBy, h("div", { class: "mute" }, p.relation)),
+        h("td", {}, p.status === "pending"
+          ? h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => decide(p, "declined") }, "Decline"), h("button", { class: "btn sm", onclick: () => decide(p, "approved") }, "Approve"))
+          : h("span", { class: "pill " + PILL[p.status][0] }, PILL[p.status][1])))), status === "pending" ? "No gate pass requests are waiting." : "No gate passes yet."));
+    }
+    const decide = (p, s) => guarded(async () => { await api("PATCH", "/gatepasses/" + p.id, { status: s }); toast(s === "approved" ? "Approved" : "Declined"); await load(); });
+    const filter = h("select", { style: "width:auto", onchange: (e) => { status = e.target.value; load(); } }, h("option", { value: "pending" }, "Waiting for me"), h("option", { value: "all" }, "All requests"));
+    await load();
+    return h("div", {}, pageHead("Gate passes", "Early pickup requests for class " + me.classTeacherOf, filter), h("div", { class: "card flush" }, box));
+  },
+
   async leaves() {
     if (!me.classTeacherOf) return h("div", {}, pageHead("Leave requests"), h("div", { class: "card empty" }, "Leave requests go to each class teacher."));
     let status = "pending";
@@ -343,7 +387,7 @@ async function render() {
   if (!me) { try { me = await api("GET", "/me"); } catch { return; } }
   if (me.mustChange) { $app.replaceChildren(passwordView(true)); return; }
   if (tab === "password") { $app.replaceChildren(passwordView(false)); return; }
-  const items = [["today", "Today", "home"], ...(me.classTeacherOf ? [["attendance", "Attendance", "check"], ["leaves", "Leave requests", "mail"]] : []), ["timetable", "Timetable", "table"], ["myleave", "Leave", "plane"], ...(me.sectionHead ? [["cover", "Cover", "swap"]] : []), ["homework", "Homework", "book"], ["marks", "Marks", "chart"], ["classes", "My classes", "users"]];
+  const items = [["today", "Today", "home"], ...(me.classTeacherOf ? [["attendance", "Attendance", "check"], ["leaves", "Leave requests", "mail"], ["gatepasses", "Gate passes", "key"], ["meetings", "Parent meetings", "people"]] : []), ["timetable", "Timetable", "table"], ["myleave", "Leave", "plane"], ...(me.sectionHead ? [["cover", "Cover", "swap"]] : []), ["homework", "Homework", "book"], ["marks", "Marks", "chart"], ["classes", "My classes", "users"]];
   const main = h("main", {}, skeleton());
   $app.replaceChildren(h("div", { class: "shell" }, h("nav", {}, brand(), h("button", { class: "menu", "aria-label": "Menu", onclick: (e) => e.currentTarget.closest("nav").classList.toggle("open") }, icon("menu")),
     h("div", { class: "grp" }, "Menu"), items.map(([k, label, ic]) => h("button", { class: "link" + (k === tab ? " on" : ""), onclick: () => go(k) }, icon(ic), label)), h("div", { class: "sp" }),

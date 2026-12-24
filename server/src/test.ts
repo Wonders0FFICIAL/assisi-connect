@@ -115,6 +115,14 @@ ok("class 9 parent now sees it", (await call("GET", `/circulars/${cc.json.id}`, 
 ok("delete circular", (await call("DELETE", `/admin/api/circulars/${cc.json.id}`, undefined, A)).status === 204);
 const ev = await call("POST", "/admin/api/events", { title: "Test event", date: "2030-05-01", type: "event" }, A);
 ok("create and delete event", ev.status === 201 && (await call("DELETE", `/admin/api/events/${ev.json.id}`, undefined, A)).status === 204);
+const alrt = await call("POST", "/admin/api/alerts", { title: "School closed tomorrow", body: "Heavy rain warning. School stays closed on Thursday.", level: "urgent", hours: 6 }, A);
+ok("alert created", alrt.status === 201 && alrt.json.level === "urgent");
+ok("alert needs a headline", (await call("POST", "/admin/api/alerts", { title: "x", body: "short body here" }, A)).status === 400);
+ok("alert cannot run longer than 72 hours", (await call("POST", "/admin/api/alerts", { title: "Long one", body: "Too long a run", hours: 100 }, A)).status === 400);
+ok("parents see the live alert", (await call("GET", "/alerts", undefined, T)).json.some((a: { id: string }) => a.id === alrt.json.id));
+ok("alert endpoint needs a parent sign-in", (await call("GET", "/alerts")).status === 401);
+ok("end alert", (await call("DELETE", `/admin/api/alerts/${alrt.json.id}`, undefined, A)).status === 204);
+ok("ended alert disappears for parents", !(await call("GET", "/alerts", undefined, T)).json.some((a: { id: string }) => a.id === alrt.json.id));
 
 // accounts
 const staffList = (await call("GET", "/admin/api/staff", undefined, A)).json;
@@ -294,6 +302,8 @@ const plan = [{ title: "Term 1", amount: 10000, dueDate: dstr(fDue) }, { title: 
 ok("fee plan needs an instalment", (await call("PUT", "/admin/api/fees/structure", { grades: ["9"], plan: [] }, A)).status === 400);
 const fs = await call("PUT", "/admin/api/fees/structure", { grades: ["9"], plan }, A);
 ok("class fee structure applies to its students", fs.status === 200 && fs.json.students >= 1);
+// The starter data already has receipts for April, so clear them to test payments from zero.
+for (const rc of (await call("GET", `/admin/api/fees/${april}`, undefined, A)).json.receipts) await call("DELETE", `/admin/api/fees/${april}/payments/${rc.id}`, undefined, A);
 const fp = (await call("GET", `/students/${april}/fees`, undefined, T)).json;
 ok("parent sees the new fees", fp.totalAnnual === 20000 && fp.installments[0].status === "overdue" && fp.installments[1].status === "upcoming");
 ok("payment above the balance is refused", (await call("POST", `/admin/api/fees/${april}/payments`, { amount: 25000, mode: "Cash" }, A)).status === 400);
@@ -341,7 +351,7 @@ const nd = new Date(); do { nd.setDate(nd.getDate() + 1); } while (nd.getDay() !
 const monday = nd.toISOString().slice(0, 10);
 const cfgT = await call("GET", "/admin/api/timetable/config", undefined, A);
 ok("timetable is five days, nine periods and a special class", cfgT.json.days === 5 && cfgT.json.periods === 9 && cfgT.json.special === 10 && cfgT.json.times.length === 10);
-ok("special class period is only for classes 9 and above", (await call("PUT", `/admin/api/timetable/class/${cls}/1/10`, { subject: "Maths", staffId: otStaff }, A)).status === 400);
+ok("special class period is only for classes 9 and above", (await call("PUT", `/admin/api/timetable/class/5-A/1/10`, { subject: "Maths", staffId: otStaff }, A)).status === 400);
 ok("Saturday is not a school day", (await call("PUT", `/admin/api/timetable/class/${cls}/6/2`, { subject: "Maths", staffId: otStaff }, A)).status === 400);
 ok("period outside the timetable is refused", (await call("PUT", `/admin/api/timetable/class/${cls}/1/99`, { subject: "Maths", staffId: otStaff }, A)).status === 400);
 ok("set a timetable cell", (await call("PUT", `/admin/api/timetable/class/${cls}/1/2`, { subject: "Test Subject", staffId: otStaff }, A)).status === 200);
@@ -372,13 +382,52 @@ const meOT = (await call("GET", `${TL}/me`, undefined, OT)).json;
 if (!meOT.sectionHead) ok("only section heads can open cover", (await call("GET", `${TL}/cover?date=${monday}`, undefined, OT)).status === 403);
 ok("remove a substitute", (await call("DELETE", `/admin/api/cover/${cv1.json.id}`, undefined, A)).status === 204);
 const grp = board.free[2][2].id as string;
-ok("a class can have two subjects in one period", (await call("PUT", `/admin/api/timetable/class/${cls}/1/2`, { subject: "Group Subject", staffId: grp }, A)).status === 200 && (await call("GET", `/admin/api/timetable/class/${cls}`, undefined, A)).json.filter((c: { day: number; period: number }) => c.day === 1 && c.period === 2).length === 2);
-ok("remove one subject from a period", (await call("DELETE", `/admin/api/timetable/class/${cls}/1/2?subject=Group%20Subject`, undefined, A)).status === 204 && (await call("GET", `/admin/api/timetable/class/${cls}`, undefined, A)).json.filter((c: { day: number; period: number }) => c.day === 1 && c.period === 2).length === 1);
+const cell = async () => (await call("GET", `/admin/api/timetable/class/${cls}`, undefined, A)).json.filter((c: { day: number; period: number }) => c.day === 1 && c.period === 2).length as number;
+const before = await cell();
+ok("a class can have two subjects in one period", (await call("PUT", `/admin/api/timetable/class/${cls}/1/2`, { subject: "Group Subject", staffId: grp }, A)).status === 200 && (await cell()) === before + 1);
+ok("remove one subject from a period", (await call("DELETE", `/admin/api/timetable/class/${cls}/1/2?subject=Group%20Subject`, undefined, A)).status === 204 && (await cell()) === before);
 const lv2 = await call("POST", `${TL}/my-leaves`, { from: dstr(new Date(Date.now() + 40 * 86400000)), to: dstr(new Date(Date.now() + 41 * 86400000)), reason: "Withdraw me" }, OT);
 ok("withdraw a waiting request", lv2.status === 201 && (await call("DELETE", `${TL}/my-leaves/${lv2.json.id}`, undefined, OT)).status === 204);
 await Period.deleteMany({ staffId: otStaff }); await StaffLeave.deleteMany({ staffId: otStaff }); await Cover.deleteMany({ date: monday }); await StaffNotice.deleteMany({});
 ok("audit log has entries", (await call("GET", "/admin/api/audit", undefined, A)).json.length >= 8);
 ok("admin page served", (await fetch(base + "/admin/")).status === 200);
+// meetings, gate passes and consent slips
+const P = `/students/${april}`;
+const made = await call("POST", `${TL}/meetings`, { date: "2030-06-03", from: "14:00", to: "15:00", minutes: 20 }, CT);
+ok("class teacher adds three meeting slots", made.status === 201 && made.json.added === 3);
+ok("overlapping slots are not added twice", (await call("POST", `${TL}/meetings`, { date: "2030-06-03", from: "14:00", to: "15:00", minutes: 20 }, CT)).status === 400);
+ok("a teacher without a class cannot add slots", (await call("POST", `${TL}/meetings`, { date: "2030-06-03", from: "10:00", to: "11:00", minutes: 20 }, OT)).status === 403);
+let mt = (await call("GET", `${P}/meetings`, undefined, T)).json;
+ok("parent sees open slots", mt.open.length === 3 && mt.booked === null);
+const mslot = mt.open[0].id as string;
+ok("parent books a slot", (await call("POST", `${P}/meetings/${mslot}`, { note: "Maths progress" }, T)).json.booked.id === mslot);
+ok("only one upcoming meeting per child", (await call("POST", `${P}/meetings/${mt.open[1].id}`, {}, T)).status === 400);
+ok("teacher sees who booked", (await call("GET", `${TL}/meetings`, undefined, CT)).json.some((m: { student: { id: string } | null }) => m.student?.id === april));
+mt = (await call("DELETE", `${P}/meetings/${mslot}`, undefined, T)).json;
+ok("parent cancels and the slot reopens", mt.booked === null && mt.open.length === 3);
+for (const m of (await call("GET", `${TL}/meetings`, undefined, CT)).json) await call("DELETE", `${TL}/meetings/${m.id}`, undefined, CT);
+
+const istNowDay = new Date(Date.now() + 5.5 * 3600e3), weekend = [0, 6].includes(istNowDay.getUTCDay());
+const istDay = new Date(istNowDay.getTime() + (istNowDay.getUTCDay() === 6 ? 2 : istNowDay.getUTCDay() === 0 ? 1 : 0) * 86400e3).toISOString().slice(0, 10);
+const gp = await call("POST", `${P}/gatepasses`, { date: istDay, time: "12:00", pickupBy: "Grandmother Mary", relation: "Grandmother", reason: "Doctor visit" }, T);
+ok("parent requests a gate pass", gp.status === 201 && gp.json.status === "pending");
+ok("one gate pass a day", (await call("POST", `${P}/gatepasses`, { date: istDay, time: "13:00", pickupBy: "Someone Else", relation: "Uncle", reason: "Again" }, T)).status === 400);
+ok("another teacher cannot approve", (await call("PATCH", `${TL}/gatepasses/${gp.json.id}`, { status: "approved" }, OT)).status === 403);
+ok("class teacher approves", (await call("PATCH", `${TL}/gatepasses/${gp.json.id}`, { status: "approved" }, CT)).status === 200);
+const code = (await call("GET", `${P}/gatepasses`, undefined, T)).json[0].code as string;
+ok("parent gets a code, the office list does not", /^\d{6}$/.test(code) && (await call("GET", `/admin/api/gatepasses?date=${istDay}`, undefined, A)).json.every((x: { code?: string }) => !x.code));
+ok("wrong code is refused", (await call("POST", `/admin/api/gatepasses/${gp.json.id}/collect`, { code: code === "000000" ? "111111" : "000000" }, A)).status === 400);
+// On a weekend the pass is for Monday, so it cannot be collected today.
+ok("right code marks collected", (await call("POST", `/admin/api/gatepasses/${gp.json.id}/collect`, { code }, A)).status === (weekend ? 400 : 200));
+ok("a pass cannot be used twice", (await call("POST", `/admin/api/gatepasses/${gp.json.id}/collect`, { code }, A)).status === (weekend ? 400 : 404));
+ok("no gate pass on a Sunday", (await call("POST", `${P}/gatepasses`, { date: "2030-06-02", time: "12:00", pickupBy: "Someone", relation: "Uncle", reason: "Visit" }, T)).status === 400);
+
+const cs = await call("POST", "/admin/api/consents", { title: "Field trip", body: "Trip to the science centre on a school bus.", deadline: "2030-01-01", grades: [String(kid.grade)] }, A);
+ok("office sends a consent slip", cs.status === 201);
+ok("parent sees and signs it", (await call("GET", `${P}/consents`, undefined, T)).json.some((c: { id: string; open: boolean }) => c.id === cs.json.id && c.open) && (await call("POST", `${P}/consents/${cs.json.id}`, { answer: "yes" }, T)).status === 200);
+ok("office sees the reply count", (await call("GET", "/admin/api/consents", undefined, A)).json.find((c: { id: string }) => c.id === cs.json.id).yes === 1);
+ok("delete consent slip", (await call("DELETE", `/admin/api/consents/${cs.json.id}`, undefined, A)).status === 204);
+
 await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com", "test-phrase@example.com"] } });
 
 console.log = log;

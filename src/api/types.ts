@@ -62,6 +62,12 @@ export type Exam = { id: ID; title: string; subject: string; date: string; time:
 export type Exams = { upcoming: Exam[]; results: { id: ID; title: string; date: string; percent: number; grade: string }[] };
 
 export type TimetablePeriod = { period: number; start: string; end: string; entries: { subject: string; teacher: string }[] };
+export type SchoolAlert = { id: ID; title: string; body: string; level: "urgent" | "info"; at: string; until: string };
+export type MeetingSlot = { id: ID; date: string; start: string; end: string; note: string };
+export type Meetings = { teacher: string; booked: MeetingSlot | null; open: MeetingSlot[] };
+export type GatePass = { id: ID; date: string; time: string; pickupBy: string; relation: string; reason: string; status: "pending" | "approved" | "declined" | "cancelled" | "collected"; code?: string; decidedBy?: string; createdAt: string };
+export type NewGatePass = Pick<GatePass, "date" | "time" | "pickupBy" | "relation" | "reason">;
+export type Consent = { id: ID; title: string; body: string; eventDate?: string; deadline: string; open: boolean; answer: "yes" | "no" | null; answeredBy: string; answeredAt: string };
 export type Timetable = { classKey: string; ends: string; entered: boolean; breaks: { after: number; label: string; from: string; to: string }[]; days: { day: number; periods: TimetablePeriod[] }[] };
 
 export type Stop = { name: string; time: string; state: "done" | "next" | "upcoming"; mine?: boolean };
@@ -130,6 +136,15 @@ export interface Api {
   transport(studentId: ID): Promise<Transport | null>;
   fees(studentId: ID): Promise<Fees>;
   timetable(studentId: ID): Promise<Timetable>;
+  alerts(): Promise<SchoolAlert[]>;
+  meetings(studentId: ID): Promise<Meetings>;
+  bookMeeting(studentId: ID, slotId: ID, note: string): Promise<Meetings>;
+  cancelMeeting(studentId: ID, slotId: ID): Promise<Meetings>;
+  gatePasses(studentId: ID): Promise<GatePass[]>;
+  requestGatePass(studentId: ID, input: NewGatePass): Promise<GatePass>;
+  cancelGatePass(studentId: ID, passId: ID): Promise<void>;
+  consents(studentId: ID): Promise<Consent[]>;
+  answerConsent(studentId: ID, consentId: ID, answer: "yes" | "no"): Promise<void>;
   homework(studentId: ID): Promise<HomeworkItem[]>;
   leaves(studentId: ID): Promise<LeaveRequest[]>;
   applyLeave(studentId: ID, input: NewLeave): Promise<LeaveRequest>;

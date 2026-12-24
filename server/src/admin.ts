@@ -8,11 +8,12 @@ import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
 import { HttpError } from "./errors";
 import { rawBody, saveUpload } from "./files";
-import { Admin, Attendance, AuditLog, Circular, Doc, Event, Notification, Resource, Parent, Staff, Student, StudentData } from "./models";
+import { Admin, Alert, Attendance, AuditLog, Circular, Doc, Event, Notification, Resource, Parent, Staff, Student, StudentData } from "./models";
 import { sortFaculty } from "../../src/lib/faculty";
 import { examsFor, performanceFor } from "./studentContent";
 import { applyStructureTo, mountOffice } from "./office";
 import { mountAdminPlan } from "./plan";
+import { mountAdminRequests } from "./requests";
 
 const NO_ID = { _id: 0 } as const;
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
@@ -226,6 +227,27 @@ export function adminRouter() {
     res.status(204).end();
   }));
 
+  /* ---------- emergency alerts ---------- */
+  const AlertBody = z.object({ title: z.string().trim().min(3).max(80), body: z.string().trim().min(3).max(300), level: z.enum(["urgent", "info"]).default("urgent"), hours: z.coerce.number().int().min(1).max(72).default(12) });
+  r.get("/alerts", wrap(async (_req, res) => {
+    const now = new Date().toISOString();
+    const list = (await Alert.find({}, NO_ID).sort({ at: -1 }).limit(30).lean()) as { until: string }[];
+    res.json(list.map((a) => ({ ...a, live: a.until > now })));
+  }));
+  r.post("/alerts", wrap(async (req, res) => {
+    const b = parse(AlertBody, req.body), now = new Date();
+    const a = { id: "al-" + crypto.randomBytes(5).toString("hex"), title: b.title, body: b.body, level: b.level, at: now.toISOString(), until: new Date(now.getTime() + b.hours * 3600e3).toISOString(), by: res.locals.admin?.email ?? "admin" };
+    await Alert.create(a);
+    await audit(res, "alert.create", a.id, { title: b.title, level: b.level });
+    res.status(201).json(a);
+  }));
+  r.delete("/alerts/:id", wrap(async (req, res) => {
+    const out = await Alert.updateOne({ id: req.params.id }, { $set: { until: new Date().toISOString() } });
+    if (!out.matchedCount) throw new HttpError(404, "Alert not found.");
+    await audit(res, "alert.end", String(req.params.id));
+    res.status(204).end();
+  }));
+
   /* ---------- calendar ---------- */
   const EventBody = z.object({ title: z.string().trim().min(3).max(100), date: Date_, endDate: Date_.optional(), type: z.enum(["holiday", "exam", "event", "ptm"]), note: z.string().trim().max(200).optional() });
   r.get("/events", wrap(async (_req, res) => { res.json(await Event.find({}, NO_ID).sort({ date: 1 }).lean()); }));
@@ -352,5 +374,6 @@ export function adminRouter() {
   r.get("/audit", wrap(async (_req, res) => { res.json(await AuditLog.find({}, NO_ID).sort({ at: -1 }).limit(100).lean()); }));
   mountOffice(r, { wrap, parse, audit, esc });
   mountAdminPlan(r, { wrap, parse, audit, esc });
+  mountAdminRequests(r, { wrap, parse, audit });
   return r;
 }

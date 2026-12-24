@@ -40,3 +40,8 @@ Parents' attendance numbers come from these records as soon as a class has any. 
 ## Not built yet
 
 Substitutions when a teacher is on leave, teacher leave requests (HoD approval), timetable, fees and gallery uploads. See the status table in `docs/PORTALS.md`.
+
+## Parent meetings and gate passes (class teachers)
+
+- **Parent meetings:** pick a school day, a start and end time and the length of each meeting. Parents of your class book one each. Removing a booked time does not message the family, so tell them yourself.
+- **Gate passes:** approve or decline early pickup requests. Approving gives the parent a code to show at the gate.

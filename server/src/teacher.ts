@@ -9,6 +9,7 @@ import { config } from "./config";
 import { HttpError } from "./errors";
 import { rawBody, saveUpload } from "./files";
 import { mountTeacherPlan, sectionGrades } from "./plan";
+import { mountTeacherRequests } from "./requests";
 import { Admin, Attendance, AuditLog, Homework, Leave, Mark, Parent, Staff, Student } from "./models";
 
 const NO_ID = { _id: 0 } as const;
@@ -205,5 +206,6 @@ export function teacherRouter() {
   }));
 
   mountTeacherPlan(r, { me, wrap, parse, audit });
+  mountTeacherRequests(r, { me, wrap, parse, audit });
   return r;
 }

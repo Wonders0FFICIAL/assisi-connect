@@ -67,3 +67,15 @@ Online fee payment, class and timetable setup, editing staff titles, scheduled c
 ## Status
 
 The page was tested in a headless browser with fake data (sign in, forced password change, dashboard, composer with audience, CSV import, login reset, at desktop and phone width and in dark mode). The server side is written and type-checked, and `npm test` has about 50 admin checks, but they need a real database, so run them on your computer (step 5 of `docs/BACKEND_SETUP.md`).
+
+## Emergency alerts
+
+**Alerts** (under Communication) sends a short banner to every parent's app: closures, early dismissal, urgent notices. Choose Urgent (red) or Notice (blue), write a headline and message, and set how many hours it shows (1 to 72). It disappears by itself, or use **End now**. The app checks for new alerts every minute while it is open. It is an in-app banner, not a phone push notification.
+
+## Gate passes
+
+**Gate passes** (under Operations) lists the day's early pickups. A request reaches the office after the parent sends it, and the class teacher approves it. At the gate, press **Check code** and type the 6 digit code from the parent's app. The child is released only if it matches. A code works once, on its own day.
+
+## Consent slips
+
+**Consent slips** (under Communication) asks parents for a yes or no. Write a title and details, set the reply date, tick the classes and send. **Replies** shows each student's answer and who has not replied. Deleting a slip also deletes its replies.
