@@ -19,5 +19,8 @@ export const MODULES: Module[] = [
   { id: "resources", label: "Resources", href: "/resources", icon: "library-outline", tone: "sky", keywords: "study material syllabus worksheets" },
   { id: "school", label: "School Info", href: "/school", icon: "school-outline", tone: "gold", keywords: "contact address phone" },
   { id: "about", label: "About App", href: "/about", icon: "information-circle-outline", tone: "sage", keywords: "version credits", home: false },
+  { id: "meetings", label: "Meetings", href: "/meetings", icon: "people-outline", tone: "sky", keywords: "parent teacher meeting ptm book slot class teacher" },
+  { id: "gatepass", label: "Gate pass", href: "/gatepass", icon: "exit-outline", tone: "terracotta", keywords: "early pickup collect child leave school code" },
+  { id: "consent", label: "Consent", href: "/consent", icon: "create-outline", tone: "sage", keywords: "permission slip trip event sign" },
   { id: "feedback", label: "Feedback", href: "/feedback", icon: "chatbubble-ellipses-outline", tone: "plum", keywords: "suggest report bug", home: false },
 ];

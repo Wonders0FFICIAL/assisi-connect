@@ -8,6 +8,7 @@ import type { LeaveReason, LeaveRequest } from "../../src/api/types";
 import { addDays, dayName, fmt, fmtShort, parse, today } from "../../src/lib/dates";
 import { colors, fonts, radius, Tone } from "../../src/theme";
 import { Button, Card, Chip, Empty, FadeIn, IconTile, Pill, PopIn, Screen, SectionTitle, SkeletonList, Stagger, T, Tap } from "../../src/ui/primitives";
+import { DayStrip } from "../../src/ui/DayStrip";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 const REASONS: LeaveReason[] = ["Fever / illness", "Medical appointment", "Family function", "Travel", "Other"];
@@ -63,28 +64,6 @@ export default function Leave() {
           ))}
       </Screen>
     </KeyboardAvoidingView>
-  );
-}
-
-function DayStrip({ label, from, value, onChange, count = 21 }: { label: string; from: string; value: string; onChange: (d: string) => void; count?: number }) {
-  const list = useMemo(() => Array.from({ length: count }, (_, i) => addDays(i, parse(from))), [from, count]);
-  return (
-    <View style={{ gap: 8 }}>
-      <T v="label">{label}</T>
-      {/* vertical padding leaves room for the selected chip's shadow */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2, paddingRight: 8 }}>
-        {list.map((d) => {
-          const on = d === value;
-          return (
-            <Tap key={d} haptic onPress={() => onChange(d)} accessibilityState={{ selected: on }} accessibilityLabel={fmt(d)} style={{ width: 56, height: 68, borderRadius: radius.md, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? colors.ink : colors.surface, borderWidth: 1.5, borderColor: on ? colors.ink : colors.line }}>
-              <T v="caption" style={{ color: on ? "rgba(255,255,255,0.75)" : dayName(d) === "Sun" ? colors.terracotta : colors.inkSoft, fontSize: 11 }}>{dayName(d)}</T>
-              <T v="heading" style={{ color: on ? colors.white : colors.ink, fontSize: 19 }}>{parse(d).getDate()}</T>
-              <T v="caption" style={{ color: on ? "rgba(255,255,255,0.75)" : colors.inkFaint, fontSize: 10 }}>{fmtShort(d).split(" ")[1]}</T>
-            </Tap>
-          );
-        })}
-      </ScrollView>
-    </View>
   );
 }
 

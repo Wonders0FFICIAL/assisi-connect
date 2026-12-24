@@ -278,3 +278,19 @@ input[aria-invalid=true] { border-color:var(--danger); }
   .att .av { display:grid; width:32px; height:32px; font-size:11.5px; }
 }
 .att .table tbody tr:hover td { background:none; }
+
+.gradepick { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; }
+
+/* A short page must not stretch the top bar on phones. */
+@media (max-width:960px) { .shell { grid-template-rows:auto 1fr; } }
+/* Request lists become cards on phones so the action buttons are never off screen. */
+@media (max-width:640px) {
+  .stack table, .stack tbody { display:block; width:100%; }
+  .stack thead { display:none; }
+  .stack .table tr { display:grid; gap:8px; padding:16px; border-bottom:1px solid var(--line); }
+  .stack .table tr:last-child { border-bottom:0; }
+  .stack .table td, .stack .table td:first-child { display:block; padding:0; border:0; white-space:normal; }
+  .stack .table td:empty { display:none; }
+  .stack .table tbody tr:hover td { background:none; }
+  .stack .acts { justify-content:flex-start; }
+}

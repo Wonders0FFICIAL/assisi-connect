@@ -1,6 +1,6 @@
 # Teacher and Admin portals: plan
 
-Status: the admin portal (`docs/ADMIN.md`) and teacher portal v1 (`docs/TEACHER.md`) are built. Substitutions, marks entry and teacher leave approval are still to do.
+Status: the admin portal (`docs/ADMIN.md`) and teacher portal (`docs/TEACHER.md`) are built. What is left is listed below as Not built.
 
 Both portals are **websites** (teachers can use them on a phone browser; a teacher mobile app can come later if needed). They talk to the same API as the parent app.
 
@@ -26,7 +26,9 @@ Both portals are **websites** (teachers can use them on a phone browser; a teach
 | Library material targeted to chosen classes; parent Resources screen shows only their child's classes | Done |
 | Emergency alerts: admin sends an urgent or info banner with an expiry, shown at the top of every parent's Home until it expires or the office ends it | Done |
 | Push notifications to the phone (needs a native module, Firebase and a new APK) | Not built |
-| Parent-teacher meeting slots, gate pass, consent slips | Not built |
+| Parent-teacher meetings: class teacher adds times, parents book or cancel in the app | Done |
+| Gate pass: parent requests early pickup, class teacher approves, office releases the child only when the code matches | Done |
+| Consent slips: office sends to chosen classes, parents answer in the app, office sees who replied | Done |
 | Academic year rollover | Not built |
 | Real SMS for parent sign-in | Not built (code prints to the server log) |
 

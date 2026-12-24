@@ -407,17 +407,20 @@ mt = (await call("DELETE", `${P}/meetings/${mslot}`, undefined, T)).json;
 ok("parent cancels and the slot reopens", mt.booked === null && mt.open.length === 3);
 for (const m of (await call("GET", `${TL}/meetings`, undefined, CT)).json) await call("DELETE", `${TL}/meetings/${m.id}`, undefined, CT);
 
-const istDay = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const istNowDay = new Date(Date.now() + 5.5 * 3600e3), weekend = [0, 6].includes(istNowDay.getUTCDay());
+const istDay = new Date(istNowDay.getTime() + (istNowDay.getUTCDay() === 6 ? 2 : istNowDay.getUTCDay() === 0 ? 1 : 0) * 86400e3).toISOString().slice(0, 10);
 const gp = await call("POST", `${P}/gatepasses`, { date: istDay, time: "12:00", pickupBy: "Grandmother Mary", relation: "Grandmother", reason: "Doctor visit" }, T);
 ok("parent requests a gate pass", gp.status === 201 && gp.json.status === "pending");
 ok("one gate pass a day", (await call("POST", `${P}/gatepasses`, { date: istDay, time: "13:00", pickupBy: "Someone Else", relation: "Uncle", reason: "Again" }, T)).status === 400);
 ok("another teacher cannot approve", (await call("PATCH", `${TL}/gatepasses/${gp.json.id}`, { status: "approved" }, OT)).status === 403);
 ok("class teacher approves", (await call("PATCH", `${TL}/gatepasses/${gp.json.id}`, { status: "approved" }, CT)).status === 200);
 const code = (await call("GET", `${P}/gatepasses`, undefined, T)).json[0].code as string;
-ok("parent gets a code, the office list does not", /^\d{6}$/.test(code) && (await call("GET", "/admin/api/gatepasses", undefined, A)).json.every((x: { code?: string }) => !x.code));
+ok("parent gets a code, the office list does not", /^\d{6}$/.test(code) && (await call("GET", `/admin/api/gatepasses?date=${istDay}`, undefined, A)).json.every((x: { code?: string }) => !x.code));
 ok("wrong code is refused", (await call("POST", `/admin/api/gatepasses/${gp.json.id}/collect`, { code: code === "000000" ? "111111" : "000000" }, A)).status === 400);
-ok("right code marks collected", (await call("POST", `/admin/api/gatepasses/${gp.json.id}/collect`, { code }, A)).status === 200);
-ok("a pass cannot be used twice", (await call("POST", `/admin/api/gatepasses/${gp.json.id}/collect`, { code }, A)).status === 404);
+// On a weekend the pass is for Monday, so it cannot be collected today.
+ok("right code marks collected", (await call("POST", `/admin/api/gatepasses/${gp.json.id}/collect`, { code }, A)).status === (weekend ? 400 : 200));
+ok("a pass cannot be used twice", (await call("POST", `/admin/api/gatepasses/${gp.json.id}/collect`, { code }, A)).status === (weekend ? 400 : 404));
+ok("no gate pass on a Sunday", (await call("POST", `${P}/gatepasses`, { date: "2030-06-02", time: "12:00", pickupBy: "Someone", relation: "Uncle", reason: "Visit" }, T)).status === 400);
 
 const cs = await call("POST", "/admin/api/consents", { title: "Field trip", body: "Trip to the science centre on a school bus.", deadline: "2030-01-01", grades: [String(kid.grade)] }, A);
 ok("office sends a consent slip", cs.status === 201);

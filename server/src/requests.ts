@@ -15,6 +15,7 @@ const newId = (p: string) => p + "-" + crypto.randomBytes(5).toString("hex");
 /** School time is India time, whatever the server clock says. */
 export const istNow = () => { const d = new Date(Date.now() + 5.5 * 3600e3).toISOString(); return { date: d.slice(0, 10), time: d.slice(11, 16) }; };
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.");
+const isWeekend = (d: string) => [0, 6].includes(new Date(d + "T00:00:00Z").getUTCDay());
 const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time.");
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -69,6 +70,7 @@ export function mountParentRequests(app: Express, { guard, child, parse, parentN
   app.post("/students/:id/gatepasses", ...guard(async (req, res) => {
     const s = await kid(req, res), b = parse(PassBody, req.body), now = istNow();
     if (b.date < now.date) throw new HttpError(400, "Choose today or a later date.");
+    if (isWeekend(b.date)) throw new HttpError(400, "There is no school on Saturday or Sunday.");
     if (await GatePass.findOne({ studentId: s.id, date: b.date, status: { $in: ["pending", "approved"] } }).lean()) throw new HttpError(400, "There is already a gate pass for that day.");
     const p = { id: newId("gp"), studentId: s.id, classKey: classOf(s), ...b, status: "pending", createdAt: new Date().toISOString() };
     await GatePass.create(p);
@@ -116,6 +118,7 @@ export function mountTeacherRequests(r: Router, { me, wrap, parse, audit }: { me
     const cls = myClass(res);
     const b = parse(z.object({ date: Day, from: Time, to: Time, minutes: z.coerce.number().int().min(5).max(60) }), req.body), now = istNow();
     if (b.date < now.date) throw new HttpError(400, "Choose today or a later date.");
+    if (isWeekend(b.date)) throw new HttpError(400, "There is no school on Saturday or Sunday.");
     if (mins(b.to) - mins(b.from) < b.minutes) throw new HttpError(400, "The end time must leave room for at least one meeting.");
     const slots = [];
     for (let t = mins(b.from); t + b.minutes <= mins(b.to); t += b.minutes) slots.push({ id: newId("mt"), staffId: me(res).id, classKey: cls, date: b.date, start: hhmm(t), end: hhmm(t + b.minutes), studentId: null });

@@ -119,6 +119,14 @@ export const mockApi: Api = {
     return wait(out);
   },
   alerts: () => wait([]),
+  meetings: () => wait({ teacher: "", booked: null, open: [] }),
+  bookMeeting: () => wait({ teacher: "", booked: null, open: [] }),
+  cancelMeeting: () => wait({ teacher: "", booked: null, open: [] }),
+  gatePasses: () => wait([]),
+  async requestGatePass() { throw new Error("Connect to the school server to request a gate pass."); },
+  cancelGatePass: () => wait(undefined),
+  consents: () => wait([]),
+  answerConsent: () => wait(undefined),
   timetable: (studentId) => {
     const st = DIRECTORY.find((d) => d.id === studentId);
     const g = Number(st ? st.grade : 9);
