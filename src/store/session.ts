@@ -25,7 +25,6 @@ type Session = {
   parent: Parent | null;
   children: Student[];
   studentId: string | null;
-  notificationsOn: boolean;
   /** circular ids */
   read: string[];
   saved: string[];
@@ -44,7 +43,6 @@ type Session = {
   markNotifRead: (ids: string[]) => void;
   toggleHomework: (id: string) => void;
   addLeave: (studentId: string, l: LeaveRequest) => void;
-  setNotificationsOn: (v: boolean) => void;
 };
 
 export const useSession = create<Session>()(
@@ -55,7 +53,6 @@ export const useSession = create<Session>()(
       parent: null,
       children: [],
       studentId: null,
-      notificationsOn: true,
       read: [],
       saved: [],
       notifRead: [],
@@ -84,12 +81,11 @@ export const useSession = create<Session>()(
       markNotifRead: (ids) => set((s) => ({ notifRead: Array.from(new Set([...s.notifRead, ...ids])) })),
       toggleHomework: (id) => set((s) => ({ hwDone: s.hwDone.includes(id) ? s.hwDone.filter((x) => x !== id) : [...s.hwDone, id] })),
       addLeave: (studentId, l) => set((s) => ({ leaves: { ...s.leaves, [studentId]: [l, ...(s.leaves[studentId] ?? [])] } })),
-      setNotificationsOn: (notificationsOn) => set({ notificationsOn }),
     }),
     {
       name: "assisi-connect/session",
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ accounts: s.accounts, token: s.token, parent: s.parent, children: s.children, studentId: s.studentId, notificationsOn: s.notificationsOn, read: s.read, saved: s.saved, notifRead: s.notifRead, hwDone: s.hwDone, leaves: s.leaves }),
+      partialize: (s) => ({ accounts: s.accounts, token: s.token, parent: s.parent, children: s.children, studentId: s.studentId, read: s.read, saved: s.saved, notifRead: s.notifRead, hwDone: s.hwDone, leaves: s.leaves }),
       onRehydrateStorage: () => () => useSession.setState({ hydrated: true }),
     },
   ),

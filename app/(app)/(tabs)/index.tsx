@@ -85,7 +85,7 @@ export default function Home() {
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: -8 }} contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: 8, paddingBottom: 24, gap: 10 }}>
           {loadingStats ? [0, 1, 2].map((i) => <Skeleton key={i} h={96} w={140} style={{ borderRadius: radius.lg }} />) : <>
-          <Stat icon="checkmark-circle" tone="sage" label="Attendance" value={perf ? `${Math.round(perf.attendance * 100)}%` : "-"} sub={perf ? `${perf.daysPresent}/${perf.daysTotal} days` : ""} onPress={() => router.push("/performance")} />
+          <Stat icon="checkmark-circle" tone="sage" label="Attendance" value={perf?.daysTotal ? `${Math.round(perf.attendance * 100)}%` : "-"} sub={perf?.daysTotal ? `${perf.daysPresent}/${perf.daysTotal} days` : "Not marked yet"} onPress={() => router.push("/performance")} />
           <Stat icon="document-text" tone="terracotta" label="Next exam" value={nextExam ? nextExam.subject : "None"} sub={nextExam ? relative(nextExam.date) : "All clear"} onPress={() => router.push("/exams")} />
           <Stat icon="wallet" tone="gold" label="Fees due" value={due ? inr(due.amount) : "Nil"} sub={due ? relative(due.dueDate) : "All paid"} onPress={() => router.push("/fees")} />
           </>}

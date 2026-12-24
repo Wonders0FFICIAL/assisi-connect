@@ -61,7 +61,7 @@ export const schoolInfo = () => ({
       name: "Assisi Vidyaniketan Public School",
       tagline: "Kakkanad, Kochi",
       address: "Kakkanad, Kochi, Kerala, India",
-      phone: "+91 484 000 0000",
+      phone: "",
       email: "office@assisi.ac.in",
       website: "https://assisi.ac.in/",
       timings: "Mon–Fri · 8:30 AM – 3:30 PM",

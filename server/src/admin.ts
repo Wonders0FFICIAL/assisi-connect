@@ -1,16 +1,16 @@
 /** Admin portal API, mounted at /admin/api. Staff sign in with email + password (not OTP). */
 import crypto from "node:crypto";
 import { Router, type NextFunction, type Request, type Response } from "express";
-import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
 import { HttpError } from "./errors";
+import { loginLimits } from "./limits";
 import { rawBody, saveUpload } from "./files";
 import { Admin, Alert, Attendance, AuditLog, Circular, Doc, Event, Notification, Resource, Parent, Staff, Student, StudentData } from "./models";
 import { sortFaculty } from "../../src/lib/faculty";
-import { examsFor, performanceFor } from "./studentContent";
+import { mountAdminExams } from "./exams";
 import { applyStructureTo, mountOffice } from "./office";
 import { mountAdminPlan } from "./plan";
 import { mountAdminRequests } from "./requests";
@@ -52,11 +52,6 @@ async function createStudent(b: StudentIn) {
   await Student.create(s);
   if (!(await Parent.exists({ phone: b.parentPhone }))) await Parent.create({ id: "p-" + b.parentPhone, name: b.parentName, relation: b.relation, phone: b.parentPhone, studentIds: [id], linked: [id] });
   else await Parent.updateOne({ phone: b.parentPhone }, { $addToSet: { studentIds: id, linked: id } });
-  // Placeholder marks, exams and fees so every app screen has something to show until the teacher and fee portals exist.
-  await StudentData.insertMany([
-    { studentId: id, kind: "performance", data: performanceFor(id) },
-    { studentId: id, kind: "exams", data: examsFor(id, b.grade, b.section) },
-  ]);
   await applyStructureTo(id, b.grade); // fees appear once the office has set the class fee structure
   return s;
 }
@@ -67,7 +62,7 @@ export function adminRouter() {
     AuditLog.create({ at: new Date(), admin: res.locals.admin.email, action, target, detail });
   const publicAccount = (a: Row) => ({ email: a.email, name: a.name, role: a.role, mustChange: !!a.mustChange });
 
-  r.post("/login", rateLimit({ windowMs: 15 * 60_000, limit: 10, keyGenerator: (req) => ipKeyGenerator(req.ip ?? "0.0.0.0"), message: { message: "Too many sign-in attempts. Try again in 15 minutes." } }),
+  r.post("/login", ...loginLimits(),
     wrap(async (req, res) => {
       const { email, password } = parse(z.object({ email: z.string().email().toLowerCase(), password: z.string().min(1).max(200) }), req.body);
       const a = (await Admin.findOne({ email }).lean()) as Row | null;
@@ -375,5 +370,6 @@ export function adminRouter() {
   mountOffice(r, { wrap, parse, audit, esc });
   mountAdminPlan(r, { wrap, parse, audit, esc });
   mountAdminRequests(r, { wrap, parse, audit });
+  mountAdminExams(r, audit);
   return r;
 }

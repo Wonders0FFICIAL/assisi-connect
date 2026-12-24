@@ -128,7 +128,12 @@ function filePicker(initial, onChange) {
 
 const pageHead = (title, sub, ...tools) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), sub && h("p", {}, sub)), h("div", { class: "tools" }, tools));
 const searchBox = (ph, onInput) => { let t; const i = h("input", { placeholder: ph, oninput: (e) => { clearTimeout(t); t = setTimeout(() => onInput(e.target.value), 250); } }); return h("div", { class: "search" }, icon("search"), i); };
-const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, icon("inbox"), h("p", {}, empty));
+// On phones each row becomes a card, so every cell carries its column name (see .cards in style.css).
+const tableOf = (heads, bodyRows, empty) => {
+  if (!bodyRows.length) return h("div", { class: "empty" }, icon("inbox"), h("p", {}, empty));
+  for (const tr of bodyRows) [...tr.children].forEach((td, i) => { if (i && heads[i]) td.dataset.label = heads[i]; });
+  return h("div", { class: "wrap cards" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows)));
+};
 
 /* ---------- sign in and first password ---------- */
 function brand() { return h("div", { class: "brand" }, h("img", { class: "mark", src: "/admin/logo.png", alt: "" }), h("div", {}, h("b", {}, "Assisi Connect"), h("span", {}, "School office"))); }
@@ -255,6 +260,29 @@ const pages = {
       { key: "level", label: "Type", type: "select", options: ["urgent", "info"] }, { key: "hours", label: "Show for (hours)", type: "number", inputmode: "numeric", hint: "Between 1 and 72. You can end it earlier." },
       { key: "title", label: "Headline", full: true, max: 80, hint: "For example: School closed tomorrow" }, { key: "body", label: "Message", type: "textarea", full: true, max: 300 }],
       async (v) => { v.hours = Number(v.hours) || 12; await api("POST", "/alerts", v); toast("Alert sent to parents"); load(); }, { level: "urgent", hours: 12 }, "Send to all parents") }, icon("plus"), "New alert")), panel(null, box));
+  },
+
+  async exams() {
+    const box = h("div", {}, skeleton());
+    const day = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+    const cls = (x) => "Class " + x.grade + (x.section ? "-" + x.section : " (all)");
+    let last = {};
+    async function load() {
+      const list = await api("GET", "/exams");
+      box.replaceChildren(tableOf(["Date", "Class", "Paper", "Time and room", ""], list.map((x) => h("tr", {},
+        h("td", {}, day(x.date)), h("td", {}, cls(x)),
+        h("td", {}, h("b", {}, x.subject), h("div", { class: "mute" }, x.title + (x.syllabus ? ": " + x.syllabus : ""))),
+        h("td", {}, x.time + (x.room ? ", " + x.room : "")),
+        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Remove this paper?", `${x.subject} on ${day(x.date)} will no longer show in the parent app.`, "Remove")) { await api("DELETE", "/exams/" + x.id); toast("Paper removed"); load(); } }) }, "Remove"))))), "No upcoming exams. Add each paper and it appears in the parent app."));
+    }
+    const add = () => formDialog("Add an exam paper", [
+      { key: "title", label: "Exam", max: 40, hint: "For example: PA-1 or Term 2" }, { key: "subject", label: "Subject", max: 40 },
+      { key: "grade", label: "Class", type: "select", options: GRADES }, { key: "section", label: "Section", type: "select", options: ["All", "A", "B", "C", "D", "E", "F"] },
+      { key: "date", label: "Date (Monday to Friday)", type: "date" }, { key: "time", label: "Time", max: 30, hint: "For example: 9:00 to 10:30" },
+      { key: "room", label: "Room (optional)", max: 30 }, { key: "syllabus", label: "Syllabus (optional)", type: "textarea", full: true, max: 400 }],
+      async (v) => { await api("POST", "/exams", { ...v, section: v.section === "All" ? "" : v.section }); last = { title: v.title, grade: v.grade, section: v.section, time: v.time, room: v.room }; toast("Paper added"); load(); }, last, "Add paper");
+    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
+    return h("div", {}, pageHead("Exam schedule", "Upcoming papers for each class. Parents see them on the Exams screen. Results come from the marks teachers enter.", h("button", { class: "btn", onclick: add }, icon("plus"), "Add paper")), panel(null, box));
   },
 
   async gatepasses() {
@@ -768,7 +796,7 @@ async function ridersDialog(route, after) {
     h("div", { class: "tools" }, h("button", { class: "btn ghost", onclick: () => close() }, "Close"))), { wide: true });
 }
 
-const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["timetable", "Timetable", "table"], ["cover", "Cover", "swap"], ["staffleave", "Staff leave", "plane"], ["gatepasses", "Gate passes", "key"], ["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"], ["alerts", "Alerts", "bell"], ["consents", "Consent slips", "check"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
+const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["timetable", "Timetable", "table"], ["exams", "Exams", "log"], ["cover", "Cover", "swap"], ["staffleave", "Staff leave", "plane"], ["gatepasses", "Gate passes", "key"], ["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"], ["alerts", "Alerts", "bell"], ["consents", "Consent slips", "check"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
 
 /* ---------- circular composer with live phone preview ---------- */
 function composer(existing, after) {

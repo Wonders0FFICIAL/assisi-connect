@@ -23,17 +23,18 @@ export default function Exams() {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T v="heading">{x.subject}</T>
-                  <T v="small">{x.title} · {x.time} · {x.room}</T>
+                  <T v="small">{[x.title, x.time, x.room].filter(Boolean).join(" · ")}</T>
                 </View>
                 <Pill label={relative(x.date).toUpperCase()} tone="terracotta" />
               </View>
-              <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 10 }}>
+              {!!x.syllabus && <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, padding: 10 }}>
                 <T v="label" style={{ fontSize: 9.5 }}>SYLLABUS</T>
                 <T v="small" style={{ color: colors.ink }}>{x.syllabus}</T>
-              </View>
+              </View>}
             </Card>
           ))}
           <SectionTitle title="Results" />
+          {data.results.length === 0 && <Empty icon="ribbon-outline" title="No results yet" hint="Results appear here once teachers enter marks." />}
           {data.results.map((r) => (
             <Card key={r.id} style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
