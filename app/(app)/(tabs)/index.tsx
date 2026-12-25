@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useActiveStudent, useBirthdays, useCirculars, useEvents, useExams, useFees, useNotifications, usePerformance } from "../../../src/api/hooks";
+import { useActiveStudent, useBirthdays, useCirculars, useEvents, useFees, useNotifications, usePerformance } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
 import { useRefresh } from "../../../src/lib/refresh";
 import { AlertBanner } from "../../../src/ui/AlertBanner";
@@ -21,22 +21,20 @@ export default function Home() {
   const parent = useSession((s) => s.parent);
   const read = useSession((s) => s.read);
   const { student } = useActiveStudent();
-  const cq = useCirculars(), eq = useEvents(), pq = usePerformance(), xq = useExams(), fq = useFees(), bq = useBirthdays();
+  const cq = useCirculars(), eq = useEvents(), pq = usePerformance(), fq = useFees(), bq = useBirthdays();
   const circulars = cq.data ?? [];
   const events = eq.data ?? [];
   const perf = pq.data;
-  const exams = xq.data;
   const fees = fq.data;
   const birthdays = (bq.data ?? []).filter((b) => b.date === today());
-  const loadingTop = !!student && (cq.isLoading || xq.isLoading || fq.isLoading || bq.isLoading);
-  const loadingStats = !!student && (pq.isLoading || xq.isLoading || fq.isLoading);
+  const loadingTop = !!student && (cq.isLoading || fq.isLoading || bq.isLoading);
+  const loadingStats = !!student && (pq.isLoading || fq.isLoading);
   const notifs = useNotifications().data ?? [];
 
   const notifRead = useSession((s) => s.notifRead);
   const unreadNotifs = notifs.filter((n) => !n.read && !notifRead.includes(n.id)).length;
   const unreadCirculars = circulars.filter((c) => !read.includes(c.id)).length;
   const hero = circulars.find((c) => c.pinned) ?? circulars[0];
-  const nextExam = exams?.upcoming[0];
   const due = fees?.installments.find((i) => i.status === "due" || i.status === "overdue");
   const upcoming = events.filter((e) => daysFromToday(e.endDate ?? e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   const { refreshing, onRefresh } = useRefresh();
@@ -44,7 +42,6 @@ export default function Home() {
   const banners: Banner[] = [];
   if (hero) banners.push({ id: "circular", tag: hero.important ? "IMPORTANT" : "LATEST CIRCULAR", title: hero.title, cta: "Read circular", href: "/circulars/[id]", params: { id: hero.id }, gradient: ["#F7CF74", "#E8AB3E", "#D18D1F"], ink: "#2B1B06", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.goldDeep, ctaBg: "#2B1B06", ctaFg: colors.white, art: "school" });
   if (birthdays.length > 0) banners.push({ id: "bday", tag: "BIRTHDAY TODAY", title: birthdays.length === 1 ? `Wish ${birthdays[0].name.split(" ")[0]} a happy birthday` : `${birthdays.length} classmates celebrate today`, cta: "See who", href: "/birthdays", gradient: ["#FBDDE2", "#F3AFBC", "#DB7B91"], ink: "#4A1626", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.rose, ctaBg: "#4A1626", ctaFg: colors.white, art: "balloon" });
-  if (nextExam) banners.push({ id: "exam", tag: "EXAM COUNTDOWN", title: `${nextExam.subject} ${nextExam.title}`, sub: `${relative(nextExam.date)} · ${nextExam.time}`, cta: "View schedule", href: "/exams", gradient: ["#D6E8F7", "#A5C8E6", "#6597C9"], ink: "#0F2F4F", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.sky, ctaBg: "#0F2F4F", ctaFg: colors.white, art: "book" });
   if (upcoming[0]) banners.push({ id: "event", tag: upcoming[0].type === "holiday" ? "HOLIDAY AHEAD" : "COMING UP", title: upcoming[0].title, sub: `${relative(upcoming[0].date)} · ${fmtShort(upcoming[0].date)}`, cta: "Open calendar", href: "/calendar", gradient: ["#EBD0F0", "#C494CE", "#94559F"], ink: "#2E0F2B", tagBg: "rgba(255,255,255,0.85)", tagFg: colors.plum, ctaBg: "#2E0F2B", ctaFg: colors.white, art: "party" });
   if (due) banners.push({ id: "fees", tag: daysFromToday(due.dueDate) < 0 ? "OVERDUE" : "FEES DUE SOON", title: `${inr(due.amount)} · ${due.title}`, sub: `Due ${fmtShort(due.dueDate)} (${inDays(due.dueDate)})`, cta: "View fees", href: "/fees", gradient: ["#3B2A1D", "#5E3B22", "#8D4A26"], ink: colors.white, tagBg: colors.goldSoft, tagFg: colors.goldDeep, ctaBg: colors.goldBright, ctaFg: "#2B1B06", art: "coin" });
 
@@ -84,9 +81,8 @@ export default function Home() {
       {/* Today strip */}
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: -8 }} contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: 8, paddingBottom: 24, gap: 10 }}>
-          {loadingStats ? [0, 1, 2].map((i) => <Skeleton key={i} h={96} w={140} style={{ borderRadius: radius.lg }} />) : <>
+          {loadingStats ? [0, 1].map((i) => <Skeleton key={i} h={96} w={140} style={{ borderRadius: radius.lg }} />) : <>
           <Stat icon="checkmark-circle" tone="sage" label="Attendance" value={perf?.daysTotal ? `${Math.round(perf.attendance * 100)}%` : "-"} sub={perf?.daysTotal ? `${perf.daysPresent}/${perf.daysTotal} days` : "Not marked yet"} onPress={() => router.push("/performance")} />
-          <Stat icon="document-text" tone="terracotta" label="Next exam" value={nextExam ? nextExam.subject : "None"} sub={nextExam ? relative(nextExam.date) : "All clear"} onPress={() => router.push("/exams")} />
           <Stat icon="wallet" tone="gold" label="Fees due" value={due ? inr(due.amount) : "Nil"} sub={due ? relative(due.dueDate) : "All paid"} onPress={() => router.push("/fees")} />
           </>}
         </ScrollView>

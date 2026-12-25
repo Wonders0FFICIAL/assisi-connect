@@ -45,7 +45,7 @@ ok("lowercase admission works", (await call("POST", "/auth/otp", { admissionNo: 
 
 const april = "st-7089";
 ok("students", (await call("GET", "/students", undefined, T)).json.length === 2);
-for (const p of ["performance", "exams", "fees", "transport", "homework", "leaves", "birthdays"]) {
+for (const p of ["performance", "fees", "transport", "homework", "leaves", "birthdays"]) {
   const r = await call("GET", `/students/${april}/${p}`, undefined, T);
   ok(`GET ${p}`, r.status === 200 && r.json != null);
 }
@@ -95,8 +95,8 @@ await call("POST", "/auth/otp", { admissionNo: "9001X", phone: "9876500001" });
 const nv = await call("POST", "/auth/verify", { admissionNo: "9001X", phone: "9876500001", code: lastOtp });
 ok("new parent can sign in", nv.status === 200 && nv.json.students.length === 1);
 const NT = nv.json.token as string;
-const np = (await call("GET", "/students/st-9001x/performance", undefined, NT)).json, ne = (await call("GET", "/students/st-9001x/exams", undefined, NT)).json;
-ok("a new student has no invented marks, attendance or exams", np.terms.length === 0 && np.daysTotal === 0 && ne.upcoming.length === 0 && ne.results.length === 0);
+const np = (await call("GET", "/students/st-9001x/performance", undefined, NT)).json;
+ok("a new student has no invented marks or attendance", np.terms.length === 0 && np.daysTotal === 0);
 ok("edit student", (await call("PATCH", "/admin/api/students/st-9001x", { house: "Blue" }, A)).json.house === "Blue");
 
 const imp = await call("POST", "/admin/api/students/import", { rows: [
@@ -141,8 +141,9 @@ ok("temp password signs in", tl.status === 200 && tl.json.admin.mustChange === t
 ok("blocked until password is changed", (await call("GET", "/admin/api/dashboard", undefined, TT)).status === 403);
 ok("short new password rejected", (await call("POST", "/admin/api/password", { current: tmp, next: "short" }, TT)).status === 400);
 ok("wrong current password rejected", (await call("POST", "/admin/api/password", { current: "wrong", next: "a-new-long-password" }, TT)).status === 400);
-ok("password changed", (await call("POST", "/admin/api/password", { current: tmp, next: "a-new-long-password" }, TT)).status === 200);
-ok("works after change", (await call("GET", "/admin/api/dashboard", undefined, TT)).status === 200);
+const pw = await call("POST", "/admin/api/password", { current: tmp, next: "a-new-long-password" }, TT);
+ok("password changed", pw.status === 200);
+ok("works after change", (await call("GET", "/admin/api/dashboard", undefined, pw.json.token)).status === 200);
 ok("old temp password no longer works", (await call("POST", "/admin/api/login", { email: "test-teacher@example.com", password: tmp })).status === 401);
 ok("admin can reset a password", (await call("POST", "/admin/api/accounts/test-teacher%40example.com/reset", undefined, A)).json.tempPassword?.length === 12);
 ok("admin can turn an account off", (await call("PATCH", "/admin/api/accounts/test-teacher%40example.com", { disabled: true }, A)).status === 200);
@@ -272,21 +273,8 @@ const pf = (await call("GET", `/students/${april}/performance`, undefined, T)).j
 const pa1 = pf.terms.find((x: { term: string }) => x.term === "PA-1");
 const sub = pa1?.subjects.find((x: { subject: string }) => x.subject === ct!.subject);
 ok("parent sees the real marks with class average and rank", pf.terms.length === 1 && sub.marks === 42 && sub.max === 50 && sub.classAvg === 36 && pa1.rank === 1 && pa1.classSize === 2);
-const res = (await call("GET", `/students/${april}/exams`, undefined, T)).json.results;
-ok("exam result is worked out from the marks", res.length === 1 && res[0].title === "PA-1" && res[0].percent === 84 && res[0].grade === "A");
 ok("marks sheet remembers the maximum", (await call("GET", `${TL}/marks?class=${cls}&term=PA-1`, undefined, CT)).json.max === 50);
 ok("blank clears a mark", (await call("POST", `${TL}/marks`, { class: cls, term: "PA-1", max: 50, records: mrec(null, 30) }, CT)).json.blank === 1 && (await call("GET", `/students/${april}/performance`, undefined, T)).json.terms.length === 0);
-const nextWeekday = (n: number) => { let d = todayIST(n); while ([0, 6].includes(new Date(d + "T00:00:00Z").getUTCDay())) d = todayIST(++n); return d; };
-const saturday = (() => { let n = 1; while (new Date(todayIST(n) + "T00:00:00Z").getUTCDay() !== 6) n++; return todayIST(n); })();
-const paper = { grade: "9", section: "", title: "Term 2", subject: "English", date: nextWeekday(3), time: "9:00 to 10:30", room: "", syllabus: "Unit 4" };
-const ex = await call("POST", "/admin/api/exams", paper, A);
-ok("office adds an exam paper", ex.status === 201);
-ok("same paper for one section is a duplicate", (await call("POST", "/admin/api/exams", { ...paper, section: "B" }, A)).status === 409);
-ok("no exams on a Saturday", (await call("POST", "/admin/api/exams", { ...paper, subject: "Hindi", date: saturday }, A)).status === 400);
-ok("no exams in the past", (await call("POST", "/admin/api/exams", { ...paper, subject: "Hindi", date: "2020-01-06" }, A)).status === 400);
-const shown = (await call("GET", `/students/${april}/exams`, undefined, T)).json;
-ok("parent sees the paper, and no result once the mark is cleared", shown.upcoming.length === 1 && shown.upcoming[0].subject === "English" && shown.results.length === 0);
-ok("office removes a paper", (await call("DELETE", `/admin/api/exams/${ex.json.id}`, undefined, A)).status === 204 && (await call("GET", `/students/${april}/exams`, undefined, T)).json.upcoming.length === 0);
 const aud2 = (await call("GET", "/admin/api/audit", undefined, A)).json as { action: string }[];
 ok("marks entry is in the activity log", aud2.some((x) => x.action === "marks.save") && aud2.some((x) => x.action === "file.upload"));
 await Mark.deleteMany({}); await FileDoc.deleteMany({}); await Resource.deleteMany({ id: rs.json.id });
@@ -446,6 +434,35 @@ ok("delete consent slip", (await call("DELETE", `/admin/api/consents/${cs.json.i
 await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com", "test-phrase@example.com"] } });
 
 console.log = log;
+{
+  // ended sessions: the office can sign phones out, and a password change closes other sessions
+  const app2 = createApp({ requestsPerMinute: 500 }).listen(0); // its own code limit counter
+  const c = async (method: string, path: string, body?: unknown, token?: string) => {
+    const r = await fetch(`http://127.0.0.1:${(app2.address() as { port: number }).port}${path}`, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const text = await r.text();
+    return { status: r.status, json: text ? JSON.parse(text) : null };
+  };
+  const adminPass = "correct horse battery";
+  console.log = (...a: unknown[]) => { const m = /\[OTP\] \d+: (\d{6})/.exec(String(a[0])); if (m) lastOtp = m[1]; else log(...a); };
+  await Admin.updateOne({ email: "test-admin@example.com" }, { ...hashPassword(adminPass), disabled: false, role: "admin", mustChange: false }, { upsert: true });
+  const fresh = async () => { await c("POST", "/auth/otp", { admissionNo: "7089", phone }); return (await c("POST", "/auth/verify", { admissionNo: "7089", phone, code: lastOtp })).json.token as string; };
+  const login = async () => (await c("POST", "/admin/api/login", { email: "test-admin@example.com", password: adminPass })).json.token as string;
+  const AA = await login(), PT = await fresh();
+  const pid = (await c("GET", "/admin/api/parents?q=" + phone, undefined, AA)).json[0].id;
+  ok("office can sign a parent's phones out", (await c("POST", `/admin/api/parents/${pid}/signout`, {}, AA)).status === 200 && (await c("GET", "/students", undefined, PT)).status === 401);
+  ok("that parent can sign in again", (await c("GET", "/students", undefined, await fresh())).status === 200);
+  const other = await login(), next = adminPass + "-next";
+  const changed = await c("POST", "/admin/api/password", { current: adminPass, next }, AA);
+  ok("password change ends other sessions", (await c("GET", "/admin/api/me", undefined, other)).status === 401 && (await c("GET", "/admin/api/me", undefined, AA)).status === 401);
+  ok("and keeps the person who changed it signed in", (await c("GET", "/admin/api/me", undefined, changed.json.token)).status === 200);
+  await c("POST", "/admin/api/password", { current: next, next: adminPass }, changed.json.token);
+  await c("POST", "/auth/otp", { admissionNo: "7089", phone });
+  const wrong = lastOtp === "000000" ? "111111" : "000000";
+  const burst = await Promise.all(Array.from({ length: 12 }, () => c("POST", "/auth/verify", { admissionNo: "7089", phone, code: wrong })));
+  ok("guesses sent all at once are still capped at five", burst.filter((r) => r.json.message === "That code is not right. Check and try again.").length === 5);
+  console.log = log;
+  app2.close();
+}
 {
   const lim = createApp({ requestsPerMinute: 3 }).listen(0);
   const L = `http://127.0.0.1:${(lim.address() as { port: number }).port}`;

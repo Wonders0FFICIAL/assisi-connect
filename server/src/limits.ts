@@ -26,3 +26,6 @@ export const loginLimits = () => {
     rateLimit({ ...common, limit: 10, standardHeaders: true, keyGenerator: (req) => `${ip(req)} ${String(req.body?.email ?? "").trim().toLowerCase()}` }),
   ];
 };
+
+/** Parent sign-in: stops one address trying endless admission and mobile number pairs. Only failures count. */
+export const authLimit = () => rateLimit({ windowMs: 15 * 60_000, limit: 100, skipSuccessfulRequests: true, standardHeaders: false, legacyHeaders: false, keyGenerator: ip, message: { message: "Too many sign-in attempts. Try again in 15 minutes." } });

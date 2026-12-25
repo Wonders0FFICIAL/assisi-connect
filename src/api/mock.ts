@@ -1,7 +1,7 @@
 import { addDays, iso, today } from "../lib/dates";
 import { useSession } from "../store/session";
 import { DIRECTORY, TEACHERS, findByAdmission, matchLogin, rnd, toStudent } from "./directory";
-import type { Api, AppNotification, Birthday, Circular, Exams, Fees, HomeworkItem, LeaveRequest, NewLeave, Performance, Student } from "./types";
+import type { Api, AppNotification, Birthday, Circular, Fees, HomeworkItem, LeaveRequest, NewLeave, Performance, Student } from "./types";
 
 const wait = <T,>(v: T, ms = 220) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
@@ -37,7 +37,6 @@ const NOTIFS: AppNotification[] = [
   { id: "n1", kind: "circular", title: "New circular", body: "PA-1 Timetable Released", at: new Date(Date.now() - 3600e3 * 3).toISOString(), href: "/circulars/pa1-timetable", read: false },
   { id: "n2", kind: "fees", title: "Fee reminder", body: "Term 2 instalment is due soon", at: new Date(Date.now() - 3600e3 * 26).toISOString(), href: "/fees", read: false },
   { id: "n3", kind: "transport", title: "Route update", body: "Bus 12 timings changed from Monday", at: new Date(Date.now() - 3600e3 * 50).toISOString(), href: "/transport", read: true },
-  { id: "n4", kind: "exam", title: "Exam schedule", body: "PA-1 begins soon. View the schedule", at: new Date(Date.now() - 3600e3 * 72).toISOString(), href: "/exams", read: true },
 ];
 
 export const mockApi: Api = {
@@ -97,26 +96,6 @@ export const mockApi: Api = {
       ],
     };
     return wait(result);
-  },
-  exams(id) {
-    const st = studentOf(id);
-    const room = `Room ${st.grade}${st.section}`;
-    const mk = (n: number, subject: string, days: number, syllabus: string) => ({ id: `x${n}`, title: "PA-1", subject, date: addDays(days), time: "9:00 – 10:30", room, syllabus });
-    const res = (n: number, title: string, days: number) => {
-      const percent = Math.round(66 + 26 * rnd(id, 200 + n));
-      return { id: `r${n}`, title, date: addDays(days), percent, grade: percent >= 90 ? "A+" : percent >= 80 ? "A" : percent >= 70 ? "B+" : "B" };
-    };
-    const out: Exams = {
-      upcoming: [
-        mk(0, "English", 3, "Letter writing, Unseen passage, Grammar: tenses"),
-        mk(1, "Mathematics", 5, "Polynomials, Linear equations in two variables"),
-        mk(2, "Physics", 7, "Motion, Force and laws of motion"),
-        mk(3, "Chemistry", 9, "Matter in our surroundings, Atoms and molecules"),
-        mk(4, "Social Science", 11, "The French Revolution, Democracy and rights"),
-      ],
-      results: [res(1, "Term 1 Final", -90), res(2, "Unit Test 2", -130), res(3, "Unit Test 1", -170)],
-    };
-    return wait(out);
   },
   alerts: () => wait([]),
   meetings: () => wait({ teacher: "", booked: null, open: [] }),

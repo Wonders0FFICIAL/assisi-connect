@@ -14,7 +14,6 @@ Types: `src/api/types.ts`. Dates are `YYYY-MM-DD` (timestamps ISO-8601).
 | GET | `/circulars` · `/circulars/:id` | `Circular[]` · `Circular` |
 | GET | `/events` | `CalendarEvent[]` |
 | GET | `/students/:id/performance` | `Performance` |
-| GET | `/students/:id/exams` | `Exams` |
 | GET | `/students/:id/transport` | `Transport` or `null` when the child is not on a bus route |
 | GET | `/students/:id/fees` | `Fees` (empty until the office sets the class fee structure) |
 | GET | `/gallery/albums` | `Album[]` |

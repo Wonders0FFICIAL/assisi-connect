@@ -53,7 +53,7 @@ export default function Login() {
         <View style={{ gap: 14 }}>
           <View style={styles.logoWrap}><Logo size={44} /></View>
           <T v="display" style={{ fontSize: 34, lineHeight: 40 }}>Welcome to{"\n"}Assisi Connect</T>
-          <T v="small" style={{ fontSize: 14, lineHeight: 21 }}>Your child’s school life: circulars, fees, exams and more, all in one place.</T>
+          <T v="small" style={{ fontSize: 14, lineHeight: 21 }}>Your child’s school life: circulars, attendance, fees and more, all in one place.</T>
         </View>
 
         {step === "details" ? (

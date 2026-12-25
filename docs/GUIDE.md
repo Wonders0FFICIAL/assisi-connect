@@ -19,8 +19,8 @@ Removing a child from *Profile* unlinks them; you can link them back with their 
 <table><tr><td align="center" valign="top"><img src="screenshots/10-banner-event.jpg" width="170"><br><sub>Upcoming event</sub></td><td align="center" valign="top"><img src="screenshots/11-banner-fees.jpg" width="170"><br><sub>Fees due</sub></td></tr></table>
 
 - **Child switcher** (top): tap a child and *every* screen switches to them.
-- **Banner carousel:** swipe through up to five banners that appear only when relevant, the latest important circular, birthdays today, the next exam, the next event, or fees due. It auto-advances every 6 seconds; tap a banner to open it.
-- **Today strip:** attendance %, next exam, fees due, tap any card for details.
+- **Banner carousel:** swipe through up to five banners that appear only when relevant, the latest important circular, birthdays today, the next event, or fees due. It auto-advances every 6 seconds; tap a banner to open it.
+- **Today strip:** attendance %, fees due, tap any card for details.
 - **Explore grid:** all 12 sections; the Circulars icon shows how many you haven’t read.
 - **Coming up:** the next three calendar events.
 - **Bell:** opens notifications, with an unread badge. **Pull down** on any screen to refresh.
@@ -30,11 +30,10 @@ Removing a child from *Profile* unlinks them; you can link them back with their 
 
 Filter by **All / Important / Unread / Saved**, or search by keyword. Unread notices have a red dot; they clear when opened. In a circular you can **bookmark** it, **share** it, and **open or download the PDF** attachment.
 
-## 4. Calendar, Exams & Performance
-<table><tr><td align="center" valign="top"><img src="screenshots/14-calendar.jpg" width="170"><br><sub>Calendar</sub></td><td align="center" valign="top"><img src="screenshots/16-exams.jpg" width="170"><br><sub>Exams</sub></td><td align="center" valign="top"><img src="screenshots/15-performance.jpg" width="170"><br><sub>Performance</sub></td></tr></table>
+## 4. Calendar & Performance
+<table><tr><td align="center" valign="top"><img src="screenshots/14-calendar.jpg" width="170"><br><sub>Calendar</sub></td><td align="center" valign="top"><img src="screenshots/15-performance.jpg" width="170"><br><sub>Performance</sub></td></tr></table>
 
 - **Calendar:** tap a day to see its events; coloured dots show type (exam, holiday, event, PTM). Browse months with the arrows.
-- **Exams:** upcoming papers with date, time, room and syllabus; past results with percentage and grade.
 - **Performance:** attendance, class rank and subject-wise marks. The black tick on each bar is the **class average**, a bar turns red when your child is below it.
 
 ## 4b. Homework & Leave

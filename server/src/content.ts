@@ -94,5 +94,4 @@ export const notifications = (): AppNotification[] => [
   { id: "n1", kind: "circular", title: "New circular", body: "PA-1 Timetable Released", at: new Date(Date.now() - 3600e3 * 3).toISOString(), href: "/circulars/pa1-timetable", read: false },
   { id: "n2", kind: "fees", title: "Fee reminder", body: "Term 2 instalment is due soon", at: new Date(Date.now() - 3600e3 * 26).toISOString(), href: "/fees", read: false },
   { id: "n3", kind: "transport", title: "Route update", body: "Bus 12 timings changed from Monday", at: new Date(Date.now() - 3600e3 * 50).toISOString(), href: "/transport", read: true },
-  { id: "n4", kind: "exam", title: "Exam schedule", body: "PA-1 begins soon. View the schedule", at: new Date(Date.now() - 3600e3 * 72).toISOString(), href: "/exams", read: true },
 ];

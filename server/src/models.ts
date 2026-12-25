@@ -19,6 +19,7 @@ export const Parent = make("Parent", {
   phone: { type: String, required: true, unique: true },
   studentIds: [String], // set by the school: the children this mobile number belongs to
   linked: [String], // the children currently shown in the app
+  v: { type: Number, default: 0 }, // bumped to sign every phone out
 });
 
 export const Staff = make("Staff", {
@@ -35,8 +36,6 @@ export const Meeting = make("Meeting", { id: { type: String, unique: true }, sta
 export const GatePass = make("GatePass", { id: { type: String, unique: true }, studentId: { type: String, index: true }, classKey: { type: String, index: true }, date: { type: String, index: true }, time: String, pickupBy: String, relation: String, reason: String, status: String, code: String, decidedBy: String, decidedAt: String, collectedAt: String, createdAt: String });
 export const Consent = make("Consent", { id: { type: String, unique: true }, title: String, body: String, eventDate: String, deadline: String, grades: [String], createdAt: String });
 export const ConsentReply = make("ConsentReply", { consentId: { type: String, index: true }, studentId: String, answer: String, by: String, at: String }, (s) => s.index({ consentId: 1, studentId: 1 }, { unique: true }));
-/** One paper in an exam schedule, entered by the office. section "" means every section of the class. */
-export const Exam = make("Exam", { id: { type: String, unique: true }, grade: String, section: String, title: String, subject: String, date: String, time: String, room: String, syllabus: String }, (s) => s.index({ grade: 1, date: 1 }));
 export const Resource = make("Resource", { id: String }, (s) => s.set("strict", false));
 export const Album = make("Album", { id: String, date: String }, (s) => s.set("strict", false));
 export const Homework = make("Homework", { id: String, class: { type: String, index: true }, due: String }, (s) => s.set("strict", false));
@@ -45,7 +44,7 @@ export const StudentData = make("StudentData", { studentId: String, kind: String
 export const Doc = make("Doc", { key: { type: String, unique: true }, data: Mixed });
 export const Feedback = make("Feedback", { parentId: String, category: String, rating: Number, message: String, at: Date });
 
-export const Admin = make("Admin", { email: { type: String, unique: true }, name: String, role: { type: String, default: "admin" }, staffId: String, disabled: { type: Boolean, default: false }, mustChange: { type: Boolean, default: false }, salt: String, hash: String, lastLogin: Date });
+export const Admin = make("Admin", { email: { type: String, unique: true }, name: String, role: { type: String, default: "admin" }, staffId: String, disabled: { type: Boolean, default: false }, v: { type: Number, default: 0 }, mustChange: { type: Boolean, default: false }, salt: String, hash: String, lastLogin: Date });
 export const AuditLog = make("AuditLog", { at: Date, admin: String, action: String, target: String, detail: Mixed }, (s) => s.index({ at: -1 }));
 
 export const Attendance = make("Attendance", { studentId: String, date: String, status: String, markedBy: String, createdAt: Date, editedAt: Date, editedBy: String, reason: String }, (s) => s.index({ studentId: 1, date: 1 }, { unique: true }));

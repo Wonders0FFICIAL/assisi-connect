@@ -58,8 +58,6 @@ export type SubjectMark = { subject: string; marks: number; max: number; classAv
 export type TermResult = { term: string; subjects: SubjectMark[]; rank: number; classSize: number };
 export type Performance = { attendance: number; daysPresent: number; daysTotal: number; terms: TermResult[] };
 
-export type Exam = { id: ID; title: string; subject: string; date: string; time: string; room: string; syllabus: string };
-export type Exams = { upcoming: Exam[]; results: { id: ID; title: string; date: string; percent: number; grade: string }[] };
 
 export type TimetablePeriod = { period: number; start: string; end: string; entries: { subject: string; teacher: string }[] };
 export type SchoolAlert = { id: ID; title: string; body: string; level: "urgent" | "info"; at: string; until: string };
@@ -131,7 +129,6 @@ export interface Api {
   circular(id: ID): Promise<Circular | undefined>;
   events(): Promise<CalendarEvent[]>;
   performance(studentId: ID): Promise<Performance>;
-  exams(studentId: ID): Promise<Exams>;
   /** null when this child does not use school transport */
   transport(studentId: ID): Promise<Transport | null>;
   fees(studentId: ID): Promise<Fees>;

@@ -23,7 +23,7 @@ export default function Notifications() {
   return (
     <Screen state={q} title="Notifications" right={unread.length > 0 ? <Tap onPress={() => markNotifRead(unread.map((n) => n.id))} hitSlop={8}><T v="caption" style={{ color: colors.goldDeep, fontSize: 12.5 }}>Mark all read</T></Tap> : undefined}>
       {isLoading ? <SkeletonList n={4} h={76} /> : !data?.length ? <Empty icon="notifications-off-outline" title="You’re all caught up" /> : data.map((n) => (
-        <Card key={n.id} onPress={() => { markNotifRead([n.id]); if (n.href) router.push(n.href as never); }} style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
+        <Card key={n.id} onPress={() => { markNotifRead([n.id]); if (n.href) router.push((n.href === "/exams" ? "/calendar" : n.href) as never); /* old notices may still point at the removed Exams screen */ }} style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
           <IconTile name={KIND[n.kind].icon} tone={KIND[n.kind].tone} size={46} />
           <View style={{ flex: 1 }}>
             <T v="heading" style={{ fontSize: 14.5 }}>{n.title}</T>

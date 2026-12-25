@@ -10,7 +10,7 @@ app/                       Screens = files (expo-router)
   login.tsx                Phone + OTP
   (app)/                   Everything behind login
     (tabs)/                Home (index), Search, Profile + floating tab bar
-    circulars/ index, [id] calendar, performance, exams, transport, fees,
+    circulars/ index, [id] calendar, performance, transport, fees,
     gallery, birthdays, resources, school, about, feedback, notifications,
     add-child, homework, leave, teachers
 src/
@@ -32,7 +32,7 @@ docs/                      API.md, GUIDE.md, VSCODE.md, screenshots/
 ```
 
 ## Data flow
-`Screen -> hook (src/api/hooks.ts) -> api (mock | http) -> types`. Per-child data (`usePerformance`, `useExams`, `useTransport`, `useFees`) read the **active child** from the session store and refetch when it changes.
+`Screen -> hook (src/api/hooks.ts) -> api (mock | http) -> types`. Per-child data (`usePerformance`, `useTransport`, `useFees`) read the **active child** from the session store and refetch when it changes.
 Mutations (`linkStudent`, `removeStudent`, `applyLeave`) call the API then `queryClient.invalidateQueries()`.
 
 ## Route guards
