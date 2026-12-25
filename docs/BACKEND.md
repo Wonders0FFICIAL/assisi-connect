@@ -57,7 +57,7 @@ The server must run somewhere always on: Render, Railway or Fly.io (free or chea
 1. Server skeleton, `.env`, Atlas connection, health check.
 2. Seed script: loads the current sample school (students, parents, staff, classes) so the app works end to end.
 3. Auth (OTP), students, circulars, events, teachers, notifications. App switches from sample data to the server.
-4. Homework, leave, performance, exams, fees receipts.
+4. Homework, leave, performance, fees receipts.
 5. Admin portal (data entry), then teacher portal (see `PORTALS.md`).
 
 ## What I need from you

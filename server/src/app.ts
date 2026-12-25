@@ -9,8 +9,7 @@ import { z } from "zod";
 import { adminRouter } from "./admin";
 import { teacherRouter } from "./teacher";
 import { config } from "./config";
-import { examsForStudent } from "./exams";
-import { apiLimits } from "./limits";
+import { apiLimits, authLimit } from "./limits";
 import { HttpError } from "./errors";
 import { absolutize, originOf, serveFile } from "./files";
 import { buildFees, fromStored } from "./fees";
@@ -31,7 +30,7 @@ const parse = <T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> => 
 };
 const MISMATCH = "These details don’t match the school’s records. Check the admission number and the mobile number registered with the school.";
 
-type ParentDoc = { id: string; name: string; relation: string; phone: string; studentIds: string[]; linked: string[] };
+type ParentDoc = { v?: number; id: string; name: string; relation: string; phone: string; studentIds: string[]; linked: string[] };
 
 
 type TermOut = { term: string; rank: number; classSize: number; subjects: { subject: string; marks: number; max: number; classAvg: number }[] };
@@ -66,6 +65,7 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
   app.use(cors({ origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(",") }));
   app.use(express.json({ limit: "50kb" }));
   app.use(apiLimits(opts.requestsPerMinute));
+  app.use("/auth", authLimit());
 
   app.get("/health", (_req, res) => { res.json({ ok: true }); });
   app.get("/files/:id/:name", wrap(serveFile));
@@ -96,24 +96,26 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
     const { admissionNo, phone, code } = parse(credentials.extend({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code we sent you.") }), req.body);
     const parent = await matchParent(admissionNo, phone);
     if (!parent) throw new HttpError(400, MISMATCH);
-    const otp = await Otp.findOne({ phone: parent.phone });
-    if (!otp || otp.expiresAt.getTime() < Date.now()) throw new HttpError(400, "That code has expired. Request a new one.");
-    if (otp.tries >= 5) { await otp.deleteOne(); throw new HttpError(429, "Too many wrong attempts. Request a new code."); }
-    const ok = crypto.timingSafeEqual(Buffer.from(otp.codeHash), Buffer.from(hash(parent.phone, code)));
-    if (!ok) { otp.tries += 1; await otp.save(); throw new HttpError(400, "That code is not right. Check and try again."); }
-    await otp.deleteOne();
+    // Count the attempt before comparing, so many guesses sent at once cannot slip past the limit.
+    const otp = await Otp.findOneAndUpdate({ phone: parent.phone, expiresAt: { $gt: new Date() }, tries: { $lt: 5 } }, { $inc: { tries: 1 } }, { returnDocument: "after" });
+    if (!otp) {
+      if (await Otp.exists({ phone: parent.phone, tries: { $gte: 5 } })) { await Otp.deleteMany({ phone: parent.phone }); throw new HttpError(429, "Too many wrong attempts. Request a new code."); }
+      throw new HttpError(400, "That code has expired. Request a new one.");
+    }
+    if (!crypto.timingSafeEqual(Buffer.from(otp.codeHash as string), Buffer.from(hash(parent.phone, code)))) throw new HttpError(400, "That code is not right. Check and try again.");
+    if (!(await Otp.deleteOne({ _id: otp._id })).deletedCount) throw new HttpError(400, "That code has expired. Request a new one.");
     await Parent.updateOne({ id: parent.id }, { linked: parent.studentIds });
     const students = await Student.find({ id: { $in: parent.studentIds } }, NO_ID).lean();
-    const token = jwt.sign({ sub: parent.id }, config.jwtSecret, { expiresIn: "30d" });
+    const token = jwt.sign({ sub: parent.id, v: parent.v ?? 0 }, config.jwtSecret, { expiresIn: "30d" });
     res.json({ token, parent: { id: parent.id, name: parent.name, relation: parent.relation, phone: parent.phone }, students });
   }));
 
   /* ---------- everything below needs a signed-in parent ---------- */
   const authed = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { sub } = jwt.verify((req.headers.authorization ?? "").replace(/^Bearer /, ""), config.jwtSecret) as { sub: string };
+      const { sub, v } = jwt.verify((req.headers.authorization ?? "").replace(/^Bearer /, ""), config.jwtSecret) as { sub: string; v?: number };
       const parent = await Parent.findOne({ id: sub }, NO_ID).lean();
-      if (!parent) throw new Error("gone");
+      if (!parent || (v ?? 0) !== ((parent as ParentDoc).v ?? 0)) throw new Error("gone");
       res.locals.parent = parent;
       next();
     } catch { next(new HttpError(401, "Please sign in again.")); }
@@ -146,17 +148,13 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
     res.status(204).end();
   }));
 
-  // Attendance, marks and exams are only ever what the school has actually entered.
+  // Attendance and marks are only ever what the school has actually entered.
   app.get("/students/:id/performance", ...guard(async (req, res) => {
     const s = await child(req, res);
     const recs = (await Attendance.find({ studentId: s.id }, { status: 1 }).lean()) as { status: string }[];
     const present = recs.reduce((n, x) => n + (x.status === "present" ? 1 : x.status === "half_day" ? 0.5 : 0), 0);
     const terms = await realTerms(s.id as string, s.grade as string, s.section as string);
     res.json({ attendance: recs.length ? present / recs.length : 0, daysPresent: present, daysTotal: recs.length, terms });
-  }));
-  app.get("/students/:id/exams", ...guard(async (req, res) => {
-    const s = await child(req, res);
-    res.json(await examsForStudent(s.id as string, s.grade as string, s.section as string));
   }));
   app.get("/students/:id/fees", ...guard(async (req, res) => {
     const s = await child(req, res);

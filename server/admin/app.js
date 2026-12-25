@@ -152,7 +152,7 @@ function passwordView(forced) {
   return h("div", { class: "login-wrap" }, loginSide(), h("div", { class: "login-main" }, h("form", { class: "login", onsubmit: async (e) => {
     e.preventDefault(); err.textContent = "";
     if (nw.value !== nw2.value) { err.textContent = "The two new passwords don’t match."; return; }
-    try { await api("POST", "/password", { current: cur.value, next: nw.value }); me.mustChange = false; toast("Password changed"); render(); } catch (x) { err.textContent = x.message; }
+    try { const r = await api("POST", "/password", { current: cur.value, next: nw.value }); token = r.token; sessionStorage.setItem("admintoken", token); me.mustChange = false; toast("Password changed"); render(); } catch (x) { err.textContent = x.message; }
   } }, h("h2", {}, forced ? "Choose your password" : "Change password"), forced && h("p", { class: "mute", style: "margin:0" }, "Replace the temporary password with one only you know."),
     h("div", {}, h("label", {}, forced ? "Temporary password" : "Current password"), cur), h("div", {}, h("label", {}, "New password"), nw, h("div", { class: "hint" }, "At least 10 characters")), h("div", {}, h("label", {}, "New password again"), nw2),
     h("div", { class: "tools" }, h("button", { class: "btn" }, "Save password"), !forced && h("button", { type: "button", class: "btn ghost", onclick: () => { tab = "dashboard"; render(); } }, "Cancel")), err)));
@@ -221,7 +221,7 @@ const pages = {
       box.replaceChildren(tableOf(["Parent", "Mobile (sign-in)", "Children", ""], list.map((p) => h("tr", {},
         h("td", {}, h("div", { class: "person" }, h("div", { class: avClass(p.name) }, initials(p.name)), h("div", {}, p.name, h("small", {}, p.relation)))), h("td", {}, p.phone),
         h("td", {}, p.children.map((c) => h("div", {}, `${c.name} `, h("span", { class: "mute" }, `${c.admissionNo} · ${c.grade}-${c.section}`)))),
-        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => formDialog("Edit parent", [{ key: "name", label: "Name" }, { key: "relation", label: "Relation", type: "select", options: ["Father", "Mother", "Guardian"] },
+        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn ghost sm", onclick: () => guarded(async () => { if (await ask("Sign out this parent?", "Every phone signed in as " + p.name + " is signed out. They can sign in again with a new code.", "Sign out")) { await api("POST", "/parents/" + p.id + "/signout"); toast("Signed out"); } }) }, "Sign out app"), h("button", { class: "btn ghost sm", onclick: () => formDialog("Edit parent", [{ key: "name", label: "Name" }, { key: "relation", label: "Relation", type: "select", options: ["Father", "Mother", "Guardian"] },
           { key: "phone", label: "Mobile number", hint: "Changing it changes who can sign in for these children", full: true, max: 14 }], async (v) => { await api("PATCH", "/parents/" + p.id, v); toast("Saved"); load(); }, p) }, "Edit"))))), "No parents match."));
     }
     load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
@@ -260,29 +260,6 @@ const pages = {
       { key: "level", label: "Type", type: "select", options: ["urgent", "info"] }, { key: "hours", label: "Show for (hours)", type: "number", inputmode: "numeric", hint: "Between 1 and 72. You can end it earlier." },
       { key: "title", label: "Headline", full: true, max: 80, hint: "For example: School closed tomorrow" }, { key: "body", label: "Message", type: "textarea", full: true, max: 300 }],
       async (v) => { v.hours = Number(v.hours) || 12; await api("POST", "/alerts", v); toast("Alert sent to parents"); load(); }, { level: "urgent", hours: 12 }, "Send to all parents") }, icon("plus"), "New alert")), panel(null, box));
-  },
-
-  async exams() {
-    const box = h("div", {}, skeleton());
-    const day = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-    const cls = (x) => "Class " + x.grade + (x.section ? "-" + x.section : " (all)");
-    let last = {};
-    async function load() {
-      const list = await api("GET", "/exams");
-      box.replaceChildren(tableOf(["Date", "Class", "Paper", "Time and room", ""], list.map((x) => h("tr", {},
-        h("td", {}, day(x.date)), h("td", {}, cls(x)),
-        h("td", {}, h("b", {}, x.subject), h("div", { class: "mute" }, x.title + (x.syllabus ? ": " + x.syllabus : ""))),
-        h("td", {}, x.time + (x.room ? ", " + x.room : "")),
-        h("td", {}, h("div", { class: "acts" }, h("button", { class: "btn danger sm", onclick: () => guarded(async () => { if (await ask("Remove this paper?", `${x.subject} on ${day(x.date)} will no longer show in the parent app.`, "Remove")) { await api("DELETE", "/exams/" + x.id); toast("Paper removed"); load(); } }) }, "Remove"))))), "No upcoming exams. Add each paper and it appears in the parent app."));
-    }
-    const add = () => formDialog("Add an exam paper", [
-      { key: "title", label: "Exam", max: 40, hint: "For example: PA-1 or Term 2" }, { key: "subject", label: "Subject", max: 40 },
-      { key: "grade", label: "Class", type: "select", options: GRADES }, { key: "section", label: "Section", type: "select", options: ["All", "A", "B", "C", "D", "E", "F"] },
-      { key: "date", label: "Date (Monday to Friday)", type: "date" }, { key: "time", label: "Time", max: 30, hint: "For example: 9:00 to 10:30" },
-      { key: "room", label: "Room (optional)", max: 30 }, { key: "syllabus", label: "Syllabus (optional)", type: "textarea", full: true, max: 400 }],
-      async (v) => { await api("POST", "/exams", { ...v, section: v.section === "All" ? "" : v.section }); last = { title: v.title, grade: v.grade, section: v.section, time: v.time, room: v.room }; toast("Paper added"); load(); }, last, "Add paper");
-    load().catch((x) => box.replaceChildren(h("div", { class: "err" }, x.message)));
-    return h("div", {}, pageHead("Exam schedule", "Upcoming papers for each class. Parents see them on the Exams screen. Results come from the marks teachers enter.", h("button", { class: "btn", onclick: add }, icon("plus"), "Add paper")), panel(null, box));
   },
 
   async gatepasses() {
@@ -796,7 +773,7 @@ async function ridersDialog(route, after) {
     h("div", { class: "tools" }, h("button", { class: "btn ghost", onclick: () => close() }, "Close"))), { wide: true });
 }
 
-const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["timetable", "Timetable", "table"], ["exams", "Exams", "log"], ["cover", "Cover", "swap"], ["staffleave", "Staff leave", "plane"], ["gatepasses", "Gate passes", "key"], ["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"], ["alerts", "Alerts", "bell"], ["consents", "Consent slips", "check"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
+const NAV = [["Overview", [["dashboard", "Dashboard", "home"]]], ["School", [["students", "Students", "students"], ["parents", "Parents", "parents"], ["staff", "Staff", "staff"], ["attendance", "Attendance", "check"], ["library", "Library", "book"]]], ["Operations", [["timetable", "Timetable", "table"], ["cover", "Cover", "swap"], ["staffleave", "Staff leave", "plane"], ["gatepasses", "Gate passes", "key"], ["fees", "Fees", "wallet"], ["transport", "Transport", "bus"], ["gallery", "Gallery", "image"]]], ["Communication", [["circulars", "Circulars", "circulars"], ["calendar", "Calendar", "calendar"], ["alerts", "Alerts", "bell"], ["consents", "Consent slips", "check"]]], ["Administration", [["logins", "Logins", "key"], ["school", "School profile", "school"], ["activity", "Activity log", "log"]]]];
 
 /* ---------- circular composer with live phone preview ---------- */
 function composer(existing, after) {

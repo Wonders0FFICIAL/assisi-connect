@@ -6,7 +6,7 @@ import { AppState } from "react-native";
  * The number people see in About. Raise it with every change that is pushed so a phone can be checked at a glance.
  * It is only a label. Which code runs is decided by the update the phone has downloaded.
  */
-export const APP_BUILD = "1.0.10";
+export const APP_BUILD = "1.0.11";
 
 /** Short text for About: which published update this phone is running. */
 export function updateLabel(): string {

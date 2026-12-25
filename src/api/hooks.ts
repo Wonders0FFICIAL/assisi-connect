@@ -30,7 +30,6 @@ function perChild<T>(key: string, fn: (id: string) => Promise<T>) {
   };
 }
 export const usePerformance = perChild("performance", api.performance);
-export const useExams = perChild("exams", api.exams);
 export const useTimetable = perChild("timetable", api.timetable);
 export const useMeetings = perChild("meetings", api.meetings);
 export const useGatePasses = perChild("gatepasses", api.gatePasses);

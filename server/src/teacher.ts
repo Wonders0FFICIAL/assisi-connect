@@ -45,14 +45,14 @@ export function teacherRouter() {
       if (a.role !== "teacher" || !a.staffId) throw new HttpError(403, "This sign-in is for teachers. Administrators use /admin.");
       await Admin.updateOne({ email }, { lastLogin: new Date() });
       const st = (await Staff.findOne({ id: a.staffId }, NO_ID).lean()) as Row | null;
-      res.json({ token: jwt.sign({ sub: a.email, aud: "teacher" }, config.jwtSecret, { expiresIn: "10h" }), teacher: publicMe(a, st) });
+      res.json({ token: jwt.sign({ sub: a.email, aud: "teacher", v: Number(a.v ?? 0) }, config.jwtSecret, { expiresIn: "10h" }), teacher: publicMe(a, st) });
     }));
 
   r.use(async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { sub } = jwt.verify((req.headers.authorization ?? "").replace(/^Bearer /, ""), config.jwtSecret, { audience: "teacher" }) as { sub: string };
+      const { sub, v } = jwt.verify((req.headers.authorization ?? "").replace(/^Bearer /, ""), config.jwtSecret, { audience: "teacher" }) as { sub: string; v?: number };
       const a = (await Admin.findOne({ email: sub }, NO_ID).lean()) as Row | null;
-      if (!a || a.disabled || a.role !== "teacher" || !a.staffId) throw new Error("gone");
+      if (!a || a.disabled || (v ?? 0) !== Number(a.v ?? 0) || a.role !== "teacher" || !a.staffId) throw new Error("gone");
       const st = (await Staff.findOne({ id: a.staffId }, NO_ID).lean()) as Row | null;
       if (!st) throw new Error("no staff");
       res.locals.account = a; res.locals.staff = st;
@@ -67,8 +67,8 @@ export function teacherRouter() {
     const a = res.locals.account as Row;
     if (!sameHash(hashPassword(b.current, a.salt).hash, a.hash)) throw new HttpError(400, "Your current password is not right.");
     if (b.next === b.current) throw new HttpError(400, "Choose a different password.");
-    await Admin.updateOne({ email: a.email }, { ...hashPassword(b.next), mustChange: false });
-    res.json({ ok: true });
+    await Admin.updateOne({ email: a.email }, { ...hashPassword(b.next), mustChange: false, $inc: { v: 1 } });
+    res.json({ ok: true, token: jwt.sign({ sub: a.email, aud: "teacher", v: Number(a.v ?? 0) + 1 }, config.jwtSecret, { expiresIn: "10h" }) });
   }));
 
   /* ---------- classes ---------- */

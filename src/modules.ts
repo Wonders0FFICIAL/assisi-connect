@@ -11,7 +11,6 @@ export const MODULES: Module[] = [
   { id: "leave", label: "Leave", href: "/leave", icon: "walk-outline", tone: "rose", keywords: "absence apply sick holiday request" },
   { id: "calendar", label: "Calendar", href: "/calendar", icon: "calendar-outline", tone: "sage", keywords: "events holidays dates" },
   { id: "performance", label: "Performance", href: "/performance", icon: "stats-chart-outline", tone: "sky", keywords: "marks grades report attendance" },
-  { id: "exams", label: "Exams", href: "/exams", icon: "document-text-outline", tone: "terracotta", keywords: "test timetable results" },
   { id: "transport", label: "Transport", href: "/transport", icon: "bus-outline", tone: "terracotta", keywords: "bus route attendant stops" },
   { id: "fees", label: "Fees", href: "/fees", icon: "receipt-outline", tone: "gold", keywords: "payment dues receipt" },
   { id: "gallery", label: "Gallery", href: "/gallery", icon: "images-outline", tone: "rose", keywords: "photos albums" },

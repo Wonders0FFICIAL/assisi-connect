@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/logo-mark.png" width="88" alt="Assisi emblem"></p>
 <h1 align="center">Assisi Connect</h1>
 <p align="center"><b>The parent app for Assisi Vidyaniketan Public School, Kakkanad.</b><br>
-Circulars, attendance, exams, fees, transport and school life, in one fast app.<br>
+Circulars, attendance, fees, transport and school life, in one fast app.<br>
 A cleaner replacement for Entab CampusCare.</p>
 
 <p align="center">
@@ -30,7 +30,6 @@ What a teacher or the office enters in a portal is what parents see in the app: 
 | 📢 **Circulars** | Notices with filters (All / Important / Unread / Saved), search, bookmarks, PDF attachments uploaded from the admin portal, share |
 | 🗓 **Calendar** | Month view with dots for exams, holidays, events and PTMs |
 | 📊 **Performance** | Attendance from the class teacher's register, class rank, subject-wise marks vs class average (entered by each subject teacher), term switcher |
-| 📝 **Exams** | Upcoming schedule with syllabus and room, plus past results |
 | 🚌 **Transport** | Live-style route timeline, “your stop”, one-tap call to driver/attendant |
 | 💳 **Fees** | Next payment, instalments, progress for the year, and **PDF receipts** you can save or share |
 | 📚 **Homework** | Diary by due date (overdue / today / tomorrow…), tick tasks off, teacher notes and attached worksheets, progress meter |
@@ -43,7 +42,7 @@ What a teacher or the office enters in a portal is what parents see in the app: 
 | 👨‍👩‍👧 **Multi-child** | Switch between children everywhere; add/remove anytime |
 | 🔔 **Notifications** | In-app inbox with unread badges |
 | 🔎 **Search** | One box across circulars, events, resources and sections |
-| ✨ **Smart banners** | Home carousel that adapts: important circulars, birthdays, exam countdown, next event and fees due, with a smooth parallax swipe |
+| ✨ **Smart banners** | Home carousel that adapts: important circulars, birthdays, next event and fees due, with a smooth parallax swipe |
 
 ➡ **Full walkthrough with screenshots: [docs/GUIDE.md](docs/GUIDE.md)**
 ➡ **How it’s built (for developers & AI tools): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**

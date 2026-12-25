@@ -4,13 +4,15 @@ import type { Api } from "./types";
  * REST client. Same endpoints the website uses (see docs/API.md).
  * Set EXPO_PUBLIC_API_URL to switch the app from mock data to your backend.
  */
-export function createHttpApi(baseUrl: string, getToken: () => string | null): Api {
+export function createHttpApi(baseUrl: string, getToken: () => string | null, onSignedOut: () => void): Api {
   async function req<T>(path: string, init?: RequestInit): Promise<T> {
     const token = getToken();
     const res = await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
       ...init,
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.headers ?? {}) },
     });
+    // The school ended this session (number changed, signed out by the office, or it simply expired).
+    if (res.status === 401 && token && token === getToken()) onSignedOut();
     if (!res.ok) {
       let msg = `Request failed (${res.status})`;
       try {
@@ -42,7 +44,6 @@ export function createHttpApi(baseUrl: string, getToken: () => string | null): A
     consents: (s) => req(`/students/${s}/consents`),
     answerConsent: (s, c, answer) => post(`/students/${s}/consents/${c}`, { answer }),
     performance: (s) => req(`/students/${s}/performance`),
-    exams: (s) => req(`/students/${s}/exams`),
     transport: (s) => req(`/students/${s}/transport`),
     timetable: (s) => req(`/students/${s}/timetable`),
     fees: (s) => req(`/students/${s}/fees`),

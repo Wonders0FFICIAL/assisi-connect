@@ -8,9 +8,8 @@ import { config } from "./config";
 import { HttpError } from "./errors";
 import { loginLimits } from "./limits";
 import { rawBody, saveUpload } from "./files";
-import { Admin, Alert, Attendance, AuditLog, Circular, Doc, Event, Notification, Resource, Parent, Staff, Student, StudentData } from "./models";
+import { Admin, Alert, Attendance, AuditLog, Circular, Doc, Event, Notification, Resource, Otp, Parent, Staff, Student, StudentData } from "./models";
 import { sortFaculty } from "../../src/lib/faculty";
-import { mountAdminExams } from "./exams";
 import { applyStructureTo, mountOffice } from "./office";
 import { mountAdminPlan } from "./plan";
 import { mountAdminRequests } from "./requests";
@@ -50,7 +49,7 @@ async function createStudent(b: StudentIn) {
   const ct = (await Staff.findOne({ classTeacherOf: `${b.grade}-${b.section}` }).lean()) as { name?: string } | null;
   const s = { id, admissionNo: b.admissionNo, name: b.name, grade: b.grade, section: b.section, rollNo: b.rollNo, house: b.house, dob: b.dob, classTeacher: ct?.name };
   await Student.create(s);
-  if (!(await Parent.exists({ phone: b.parentPhone }))) await Parent.create({ id: "p-" + b.parentPhone, name: b.parentName, relation: b.relation, phone: b.parentPhone, studentIds: [id], linked: [id] });
+  if (!(await Parent.exists({ phone: b.parentPhone }))) await Parent.create({ id: (await Parent.exists({ id: "p-" + b.parentPhone })) ? "p-" + crypto.randomBytes(8).toString("hex") : "p-" + b.parentPhone, name: b.parentName, relation: b.relation, phone: b.parentPhone, studentIds: [id], linked: [id] });
   else await Parent.updateOne({ phone: b.parentPhone }, { $addToSet: { studentIds: id, linked: id } });
   await applyStructureTo(id, b.grade); // fees appear once the office has set the class fee structure
   return s;
@@ -71,14 +70,14 @@ export function adminRouter() {
       if (a.disabled) throw new HttpError(403, "This account has been turned off. Ask the school office.");
       if (a.role !== "admin") throw new HttpError(403, "This portal is for school administrators. Teacher sign-in is coming soon.");
       await Admin.updateOne({ email }, { lastLogin: new Date() });
-      res.json({ token: jwt.sign({ sub: a.email, aud: "admin" }, config.jwtSecret, { expiresIn: "8h" }), admin: publicAccount(a) });
+      res.json({ token: jwt.sign({ sub: a.email, aud: "admin", v: Number(a.v ?? 0) }, config.jwtSecret, { expiresIn: "8h" }), admin: publicAccount(a) });
     }));
 
   r.use(async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { sub } = jwt.verify((req.headers.authorization ?? "").replace(/^Bearer /, ""), config.jwtSecret, { audience: "admin" }) as { sub: string };
+      const { sub, v } = jwt.verify((req.headers.authorization ?? "").replace(/^Bearer /, ""), config.jwtSecret, { audience: "admin" }) as { sub: string; v?: number };
       const a = (await Admin.findOne({ email: sub }, NO_ID).lean()) as Row | null;
-      if (!a || a.disabled || a.role !== "admin") throw new Error("gone");
+      if (!a || a.disabled || (v ?? 0) !== Number(a.v ?? 0) || a.role !== "admin") throw new Error("gone");
       res.locals.admin = a;
       if (a.mustChange && !["/me", "/password"].includes(req.path)) throw new HttpError(403, "Choose a new password first.");
       next();
@@ -92,9 +91,9 @@ export function adminRouter() {
     const a = res.locals.admin as Row;
     if (!sameHash(hashPassword(b.current, a.salt as string).hash, a.hash as string)) throw new HttpError(400, "Your current password is not right.");
     if (b.next === b.current) throw new HttpError(400, "Choose a different password.");
-    await Admin.updateOne({ email: a.email }, { ...hashPassword(b.next), mustChange: false });
+    await Admin.updateOne({ email: a.email }, { ...hashPassword(b.next), mustChange: false, $inc: { v: 1 } });
     await audit(res, "password.change", String(a.email));
-    res.json({ ok: true });
+    res.json({ ok: true, token: jwt.sign({ sub: a.email, aud: "admin", v: Number(a.v ?? 0) + 1 }, config.jwtSecret, { expiresIn: "8h" }) });
   }));
 
   r.get("/dashboard", wrap(async (_req, res) => {
@@ -173,8 +172,17 @@ export function adminRouter() {
     const cur = (await Parent.findOne({ id: req.params.id }).lean()) as Row | null;
     if (!cur) throw new HttpError(404, "Parent not found.");
     if (b.phone !== cur.phone && (await Parent.exists({ phone: b.phone }))) throw new HttpError(409, "Another parent already uses this mobile number.");
-    await Parent.updateOne({ id: req.params.id }, b);
+    const moved = b.phone !== cur.phone;
+    await Parent.updateOne({ id: req.params.id }, moved ? { ...b, $inc: { v: 1 } } : b); // a new number signs the old phone out
+    if (moved) await Otp.deleteMany({ phone: cur.phone });
     await audit(res, "parent.update", String(req.params.id), { from: cur.phone, to: b.phone });
+    res.json({ ok: true });
+  }));
+
+  r.post("/parents/:id/signout", wrap(async (req, res) => {
+    const out = await Parent.updateOne({ id: req.params.id }, { $inc: { v: 1 } });
+    if (!out.matchedCount) throw new HttpError(404, "Parent not found.");
+    await audit(res, "parent.signout", String(req.params.id));
     res.json({ ok: true });
   }));
 
@@ -352,7 +360,7 @@ export function adminRouter() {
     const email = String(req.params.email).toLowerCase();
     if (!(await Admin.exists({ email }))) throw new HttpError(404, "Account not found.");
     const password = tempPassword();
-    await Admin.updateOne({ email }, { ...hashPassword(password), mustChange: true });
+    await Admin.updateOne({ email }, { ...hashPassword(password), mustChange: true, $inc: { v: 1 } });
     await audit(res, "account.reset", email);
     res.json({ email, tempPassword: password });
   }));
@@ -360,7 +368,7 @@ export function adminRouter() {
     const email = String(req.params.email).toLowerCase();
     const b = parse(z.object({ disabled: z.boolean() }), req.body);
     if (email === res.locals.admin.email) throw new HttpError(400, "You can’t turn off your own account.");
-    const out = await Admin.updateOne({ email }, { disabled: b.disabled });
+    const out = await Admin.updateOne({ email }, b.disabled ? { disabled: true, $inc: { v: 1 } } : { disabled: false });
     if (!out.matchedCount) throw new HttpError(404, "Account not found.");
     await audit(res, b.disabled ? "account.disable" : "account.enable", email);
     res.json({ ok: true });
@@ -370,6 +378,5 @@ export function adminRouter() {
   mountOffice(r, { wrap, parse, audit, esc });
   mountAdminPlan(r, { wrap, parse, audit, esc });
   mountAdminRequests(r, { wrap, parse, audit });
-  mountAdminExams(r, audit);
   return r;
 }

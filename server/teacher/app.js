@@ -135,7 +135,7 @@ function passwordView(forced) {
   return h("div", { class: "login-wrap" }, loginSide(), h("div", { class: "login-main" }, h("form", { class: "login", onsubmit: async (e) => {
     e.preventDefault(); err.textContent = "";
     if (nw.value !== nw2.value) { err.textContent = "The two new passwords don’t match."; return; }
-    try { await api("POST", "/password", { current: cur.value, next: nw.value }); me.mustChange = false; tab = "today"; toast("Password changed"); render(); } catch (x) { err.textContent = x.message; }
+    try { const r = await api("POST", "/password", { current: cur.value, next: nw.value }); token = r.token; sessionStorage.setItem("teachertoken", token); me.mustChange = false; tab = "today"; toast("Password changed"); render(); } catch (x) { err.textContent = x.message; }
   } }, h("h2", {}, forced ? "Choose your password" : "Change password"), forced && h("p", { class: "mute", style: "margin:0" }, "Replace the temporary password with one only you know."),
     h("div", {}, h("label", {}, forced ? "Temporary password" : "Current password"), cur), h("div", {}, h("label", {}, "New password"), nw, h("div", { class: "hint" }, "At least 10 characters")), h("div", {}, h("label", {}, "New password again"), nw2),
     h("div", { class: "tools" }, h("button", { class: "btn" }, "Save password"), !forced && h("button", { type: "button", class: "btn ghost", onclick: () => go("today") }, "Cancel")), err)));
