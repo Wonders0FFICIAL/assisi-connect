@@ -19,24 +19,25 @@ export default function Performance() {
   return (
     <Screen state={q} title="Performance">
       <StudentSwitcher />
-      {isLoading || !data || !t ? <SkeletonList n={3} h={100} /> : (
+      {isLoading || !data ? <SkeletonList n={3} h={100} /> : (
         <>
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Card style={{ flex: 1, gap: 6 }}>
               <T v="label">ATTENDANCE</T>
-              <T v="display" style={{ color: colors.sage }}>{Math.round(data.attendance * 100)}%</T>
+              <T v="display" style={{ color: colors.sage }}>{data.daysTotal ? `${Math.round(data.attendance * 100)}%` : "-"}</T>
               <ProgressBar value={data.attendance} tone="sage" />
-              <T v="small">{data.daysPresent} of {data.daysTotal} days</T>
+              <T v="small">{data.daysTotal ? `${data.daysPresent} of ${data.daysTotal} days` : "Not marked yet"}</T>
             </Card>
-            <Card style={{ flex: 1, gap: 6 }}>
+            {t && <Card style={{ flex: 1, gap: 6 }}>
               <T v="label">CLASS RANK</T>
               <T v="display">#{t.rank}</T>
               <T v="small">of {t.classSize} students</T>
               <T v="small" style={{ fontFamily: fonts.bold, color: colors.goldDeep }}>{pct}% overall</T>
-            </Card>
+            </Card>}
           </View>
 
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          {!t ? <Empty icon="school-outline" title="No marks yet" hint="Marks appear here once teachers enter them." /> : <>
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             {data.terms.map((x, i) => <Chip key={x.term} label={x.term} active={i === term} onPress={() => setTerm(i)} />)}
           </View>
 
@@ -64,6 +65,7 @@ export default function Performance() {
               );
             })}
           </Card>
+          </>}
         </>
       )}
       {!isLoading && !data && <Empty title="No results yet" />}

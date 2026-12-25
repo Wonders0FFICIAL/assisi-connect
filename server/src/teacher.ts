@@ -1,12 +1,12 @@
 /** Teacher portal API, mounted at /teacher/api. Teachers sign in with the email + password the office gave them. */
 import crypto from "node:crypto";
 import { Router, type NextFunction, type Request, type Response } from "express";
-import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { hashPassword } from "./admin";
 import { config } from "./config";
 import { HttpError } from "./errors";
+import { loginLimits } from "./limits";
 import { rawBody, saveUpload } from "./files";
 import { mountTeacherPlan, sectionGrades } from "./plan";
 import { mountTeacherRequests } from "./requests";
@@ -35,7 +35,7 @@ export function teacherRouter() {
   const audit = (res: Response, action: string, target: string, detail?: unknown) => AuditLog.create({ at: new Date(), admin: (res.locals.account as Row).email, action, target, detail });
   const publicMe = (a: Row, st: Row | null) => ({ email: a.email, name: a.name, mustChange: !!a.mustChange, subject: st?.subject, titles: st?.titles ?? [], classTeacherOf: st?.classTeacherOf ?? null, classes: st?.classes ?? [], sectionHead: !!st && sectionGrades(st).length > 0, hod: !!st && (st.titles ?? []).some((t: string) => /^Head of /i.test(t)) });
 
-  r.post("/login", rateLimit({ windowMs: 15 * 60_000, limit: 10, keyGenerator: (req) => ipKeyGenerator(req.ip ?? "0.0.0.0"), message: { message: "Too many sign-in attempts. Try again in 15 minutes." } }),
+  r.post("/login", ...loginLimits(),
     wrap(async (req, res) => {
       const { email, password } = parse(z.object({ email: z.string().email().toLowerCase(), password: z.string().min(1).max(200) }), req.body);
       const a = (await Admin.findOne({ email }).lean()) as Row | null;

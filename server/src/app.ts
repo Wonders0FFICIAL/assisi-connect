@@ -9,6 +9,8 @@ import { z } from "zod";
 import { adminRouter } from "./admin";
 import { teacherRouter } from "./teacher";
 import { config } from "./config";
+import { examsForStudent } from "./exams";
+import { apiLimits } from "./limits";
 import { HttpError } from "./errors";
 import { absolutize, originOf, serveFile } from "./files";
 import { buildFees, fromStored } from "./fees";
@@ -63,7 +65,7 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(",") }));
   app.use(express.json({ limit: "50kb" }));
-  app.use(rateLimit({ windowMs: 60_000, limit: opts.requestsPerMinute ?? 120, standardHeaders: true, legacyHeaders: false }));
+  app.use(apiLimits(opts.requestsPerMinute));
 
   app.get("/health", (_req, res) => { res.json({ ok: true }); });
   app.get("/files/:id/:name", wrap(serveFile));
@@ -144,28 +146,18 @@ export function createApp(opts: { requestsPerMinute?: number } = {}) {
     res.status(204).end();
   }));
 
-  const kind = (name: string) => guard(async (req, res) => {
-    const s = await child(req, res);
-    const row = await StudentData.findOne({ studentId: s.id, kind: name }, NO_ID).lean();
-    if (!row) throw new HttpError(404, "Not available yet.");
-    res.json(row.data);
-  });
+  // Attendance, marks and exams are only ever what the school has actually entered.
   app.get("/students/:id/performance", ...guard(async (req, res) => {
     const s = await child(req, res);
-    const row = await StudentData.findOne({ studentId: s.id, kind: "performance" }, NO_ID).lean();
-    if (!row) throw new HttpError(404, "Not available yet.");
-    // once the class teacher has marked attendance, the real register replaces the placeholder numbers
     const recs = (await Attendance.find({ studentId: s.id }, { status: 1 }).lean()) as { status: string }[];
-    let out = row.data as Record<string, unknown>;
-    if (recs.length) {
-      const present = recs.reduce((n, x) => n + (x.status === "present" ? 1 : x.status === "half_day" ? 0.5 : 0), 0);
-      out = { ...out, attendance: present / recs.length, daysPresent: present, daysTotal: recs.length };
-    }
-    // once teachers have entered marks for this child, those replace the placeholder terms
+    const present = recs.reduce((n, x) => n + (x.status === "present" ? 1 : x.status === "half_day" ? 0.5 : 0), 0);
     const terms = await realTerms(s.id as string, s.grade as string, s.section as string);
-    res.json(terms.length ? { ...out, terms } : out);
+    res.json({ attendance: recs.length ? present / recs.length : 0, daysPresent: present, daysTotal: recs.length, terms });
   }));
-  app.get("/students/:id/exams", ...kind("exams"));
+  app.get("/students/:id/exams", ...guard(async (req, res) => {
+    const s = await child(req, res);
+    res.json(await examsForStudent(s.id as string, s.grade as string, s.section as string));
+  }));
   app.get("/students/:id/fees", ...guard(async (req, res) => {
     const s = await child(req, res);
     res.json(buildFees(fromStored((await StudentData.findOne({ studentId: s.id, kind: "fees" }).lean())?.data)));

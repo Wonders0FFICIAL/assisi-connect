@@ -294,3 +294,20 @@ input[aria-invalid=true] { border-color:var(--danger); }
   .stack .table tbody tr:hover td { background:none; }
   .stack .acts { justify-content:flex-start; }
 }
+
+.ttcell b, .ttcell span { display:block; }
+@media (max-width:640px) {
+  .cards table, .cards tbody { display:block; width:100%; }
+  .cards thead { display:none; }
+  .cards .table tr { display:grid; gap:6px; padding:14px 16px; border-bottom:1px solid var(--line); }
+  .cards .table tr:last-child { border-bottom:0; }
+  .cards .table td, .cards .table td:first-child { display:block; padding:0; border:0; white-space:normal; overflow-wrap:anywhere; min-width:0; }
+  .cards .table td:empty { display:none; }
+  .cards .table td[data-label]::before { content:attr(data-label); display:block; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
+  .cards .table tbody tr:hover td { background:none; }
+  .cards .acts { justify-content:flex-start; flex-wrap:wrap; }
+}
+@media (max-width:640px) {
+  .att .cards .table td[data-label]::before { content:none; }
+  .cards .pill { white-space:normal; }
+}

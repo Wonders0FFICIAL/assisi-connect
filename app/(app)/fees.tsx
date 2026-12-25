@@ -1,11 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Alert, Platform, View } from "react-native";
+import { Alert, View } from "react-native";
 import { useActiveStudent, useFees } from "../../src/api/hooks";
 import { daysFromToday, fmt, fmtShort, inr } from "../../src/lib/dates";
 import { shareReceipt } from "../../src/lib/receipt";
 import { colors, Tone } from "../../src/theme";
-import { Button, Card, Empty, IconTile, Pill, ProgressBar, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
+import { Card, Empty, IconTile, Pill, ProgressBar, Screen, SectionTitle, SkeletonList, T } from "../../src/ui/primitives";
 import { StudentSwitcher } from "../../src/ui/StudentSwitcher";
 
 const STATUS: Record<string, { tone: Tone; label: string }> = {
@@ -26,12 +26,6 @@ export default function Fees() {
   }
   const due = data?.installments.find((i) => i.status === "due" || i.status === "overdue");
 
-  function pay() {
-    const msg = "Online payment will be enabled once the school’s payment gateway is connected.";
-    if (Platform.OS === "web") (globalThis as { alert?: (m: string) => void }).alert?.(msg);
-    else Alert.alert("Coming soon", msg);
-  }
-
   return (
     <Screen state={q} title="Fees">
       <StudentSwitcher />
@@ -46,7 +40,7 @@ export default function Fees() {
               <T v="caption" style={{ color: "rgba(255,255,255,0.7)" }}>Paid {inr(data.paid)}</T>
               <T v="caption" style={{ color: "rgba(255,255,255,0.7)" }}>Yearly {inr(data.totalAnnual)}</T>
             </View>
-            {due && <Button label={`Pay ${inr(due.amount)}`} icon="card-outline" onPress={pay} />}
+            {due && <T v="small" style={{ color: colors.goldBright }}>Pay at the school office. Your receipt appears here once it is recorded.</T>}
           </Card>
 
           <SectionTitle title="Instalments" />

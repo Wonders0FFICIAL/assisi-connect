@@ -69,7 +69,12 @@ function filePicker(initial, onChange) {
 }
 
 const pageHead = (title, sub, ...tools) => h("div", { class: "top" }, h("div", {}, h("h1", {}, title), sub && h("p", {}, sub)), h("div", { class: "tools" }, tools));
-const tableOf = (heads, bodyRows, empty) => bodyRows.length ? h("div", { class: "wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows))) : h("div", { class: "empty" }, icon("inbox"), h("p", {}, empty));
+// On phones each row becomes a card, so every cell carries its column name (see .cards in style.css).
+const tableOf = (heads, bodyRows, empty) => {
+  if (!bodyRows.length) return h("div", { class: "empty" }, icon("inbox"), h("p", {}, empty));
+  for (const tr of bodyRows) [...tr.children].forEach((td, i) => { if (i && heads[i]) td.dataset.label = heads[i]; });
+  return h("div", { class: "wrap cards" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, bodyRows)));
+};
 const guarded = async (fn) => { try { await fn(); } catch (x) { toast(x.message); } };
 const go = (t) => { tab = t; render(); };
 

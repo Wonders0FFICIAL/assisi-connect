@@ -25,3 +25,5 @@
 .slotform { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-top:12px; }
 .slotform > div { flex:1; min-width:130px; }
 @media (max-width:640px) { .slotform .btn { width:100%; justify-content:center; } }
+
+.ttcell b, .ttcell span { display:block; }

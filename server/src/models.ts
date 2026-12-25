@@ -35,6 +35,8 @@ export const Meeting = make("Meeting", { id: { type: String, unique: true }, sta
 export const GatePass = make("GatePass", { id: { type: String, unique: true }, studentId: { type: String, index: true }, classKey: { type: String, index: true }, date: { type: String, index: true }, time: String, pickupBy: String, relation: String, reason: String, status: String, code: String, decidedBy: String, decidedAt: String, collectedAt: String, createdAt: String });
 export const Consent = make("Consent", { id: { type: String, unique: true }, title: String, body: String, eventDate: String, deadline: String, grades: [String], createdAt: String });
 export const ConsentReply = make("ConsentReply", { consentId: { type: String, index: true }, studentId: String, answer: String, by: String, at: String }, (s) => s.index({ consentId: 1, studentId: 1 }, { unique: true }));
+/** One paper in an exam schedule, entered by the office. section "" means every section of the class. */
+export const Exam = make("Exam", { id: { type: String, unique: true }, grade: String, section: String, title: String, subject: String, date: String, time: String, room: String, syllabus: String }, (s) => s.index({ grade: 1, date: 1 }));
 export const Resource = make("Resource", { id: String }, (s) => s.set("strict", false));
 export const Album = make("Album", { id: String, date: String }, (s) => s.set("strict", false));
 export const Homework = make("Homework", { id: String, class: { type: String, index: true }, due: String }, (s) => s.set("strict", false));

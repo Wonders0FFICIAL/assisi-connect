@@ -95,6 +95,8 @@ await call("POST", "/auth/otp", { admissionNo: "9001X", phone: "9876500001" });
 const nv = await call("POST", "/auth/verify", { admissionNo: "9001X", phone: "9876500001", code: lastOtp });
 ok("new parent can sign in", nv.status === 200 && nv.json.students.length === 1);
 const NT = nv.json.token as string;
+const np = (await call("GET", "/students/st-9001x/performance", undefined, NT)).json, ne = (await call("GET", "/students/st-9001x/exams", undefined, NT)).json;
+ok("a new student has no invented marks, attendance or exams", np.terms.length === 0 && np.daysTotal === 0 && ne.upcoming.length === 0 && ne.results.length === 0);
 ok("edit student", (await call("PATCH", "/admin/api/students/st-9001x", { house: "Blue" }, A)).json.house === "Blue");
 
 const imp = await call("POST", "/admin/api/students/import", { rows: [
@@ -270,8 +272,21 @@ const pf = (await call("GET", `/students/${april}/performance`, undefined, T)).j
 const pa1 = pf.terms.find((x: { term: string }) => x.term === "PA-1");
 const sub = pa1?.subjects.find((x: { subject: string }) => x.subject === ct!.subject);
 ok("parent sees the real marks with class average and rank", pf.terms.length === 1 && sub.marks === 42 && sub.max === 50 && sub.classAvg === 36 && pa1.rank === 1 && pa1.classSize === 2);
+const res = (await call("GET", `/students/${april}/exams`, undefined, T)).json.results;
+ok("exam result is worked out from the marks", res.length === 1 && res[0].title === "PA-1" && res[0].percent === 84 && res[0].grade === "A");
 ok("marks sheet remembers the maximum", (await call("GET", `${TL}/marks?class=${cls}&term=PA-1`, undefined, CT)).json.max === 50);
-ok("blank clears a mark", (await call("POST", `${TL}/marks`, { class: cls, term: "PA-1", max: 50, records: mrec(null, 30) }, CT)).json.blank === 1 && (await call("GET", `/students/${april}/performance`, undefined, T)).json.terms.length > 1);
+ok("blank clears a mark", (await call("POST", `${TL}/marks`, { class: cls, term: "PA-1", max: 50, records: mrec(null, 30) }, CT)).json.blank === 1 && (await call("GET", `/students/${april}/performance`, undefined, T)).json.terms.length === 0);
+const nextWeekday = (n: number) => { let d = todayIST(n); while ([0, 6].includes(new Date(d + "T00:00:00Z").getUTCDay())) d = todayIST(++n); return d; };
+const saturday = (() => { let n = 1; while (new Date(todayIST(n) + "T00:00:00Z").getUTCDay() !== 6) n++; return todayIST(n); })();
+const paper = { grade: "9", section: "", title: "Term 2", subject: "English", date: nextWeekday(3), time: "9:00 to 10:30", room: "", syllabus: "Unit 4" };
+const ex = await call("POST", "/admin/api/exams", paper, A);
+ok("office adds an exam paper", ex.status === 201);
+ok("same paper for one section is a duplicate", (await call("POST", "/admin/api/exams", { ...paper, section: "B" }, A)).status === 409);
+ok("no exams on a Saturday", (await call("POST", "/admin/api/exams", { ...paper, subject: "Hindi", date: saturday }, A)).status === 400);
+ok("no exams in the past", (await call("POST", "/admin/api/exams", { ...paper, subject: "Hindi", date: "2020-01-06" }, A)).status === 400);
+const shown = (await call("GET", `/students/${april}/exams`, undefined, T)).json;
+ok("parent sees the paper, and no result once the mark is cleared", shown.upcoming.length === 1 && shown.upcoming[0].subject === "English" && shown.results.length === 0);
+ok("office removes a paper", (await call("DELETE", `/admin/api/exams/${ex.json.id}`, undefined, A)).status === 204 && (await call("GET", `/students/${april}/exams`, undefined, T)).json.upcoming.length === 0);
 const aud2 = (await call("GET", "/admin/api/audit", undefined, A)).json as { action: string }[];
 ok("marks entry is in the activity log", aud2.some((x) => x.action === "marks.save") && aud2.some((x) => x.action === "file.upload"));
 await Mark.deleteMany({}); await FileDoc.deleteMany({}); await Resource.deleteMany({ id: rs.json.id });
@@ -431,6 +446,20 @@ ok("delete consent slip", (await call("DELETE", `/admin/api/consents/${cs.json.i
 await Admin.deleteMany({ email: { $in: ["test-admin@example.com", "test-teacher@example.com", "test-ct@example.com", "test-other@example.com", "test-phrase@example.com"] } });
 
 console.log = log;
+{
+  const lim = createApp({ requestsPerMinute: 3 }).listen(0);
+  const L = `http://127.0.0.1:${(lim.address() as { port: number }).port}`;
+  const hit = async (path: string, token: string) => (await fetch(L + path, { headers: { Authorization: "Bearer " + token } })).status;
+  const one = [await hit("/health", "a"), await hit("/health", "a"), await hit("/health", "a"), await hit("/health", "a")];
+  ok("a busy session is slowed down", one.join() === "200,200,200,429");
+  ok("another session on the same address is not affected", (await hit("/health", "b")) === 200);
+  const login = async (email: string) => (await fetch(L + "/admin/api/login", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + crypto.randomUUID() }, body: JSON.stringify({ email, password: "wrong-password" }) })).status;
+  let last = 0;
+  for (let i = 0; i < 11; i++) last = await login("guess@example.com");
+  ok("repeated wrong passwords are blocked", last === 429);
+  ok("other accounts can still sign in from that address", (await login("someone@example.com")) === 401);
+  lim.close();
+}
 server.close(); await mongoose.disconnect();
 console.log(fails ? `${fails} FAILED` : "All passed");
 process.exit(fails ? 1 : 0);

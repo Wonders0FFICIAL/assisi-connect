@@ -8,14 +8,14 @@ import { TEACHERS } from "../../src/api/staff";
 import { addDays } from "../../src/lib/dates";
 import { config } from "./config";
 import * as content from "./content";
-import { Album, Attendance, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Alert, Consent, ConsentReply, GatePass, Meeting, Period, Resource, Route, Staff, Student, StudentData } from "./models";
-import { examsFor, feesFor, homeworkFor, performanceFor } from "./studentContent";
+import { Album, Attendance, Exam, Circular, Doc, Event, Feedback, Homework, Leave, Mark, Notification, Otp, Parent, Alert, Consent, ConsentReply, GatePass, Meeting, Period, Resource, Route, Staff, Student, StudentData } from "./models";
+import { feesFor, homeworkFor } from "./studentContent";
 import { fromStored, toStored } from "./fees";
 import { buildTimetable } from "./timetableSeed";
 
 export async function seed() {
   const reset = process.argv.includes("--reset");
-  const models = [Student, Parent, Staff, Otp, Circular, Event, Notification, Resource, Album, Homework, Leave, StudentData, Feedback, Attendance, Mark, Route, Period, Alert, Consent, ConsentReply, GatePass, Meeting];
+  const models = [Exam, Student, Parent, Staff, Otp, Circular, Event, Notification, Resource, Album, Homework, Leave, StudentData, Feedback, Attendance, Mark, Route, Period, Alert, Consent, ConsentReply, GatePass, Meeting];
   if (await Student.estimatedDocumentCount()) {
     if (!reset) throw new Error("The database already has students. Run `npm run seed -- --reset` to empty the Assisi collections and load the sample school again.");
     for (const m of models) await m.deleteMany({});
@@ -42,8 +42,6 @@ export async function seed() {
   for (const [key, data] of [["school", content.schoolInfo()]] as const) await Doc.updateOne({ key }, { $setOnInsert: { key, data } }, { upsert: true });
 
   await StudentData.insertMany(students.flatMap((s) => [
-    { studentId: s.id, kind: "performance", data: performanceFor(s.id) },
-    { studentId: s.id, kind: "exams", data: examsFor(s.id, s.grade, s.section) },
   ]));
   // Only the demo parent's children get sample fees and a bus route; every other student starts empty until the office fills it in.
   await StudentData.insertMany(own.map((id) => ({ studentId: id, kind: "fees", data: toStored(fromStored(feesFor(students.find((s) => s.id === id)!.grade))) })));

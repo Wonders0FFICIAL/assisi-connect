@@ -42,6 +42,7 @@ Parents work the same way: the office adds a student with the parent's mobile nu
 | Attendance | Every class for a chosen day: class teacher, marked or not, present, absent, half day. To change a student's day (after the teacher's 48 hours) use **Students**, then **Attendance** on the row. A reason is required and it is logged. |
 | Library | Study material parents see under Resources in the app: upload a file (PDF, image, Word, Excel, PowerPoint, up to 8 MB) or add a web or video link. Choose **who it is for** (whole school or chosen classes); a Class 9 parent never sees Class 8 material |
 | Timetable | Choose a class and click a period to add a subject and teacher; a period can hold several subjects (language groups) and can be repeated into the next period for double periods. The grid shows the real period times and breaks. School runs Monday to Friday, nine periods, with a tenth Special class for Class 9 and above (until 3:30 pm). **Copy a day** repeats one day across the week, **Import CSV** loads many at once (columns `class,day,period,subject,teacher`, teacher by full name), **View a teacher instead** shows one teacher's week. A teacher cannot be put in two classes in the same period. |
+| Exams | Add each paper (exam, subject, class and section, date on a school day, time, room, syllabus). Parents see upcoming papers on the Exams screen. Results are worked out from the marks teachers enter |
 | Staff leave | Teacher leave that is waiting for the Vice Principal's office (HoDs' own leave and departments without an HoD), or everything. Approving tells the section heads. |
 | Cover | Pick a date, see every period of teachers on approved leave and choose a free teacher for each. Section heads can do the same from the teacher portal for their grades. |
 | Fees | **Class fee structure**: pick the classes that pay the same fees and enter the instalments (name, amount, due date). **Open** a student to record a payment (amount, mode, reference), remove a mistaken receipt or change that one student's schedule. Paid, due and overdue are worked out automatically from the receipts and due dates. |
@@ -53,20 +54,16 @@ Parents work the same way: the office adds a student with the parent's mobile nu
 
 ## Things to know
 
-- **Sample marks.** A new student gets placeholder exams so the parent app has something to show. Marks come from teachers. **Fees start empty**: set the class fee structure first and every student in that class gets it, including students added later.
+- **Nothing is made up.** Attendance, marks, results and the exam schedule show only what the school has entered; until then the app says so. **Fees start empty**: set the class fee structure first and every student in that class gets it, including students added later.
 - **Storage.** Photos and files live in the free MongoDB Atlas database (512 MB). Photos are shrunk to roughly 300 KB each, so a few thousand fit. Delete old albums at year end.
 - **Bus times** are the morning pick-up times. The app marks stops as done or next by the current time in India.
 - **Deleting a student** removes their data and the parent loses access to that child.
-- **Security:** sign-in is limited to 10 tries per 15 minutes, sessions last 8 hours, a turned-off account is locked out immediately, and all text from the server is shown as plain text. Use the portal only over **https** once online (Render does this). Give each person their own login, because the activity log records who did what.
+- **Security:** sign-in is limited to 10 wrong tries per account every 15 minutes, sessions last 8 hours, a turned-off account is locked out immediately, and all text from the server is shown as plain text. Use the portal only over **https** once online (Render does this). Give each person their own login, because the activity log records who did what.
 - If you ever lose every admin login, set `ADMIN_EMAIL` / `ADMIN_PASSWORD` again and run `npm run create-admin` once (it asks in the console and can reset a password).
 
 ## Not built yet
 
-Online fee payment, class and timetable setup, editing staff titles, scheduled circulars, and the teacher portal (see `docs/PORTALS.md`).
-
-## Status
-
-The page was tested in a headless browser with fake data (sign in, forced password change, dashboard, composer with audience, CSV import, login reset, at desktop and phone width and in dark mode). The server side is written and type-checked, and `npm test` has about 50 admin checks, but they need a real database, so run them on your computer (step 5 of `docs/BACKEND_SETUP.md`).
+Online fee payment, class setup, editing staff titles and scheduled circulars (see `docs/PORTALS.md`).
 
 ## Emergency alerts
 

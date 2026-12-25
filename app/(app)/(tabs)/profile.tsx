@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Alert, Platform, ScrollView, Switch, View } from "react-native";
+import { Alert, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../../src/api";
 import { useStudents } from "../../../src/api/hooks";
 import { Logo } from "../../../src/art/Logo";
+import { formatPhone } from "../../../src/lib/phone";
 import { useSession } from "../../../src/store/session";
 import { colors, space } from "../../../src/theme";
 import { Card, IconTile, Row, SectionTitle, SkeletonList, T, Tap } from "../../../src/ui/primitives";
@@ -23,10 +24,10 @@ const confirm = (title: string, msg: string, action: string, onYes: () => void) 
 export default function Profile() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
-  const { parent, notificationsOn, setNotificationsOn, signOut, saved } = useSession();
+  const { parent, signOut, saved } = useSession();
   const { data: students = [], isLoading } = useStudents();
   const name = parent?.name || "Parent";
-  const phone = parent?.phone ? `+91 ${parent.phone.slice(3, 8)} ${parent.phone.slice(8)}` : "";
+  const phone = parent?.phone ? formatPhone(parent.phone) : "";
 
   return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: space.xl, paddingBottom: 130, gap: space.lg }} showsVerticalScrollIndicator={false}>
@@ -71,11 +72,6 @@ export default function Profile() {
 
       <SectionTitle title="Settings" />
       <Card style={{ gap: 4, paddingVertical: 8 }}>
-        <Row style={{ paddingVertical: 8 }}>
-          <IconTile name="notifications-outline" size={40} tone="gold" />
-          <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 14.5 }}>Push notifications</T><T v="small">Circulars, fees and exam alerts</T></View>
-          <Switch value={notificationsOn} onValueChange={setNotificationsOn} trackColor={{ true: colors.gold, false: colors.line }} thumbColor={colors.white} {...({ activeThumbColor: colors.white } as object)} />
-        </Row>
         <Tap onPress={() => router.push({ pathname: "/circulars", params: { filter: "Saved" } })}>
           <Row style={{ paddingVertical: 8 }}>
             <IconTile name="bookmark-outline" size={40} tone="sky" />

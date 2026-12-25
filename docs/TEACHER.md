@@ -35,7 +35,7 @@ Admin portal, **Attendance**: every class for a chosen day, its class teacher, a
 
 ## Connection to the parent app
 
-Parents' attendance numbers come from these records as soon as a class has any. Before that, the app keeps showing its sample figures.
+Parents' attendance numbers come from these records as soon as a class has any. Before that, the app says attendance has not been marked yet.
 
 ## Not built yet
 

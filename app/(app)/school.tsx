@@ -13,10 +13,10 @@ export default function School() {
   const rows = s ? ([
     ["call-outline", "Phone", s.phone, `tel:${s.phone.replace(/\s/g, "")}`],
     ["mail-outline", "Email", s.email, `mailto:${s.email}`],
-    ["globe-outline", "Website", s.website.replace(/^https?:\/\//, ""), s.website],
+    ["globe-outline", "Website", s.website.replace(/^https?:\/\//, "").replace(/\/$/, ""), s.website],
     ["location-outline", "Address", s.address, s.mapsUrl],
     ["time-outline", "Office hours", s.timings, ""],
-  ] as [IconName, string, string, string][]) : [];
+  ] as [IconName, string, string, string][]).filter(([, , value]) => value && !value.includes("000 0000")) : [];
 
   return (
     <Screen state={q} title="School Info">
